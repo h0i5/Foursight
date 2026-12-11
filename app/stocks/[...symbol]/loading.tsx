@@ -13,7 +13,7 @@ export default function Loading() {
         </div>
         <Skeleton className="h-12 w-56 mt-6" />
         <Skeleton className="h-4 w-40 mt-4" />
-        <div className="h-[320px] mt-8 rounded-[28px] bg-muted/50 animate-pulse" />
+        <div className="h-[320px] mt-8 bg-muted/50 animate-pulse" />
       </div>
     </div>
   );

@@ -22,7 +22,6 @@ export function Depth({ symbol, view: initial = "table", switcher = true }: { sy
   const max = d ? Math.max(1, ...d.buy.map((x) => x.qty), ...d.sell.map((x) => x.qty)) : 1;
   const totalBuy = d?.buy.reduce((s, x) => s + x.qty, 0) ?? 0;
   const totalSell = d?.sell.reduce((s, x) => s + x.qty, 0) ?? 0;
-  const buyShare = totalBuy + totalSell ? (totalBuy / (totalBuy + totalSell)) * 100 : 50;
 
   return (
     <div>
@@ -53,9 +52,9 @@ export function Depth({ symbol, view: initial = "table", switcher = true }: { sy
               <span className="text-positive num">{qtyFmt(totalBuy)} bid</span>
               <span className="text-negative num">{qtyFmt(totalSell)} ask</span>
             </div>
-            <div className="flex h-1.5 rounded-full overflow-hidden gap-0.5">
-              <div className="bg-positive rounded-full" style={{ width: `${buyShare}%` }} />
-              <div className="bg-negative rounded-full flex-1" />
+            <div className="flex h-1.5 gap-0.5">
+              {totalBuy > 0 && <div className="bg-positive" style={{ flex: totalBuy }} />}
+              {totalSell > 0 && <div className="bg-negative" style={{ flex: totalSell }} />}
             </div>
           </div>
         </>
@@ -67,7 +66,7 @@ export function Depth({ symbol, view: initial = "table", switcher = true }: { sy
 function Bar({ qty, max, tone, from }: { qty: number; max: number; tone: "positive" | "negative"; from: "left" | "right" }) {
   return (
     <span
-      className="absolute inset-y-1 rounded-full"
+      className="absolute inset-y-px"
       style={{ [from]: 0, width: `${(qty / max) * 100}%`, background: `rgb(var(--${tone}) / 0.12)` }}
     />
   );
@@ -78,22 +77,22 @@ function SideBySide({ d, max }: { d: DepthData; max: number }) {
   const rows = Math.max(d.buy.length, d.sell.length);
   return (
     <div>
-      <div className="grid grid-cols-2 gap-6 text-sm text-muted-foreground pb-2 px-3">
-        <div className="flex justify-between"><span>Qty</span><span>Bid</span></div>
-        <div className="flex justify-between"><span>Ask</span><span>Qty</span></div>
+      <div className="grid grid-cols-2 gap-2 sm:gap-6 text-xs sm:text-sm text-muted-foreground pb-2">
+        <div className="flex justify-between px-2 sm:px-3"><span>Qty</span><span>Bid</span></div>
+        <div className="flex justify-between px-2 sm:px-3"><span>Ask</span><span>Qty</span></div>
       </div>
       {Array.from({ length: rows }).map((_, i) => {
         const b = d.buy[i], s = d.sell[i];
         return (
-          <div key={i} className="grid grid-cols-2 gap-6">
-            <div className="relative flex justify-between items-center h-10 px-3 text-sm">
+          <div key={i} className="grid grid-cols-2 gap-2 sm:gap-6">
+            <div className="relative flex justify-between items-center gap-2 h-10 px-2 sm:px-3 text-[13px] sm:text-sm">
               {b && <>
                 <Bar qty={b.qty} max={max} tone="positive" from="right" />
                 <span className="relative num text-muted-foreground">{qtyFmt(b.qty)}</span>
                 <span className="relative num text-positive font-semibold">{price(b.price)}</span>
               </>}
             </div>
-            <div className="relative flex justify-between items-center h-10 px-3 text-sm">
+            <div className="relative flex justify-between items-center gap-2 h-10 px-2 sm:px-3 text-[13px] sm:text-sm">
               {s && <>
                 <Bar qty={s.qty} max={max} tone="negative" from="left" />
                 <span className="relative num text-negative font-semibold">{price(s.price)}</span>
@@ -113,16 +112,16 @@ function Ladder({ d, max }: { d: DepthData; max: number }) {
   const bids = [...d.buy].sort((a, b) => b.price - a.price);
   const spread = d.sell.length && d.buy.length ? Math.min(...d.sell.map((x) => x.price)) - Math.max(...d.buy.map((x) => x.price)) : null;
   const row = (lv: DepthLevel, tone: "positive" | "negative") => (
-    <div key={tone + lv.price} className="relative grid grid-cols-[1fr_auto_1fr] items-center h-9 text-sm">
-      <span className={cn("relative num text-right pr-4", tone === "positive" ? "text-muted-foreground" : "")}>
+    <div key={tone + lv.price} className="relative grid grid-cols-[1fr_auto_1fr] items-center h-9 text-[13px] sm:text-sm">
+      <span className={cn("relative z-[1] num text-right pr-3 sm:pr-4", tone === "positive" ? "text-muted-foreground" : "")}>
         {tone === "positive" ? qtyFmt(lv.qty) : ""}
       </span>
-      <span className={cn("num font-semibold px-4 py-1 rounded-full", tone === "positive" ? "text-positive" : "text-negative")}>
+      <span className={cn("relative z-[1] num font-semibold px-3 sm:px-4", tone === "positive" ? "text-positive" : "text-negative")}>
         {price(lv.price)}
       </span>
-      <span className="relative pl-4 num text-muted-foreground">{tone === "negative" ? qtyFmt(lv.qty) : ""}</span>
+      <span className="relative z-[1] pl-3 sm:pl-4 num text-muted-foreground">{tone === "negative" ? qtyFmt(lv.qty) : ""}</span>
       <span
-        className="absolute inset-y-1 rounded-full"
+        className="absolute inset-y-px"
         style={{
           [tone === "positive" ? "right" : "left"]: "50%",
           width: `${(lv.qty / max) * 50}%`,
@@ -133,10 +132,10 @@ function Ladder({ d, max }: { d: DepthData; max: number }) {
   );
   return (
     <div className="max-w-md">
-      <div className="grid grid-cols-[1fr_auto_1fr] text-sm text-muted-foreground pb-2">
-        <span className="text-right pr-4">Bid qty</span>
-        <span className="px-4">Price</span>
-        <span className="pl-4">Ask qty</span>
+      <div className="grid grid-cols-[1fr_auto_1fr] text-xs sm:text-sm text-muted-foreground pb-2">
+        <span className="text-right pr-3 sm:pr-4">Bid qty</span>
+        <span className="px-3 sm:px-4">Price</span>
+        <span className="pl-3 sm:pl-4">Ask qty</span>
       </div>
       {asks.map((a) => row(a, "negative"))}
       <div className="my-1.5 flex items-center gap-3 text-xs text-muted-foreground">

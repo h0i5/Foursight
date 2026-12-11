@@ -104,9 +104,11 @@ export function PixelHills({
   const front = toColumns(vs, cols, 6, rows * 0.55);
   const back = toColumns(smooth([...vs].reverse(), Math.max(2, Math.round(vs.length / 12))), cols, rows * 0.3, rows * 0.62);
   const far = toColumns(smooth(vs, Math.max(3, Math.round(vs.length / 6))), cols, rows * 0.42, rows * 0.7);
-  // The critter stands on the highest front column, kept away from the edges.
-  let peak = 12;
-  for (let i = 12; i < cols - 12; i++) if (front[i] > front[peak]) peak = i;
+  // The critter stands on the highest front column near the middle. The SVG is
+  // cropped at the sides on phones, so the edges may be off screen.
+  const lo = Math.round(cols * 0.35), hi = Math.round(cols * 0.6);
+  let peak = lo;
+  for (let i = lo; i < hi; i++) if (front[i] > front[peak]) peak = i;
   const night = dusk || !awake;
   // Night is the same in light and dark mode: a deep teal sky with silhouettes.
   const P = night

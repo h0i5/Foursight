@@ -16,6 +16,9 @@ export default function TabBar() {
   if (!loggedIn || HIDE_ON.includes(pathname)) return null;
 
   return (
+    <>
+    {/* Holds space at the end of the page so the fixed bar never covers the footer. */}
+    <div aria-hidden className="md:hidden h-[calc(4rem+env(safe-area-inset-bottom))]" />
     <nav
       aria-label="Main"
       className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background/90 backdrop-blur-xl border-t border-border pb-[env(safe-area-inset-bottom)]"
@@ -42,5 +45,6 @@ export default function TabBar() {
         })}
       </ul>
     </nav>
+    </>
   );
 }
