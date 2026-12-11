@@ -39,8 +39,9 @@ const NSE = [
   ["eq_etfseclist.csv", "https://nsearchives.nseindia.com/content/equities/eq_etfseclist.csv", 50],
 ];
 // Equity series: EQ and BE/BZ (trade-for-trade) on the main board, SM/ST/SZ on NSE Emerge (SME).
-// Bonds, gold bonds, T-bills, REITs and InvITs have other series and stay out, as before.
-const SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST", "SZ"]);
+// RR and IV are REITs and InvITs, which the list has always had. Bonds, gold bonds and
+// government securities have other series and stay out.
+const SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST", "SZ", "RR", "IV"]);
 // Guard rails: past these the download is probably broken, so the last good list stays.
 const MIN_TOTAL = 2500;
 const MAX_SHRINK = 0.05; // the list may shrink by at most 5% in one run
@@ -94,8 +95,13 @@ function parseGroww(text) {
   const [iEx, iSeg, iType, iSer, iSym, iName, iIsin] = ["exchange", "segment", "instrument_type", "series", "trading_symbol", "name", "isin"].map(col);
   const rows = [];
   const series = {};
+  const all = new Map(); // symbol -> where it appears, for the dry-run report
   for (const l of ls.slice(1)) {
     const c = splitCsv(l);
+    if (dry && c[iSeg] === "CASH") {
+      const k = clean(c[iSym]);
+      all.set(k, [...(all.get(k) ?? []), `${c[iEx]}/${c[iType]}/${c[iSer]}/${c[iIsin]}/${c[iName]}`]);
+    }
     if (c[iEx] !== "NSE" || c[iSeg] !== "CASH" || c[iType] !== "EQ") continue;
     const s = clean(c[iSer]);
     const symbol = clean(c[iSym]);
@@ -103,7 +109,7 @@ function parseGroww(text) {
     if (!SERIES.has(s)) continue;
     if (symbol) rows.push({ symbol, name: clean(c[iName]), isin: clean(c[iIsin]) });
   }
-  return { rows, series };
+  return { rows, series, all };
 }
 
 /** NSE's three lists, used only when Groww's file can't be read. */
@@ -140,7 +146,8 @@ async function load(file, url, headers = {}) {
 }
 
 async function fromGroww() {
-  const { rows, series } = parseGroww(await load(...GROWW));
+  const { rows, series, all } = parseGroww(await load(...GROWW));
+  groww = all;
   const seen = Object.entries(series).map(([k, v]) => `${k || "(blank)"} ${v.length}`).join(", ");
   notice(`Groww: ${rows.length} NSE equity rows kept. Series seen: ${seen}`);
   // Examples of the series left out, to check nothing tradeable is being dropped.
@@ -171,6 +178,10 @@ async function fromNse() {
   }
   return { rows, label: "NSE's EQUITY_L.csv, SME_EQUITY_L.csv and eq_etfseclist.csv" };
 }
+
+let groww = null;
+const norm = (n) =>
+  (n ?? "").toUpperCase().replace(/&/g, " AND ").replace(/\b(LIMITED|LTD|THE|INDIA|CO|COMPANY|CORPORATION|CORP)\b/g, "").replace(/[^A-Z0-9]/g, "");
 
 const isinJson = (map) =>
   "{\n" + Object.keys(map).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(map[k])}`).join(",\n") + "\n}\n";
@@ -230,6 +241,13 @@ notice(`Before ${before.size}, after ${after.length}: ${listed.length} new, ${re
 if (dry && inCi) {
   for (let i = 0; i < listed.length && i < 900; i += 300) notice(`New ${i + 1}+: ${listed.slice(i, i + 300).join(" ")}`);
   notice(`Gone: ${delisted.join(" ") || "none"}`);
+  if (groww) {
+    // For each symbol that would go: where it still appears in Groww's file, and any new
+    // symbol with the same company name (a likely rename).
+    const newByName = new Map(listed.map((s) => [norm(names.get(s)), s]));
+    const lines = delisted.map((s) => `${s}=${(groww.get(s) ?? ["absent"]).join(";")}${newByName.has(norm(current.get(s))) ? ` ~${newByName.get(norm(current.get(s)))}` : ""}`);
+    for (let i = 0; i < lines.length; i += 40) notice(`Why gone: ${lines.slice(i, i + 40).join(" | ")}`);
+  }
 }
 if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary.map((l) => `- ${l}`).join("\n") + "\n");
 
