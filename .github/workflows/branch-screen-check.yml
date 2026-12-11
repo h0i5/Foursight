@@ -50,6 +50,16 @@ jobs:
           cp "$GITHUB_WORKSPACE/scripts/ui-matrix.mjs" .
           node ui-matrix.mjs http://localhost:3000 shots | tee report.txt
           { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Print small phone screenshots into the log
+        if: always()
+        working-directory: ${{ runner.temp }}/pw/shots
+        run: |
+          for f in stock-side-390x844 stock-side-1440x900 landing-390x844; do
+            [ -f "$f.png" ] || continue
+            w=390; [ "$f" = stock-side-1440x900 ] && w=720
+            convert "$f.png" -resize ${w}x -crop ${w}x1400+0+0 +repage -quality 55 "/tmp/$f.jpg"
+            echo "BEGIN-SHOT $f"; base64 -w0 "/tmp/$f.jpg"; echo; echo "END-SHOT $f"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
