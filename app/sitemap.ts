@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { symbols } from "./components/symbols";
 import { absolute } from "./lib/site";
+import { INDICES } from "./lib/indices";
 
 // Public pages plus one page per stock. Signed-in pages are left out.
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -13,6 +14,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: absolute("/login"), changeFrequency: "yearly", priority: 0.3 },
     { url: absolute("/credits"), changeFrequency: "yearly", priority: 0.2 },
   ];
+  for (const i of INDICES) {
+    pages.push({ url: absolute(`/indices/${i.slug}`), changeFrequency: "daily", priority: 0.7 });
+  }
   const seen = new Set<string>();
   for (const s of symbols as { Scrip: string }[]) {
     if (seen.has(s.Scrip)) continue;
