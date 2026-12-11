@@ -9,11 +9,17 @@ import { cn } from "@/app/lib/utils";
 const ICONS = { "/dashboard": Home, "/stocks": Compass, "/portfolio": PieChart, "/watchlist": Star } as const;
 const HIDE_ON = ["/", "/login", "/signup", "/logout"];
 
+/** Whether this page shows the phone tab bar: signed in, and not on the landing or sign-in pages. */
+export function useTabBar() {
+  const pathname = usePathname();
+  const loggedIn = useLoggedIn();
+  return loggedIn && !HIDE_ON.includes(pathname);
+}
+
 /** Phone navigation: four tabs pinned to the bottom of the screen. */
 export default function TabBar() {
   const pathname = usePathname();
-  const loggedIn = useLoggedIn();
-  if (!loggedIn || HIDE_ON.includes(pathname)) return null;
+  if (!useTabBar()) return null;
 
   return (
     <>
@@ -21,7 +27,7 @@ export default function TabBar() {
     <div aria-hidden className="md:hidden h-[calc(4rem+env(safe-area-inset-bottom))]" />
     <nav
       aria-label="Main"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background/90 backdrop-blur-xl border-t border-border pb-[env(safe-area-inset-bottom)]"
+      className="tab-bar md:hidden fixed bottom-0 inset-x-0 z-40 bg-background/90 backdrop-blur-xl border-t border-border pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="grid grid-cols-4 h-16">
         {NAV.map((n) => {

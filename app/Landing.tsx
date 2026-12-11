@@ -9,7 +9,8 @@ import { Change } from "@/app/components/ds/Change";
 import { Skeleton } from "@/app/components/ds/Skeleton";
 import { PriceChart } from "@/app/components/ds/PriceChart";
 import { RollingNumber } from "@/app/components/ds/RollingNumber";
-import { titleCase } from "@/app/components/ds/StockRow";
+import { titleCase } from "@/app/lib/text";
+import { wrap } from "@/app/components/ds/Section";
 import { Spark } from "@/app/components/landing/Spark";
 import { PixelCandles, PixelHills } from "@/app/components/landing/pixel";
 import { marketOpen } from "@/app/components/landing/market";
@@ -110,7 +111,7 @@ export default function Landing() {
 type Live = ReturnType<typeof useLive>;
 
 function Wrap({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("max-w-6xl mx-auto px-5 sm:px-8", className)}>{children}</div>;
+  return <div className={cn(wrap, className)}>{children}</div>;
 }
 
 function H2({ children, className }: { children: React.ReactNode; className?: string }) {

@@ -8,7 +8,7 @@ import { Change } from "@/app/components/ds/Change";
 import { PriceChart } from "@/app/components/ds/PriceChart";
 import { RollingNumber } from "@/app/components/ds/RollingNumber";
 import { StatGrid } from "@/app/components/ds/StatGrid";
-import { Section } from "@/app/components/ds/Section";
+import { Section, wrap } from "@/app/components/ds/Section";
 import { StockRow, titleCase } from "@/app/components/ds/StockRow";
 import { Button, LinkButton } from "@/app/components/ds/Button";
 import { Sheet } from "@/app/components/ds/Sheet";
@@ -137,8 +137,8 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const dayPos = quote && quote.high > quote.low ? ((quote.ltp - quote.low) / (quote.high - quote.low)) * 100 : 50;
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-4 md:pt-8 lg:pb-12">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
+    <div className={cn(wrap, "pt-4 md:pt-8 lg:pb-12")}>
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
         <div className="min-w-0">
           <div className="flex items-center justify-between mb-6">
             <Link href="/stocks" className="hit inline-flex items-center gap-1 -ml-2 h-9 pl-1 pr-3 rounded-full text-sm text-muted-foreground hover:bg-muted">
@@ -239,7 +239,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 {[...movers.gainers.slice(0, 3), ...movers.losers.slice(0, 3)]
                   .filter((m) => m.symbol !== symbol)
                   .map((m) => (
-                    <StockRow key={m.symbol} {...m} name={undefined} />
+                    <StockRow key={m.symbol} {...m} />
                   ))}
               </Section>
             )}

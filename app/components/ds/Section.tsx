@@ -27,10 +27,16 @@ export function PageTitle({ children, sub }: { children: React.ReactNode; sub?: 
   );
 }
 
+/**
+ * The one page width and side gutter. The nav bar, every page and the footer use it, so
+ * their left and right edges line up at every screen size.
+ */
+export const wrap = "w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8";
+
 export function Page({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-6 md:pt-10">
-      <div className={cn("max-w-6xl mx-auto", className)}>{children}</div>
+    <div className={cn(wrap, "pt-6 md:pt-10")}>
+      <div className={className}>{children}</div>
     </div>
   );
 }
