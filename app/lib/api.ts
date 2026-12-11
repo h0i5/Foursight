@@ -1,0 +1,297 @@
+/**
+ * The one place the frontend talks to the Foursight backend.
+ *
+ * Every page and component calls these functions instead of using axios
+ * directly. Each function returns plain, typed data, so when the backend
+ * changes its data source or response shapes, only the adapters in this
+ * file need to change.
+ */
+import axios, { AxiosError } from "axios";
+import { getCookie } from "cookies-next";
+
+import { API_URL } from "./config";
+export { API_URL };
+
+/* ─── Types the UI works with ─────────────────────────────────────────── */
+
+export type Quote = {
+  symbol: string;
+  ltp: number;
+  open: number;
+  high: number;
+  low: number;
+  prevClose: number;
+  volume: number;
+  change: number;
+  changePct: number;
+  lowerCircuit: number | null;
+  upperCircuit: number | null;
+  totalBuyQty: number;
+  totalSellQty: number;
+  time: number | null;
+};
+
+/** [unix ms, price] */
+export type Point = [number, number];
+export type Range = "1D" | "1W" | "1M" | "1Y";
+export type Candles = Record<Range, Point[]>;
+
+export type Mover = {
+  symbol: string;
+  name: string;
+  logoUrl?: string;
+  ltp: number;
+  change: number;
+  changePct: number;
+};
+
+export type Movers = { gainers: Mover[]; losers: Mover[]; volume: Mover[] };
+export type CapBucket = "large" | "mid" | "small";
+export type MoversByCap = {
+  gainers: Record<CapBucket, Mover[]>;
+  losers: Record<CapBucket, Mover[]>;
+};
+
+export type IndexQuote = { name: string; value: number; change: number; changePct: number };
+
+export type MarketCapRow = Mover & { marketCapCr: number | null; high52: number | null; low52: number | null };
+
+export type Holding = { symbol: string; quantity: number; avgPrice: number };
+export type Order = { symbol: string; quantity: number; price: number; side: "BUY" | "SELL"; time: number | null };
+export type Account = {
+  holdings: Holding[];
+  orders: Order[];
+  invested: number;
+  cash: number;
+};
+export type HoldingProfit = { symbol: string; ltp: number; profit: number; profitPerShare: number };
+export type Profit = { overall: number; bySymbol: Record<string, HoldingProfit> };
+
+export type WatchItem = { symbol: string; ltp: number; change: number; changePct: number };
+
+export type DepthLevel = { price: number; qty: number };
+export type Depth = { buy: DepthLevel[]; sell: DepthLevel[]; time: number | null };
+
+/* ─── Plumbing ────────────────────────────────────────────────────────── */
+
+export function getToken(): string | undefined {
+  return (getCookie("token") as string | undefined) || undefined;
+}
+
+function authHeaders(): Record<string, string> {
+  const t = getToken();
+  return t ? { Authorization: "Bearer " + t } : {};
+}
+
+async function post<T = any>(path: string, data?: unknown, auth = false): Promise<T> {
+  const res = await axios.post(API_URL + path, data, { headers: auth ? authHeaders() : {} });
+  return res.data as T;
+}
+
+export function statusOf(err: unknown): number | undefined {
+  return (err as AxiosError)?.response?.status;
+}
+
+const num = (v: unknown, d = 0): number => {
+  const n = typeof v === "string" ? parseFloat(v) : (v as number);
+  return Number.isFinite(n) ? n : d;
+};
+const numOrNull = (v: unknown): number | null => {
+  const n = typeof v === "string" ? parseFloat(v) : (v as number);
+  return Number.isFinite(n) ? n : null;
+};
+
+/* ─── Adapters: backend shape → UI types ──────────────────────────────── */
+
+function toMover(item: any): Mover | null {
+  if (!item?.company || !item?.stats) return null;
+  return {
+    symbol: item.company.nseScriptCode,
+    name: item.company.companyName ?? item.company.nseScriptCode,
+    logoUrl: item.company.logoUrl || undefined,
+    ltp: num(item.stats.ltp),
+    change: num(item.stats.dayChange),
+    changePct: num(item.stats.dayChangePerc),
+  };
+}
+const movers = (items: any[] | undefined): Mover[] =>
+  (items ?? []).map(toMover).filter((m): m is Mover => !!m && !!m.symbol);
+
+function toPoints(candles: any[] | undefined): Point[] {
+  return (candles ?? [])
+    .filter((c) => Array.isArray(c) && c.length >= 2)
+    .map((c) => [num(c[0]) * 1000, num(c[1])] as Point);
+}
+
+/* ─── Market data ─────────────────────────────────────────────────────── */
+
+export async function getQuote(symbol: string): Promise<Quote> {
+  const d = await post("/getStockQuote", { symbol: btoa(symbol) });
+  const q = d?.stockQuote ?? {};
+  return {
+    symbol,
+    ltp: num(q.ltp),
+    open: num(q.open),
+    high: num(q.high),
+    low: num(q.low),
+    prevClose: num(q.close),
+    volume: num(q.volume),
+    change: num(q.dayChange),
+    changePct: num(q.dayChangePerc),
+    lowerCircuit: numOrNull(q.lowPriceRange),
+    upperCircuit: numOrNull(q.highPriceRange),
+    totalBuyQty: num(q.totalBuyQty),
+    totalSellQty: num(q.totalSellQty),
+    time: numOrNull(q.tsInMillis),
+  };
+}
+
+export async function getCandles(symbol: string): Promise<Candles> {
+  const d = await post("/getCandles", { symbol: btoa(symbol) });
+  return {
+    "1D": toPoints(d?.dailyCandles?.data?.candles),
+    "1W": toPoints(d?.weeklyCandles?.data?.candles),
+    "1M": toPoints(d?.monthlyCandles?.data?.candles),
+    "1Y": toPoints(d?.yearlyCandles?.data?.candles),
+  };
+}
+
+export async function getMovers(size = 10): Promise<Movers> {
+  const d = await post("/topmovers", { size });
+  return {
+    gainers: movers(d?.TOP_GAINERS?.items),
+    losers: movers(d?.TOP_LOSERS?.items),
+    volume: movers(d?.TOP_VOLUME?.items),
+  };
+}
+
+export async function getMoversByCap(): Promise<MoversByCap> {
+  const d = await post("/getTopMovers");
+  const bucket = (g: any) => ({
+    large: movers(g?.LARGECAP?.items),
+    mid: movers(g?.MIDCAP?.items),
+    small: movers(g?.SMALLCAP?.items),
+  });
+  return { gainers: bucket(d?.TOP_GAINERS), losers: bucket(d?.TOP_LOSERS) };
+}
+
+export async function getIndices(): Promise<IndexQuote[]> {
+  const d = await post("/getIndices");
+  const map = d?.data?.exchangeAggRespMap;
+  const pick = (name: string, v: any): IndexQuote | null =>
+    v ? { name, value: num(v.value), change: num(v.dayChange), changePct: num(v.dayChangePerc) } : null;
+  return [
+    pick("Nifty 50", map?.NSE?.indexLivePointsMap?.NIFTY),
+    pick("Sensex", map?.BSE?.indexLivePointsMap?.["1"]),
+    pick("Bank Nifty", map?.NSE?.indexLivePointsMap?.BANKNIFTY),
+    pick("Fin Nifty", map?.NSE?.indexLivePointsMap?.FINNIFTY),
+    pick("Midcap Select", map?.NSE?.indexLivePointsMap?.NIFTYMIDSELECT),
+  ].filter((x): x is IndexQuote => !!x);
+}
+
+export async function getMarketCapLeaders(): Promise<MarketCapRow[]> {
+  const d = await post("/getMarketCap");
+  return (d?.data?.records ?? [])
+    .filter((r: any) => r?.nseScriptCode)
+    .map((r: any) => ({
+      symbol: r.nseScriptCode,
+      name: r.companyName ?? r.nseScriptCode,
+      logoUrl: r.logoUrl || undefined,
+      ltp: num(r.livePriceDto?.ltp),
+      change: num(r.livePriceDto?.dayChange),
+      changePct: num(r.livePriceDto?.dayChangePerc),
+      marketCapCr: r.marketCap ? num(r.marketCap) / 1e7 : null,
+      high52: numOrNull(r.yearlyHighPrice),
+      low52: numOrNull(r.yearlyLowPrice),
+    }));
+}
+
+export async function getDepth(symbol: string): Promise<Depth> {
+  const d = await post("/getOrderBook", { symbol });
+  const book = d?.orderData ?? {};
+  // buyBook and sellBook arrive as arrays or as objects keyed "0".."4".
+  const lv = (arr: any) =>
+    Object.values(arr ?? {})
+      .map((x: any) => ({ price: num(x?.price), qty: num(x?.qty ?? x?.quantity) }))
+      .filter((x) => x.price > 0);
+  return { buy: lv(book.buyBook), sell: lv(book.sellBook), time: numOrNull(book.tsInMillis) };
+}
+
+/* ─── Account ─────────────────────────────────────────────────────────── */
+
+export async function getAccount(): Promise<Account> {
+  const d = await post("/auth/getAccountDetails", undefined, true);
+  return {
+    holdings: (d?.scrips ?? [])
+      .filter((s: any) => s?.scrip)
+      .map((s: any) => ({ symbol: s.scrip, quantity: num(s.quantity), avgPrice: num(s.buyPrice) })),
+    orders: (d?.orderBook ?? [])
+      .filter((o: any) => o?.scrip)
+      .map((o: any) => ({
+        symbol: o.scrip,
+        quantity: num(o.quantity),
+        price: num(o.price),
+        side: o.type === "SELL" ? "SELL" : "BUY",
+        time: o.time ? new Date(o.time).getTime() : null,
+      }))
+      .reverse(),
+    invested: num(d?.spentCash),
+    cash: num(d?.remainingCash),
+  };
+}
+
+export async function getProfit(): Promise<Profit> {
+  const d = await post("/transaction/getAccountProfit", undefined, true);
+  const bySymbol: Record<string, HoldingProfit> = {};
+  for (const p of d?.profitArray ?? []) {
+    if (!p?.scrip) continue;
+    bySymbol[p.scrip] = {
+      symbol: p.scrip,
+      ltp: num(p.ltp),
+      profit: num(p.profit),
+      profitPerShare: num(p.profitPerShare),
+    };
+  }
+  return { overall: num(d?.overallProfit), bySymbol };
+}
+
+export async function getWatchlist(): Promise<WatchItem[]> {
+  const d = await post("/getWatchList", undefined, true);
+  return Object.values(d ?? {})
+    .filter((w: any) => w?.symbol)
+    .map((w: any) => ({ symbol: w.symbol, ltp: num(w.ltp), change: num(w.dayChange), changePct: num(w.dayChangePerc) }));
+}
+
+export async function addToWatchlist(symbol: string): Promise<void> {
+  await post("/transaction/addWatchlist", { scrip: symbol }, true);
+}
+
+export async function removeFromWatchlist(symbol: string): Promise<void> {
+  await post("/transaction/removeWatchList", { scrip: symbol }, true);
+}
+
+export type OrderResult = "ok" | "insufficient" | "error";
+
+/** The backend answers 401 when the account can't cover the order. */
+export async function placeOrder(side: "BUY" | "SELL", symbol: string, quantity: number): Promise<OrderResult> {
+  try {
+    await post(side === "BUY" ? "/transaction/buyScrip" : "/transaction/sellScrip", { scrip: symbol, quantity }, true);
+    return "ok";
+  } catch (err) {
+    return statusOf(err) === 401 ? "insufficient" : "error";
+  }
+}
+
+/* ─── Auth ────────────────────────────────────────────────────────────── */
+
+/** Pass the already-hashed password, as the login page does today. */
+export async function login(username: string, hashedPassword: string) {
+  return axios.post(API_URL + "/login", { username, password: hashedPassword });
+}
+
+/** Body: { username, email, password } with the password already hashed. */
+export async function register(body: Record<string, string>) {
+  return axios.post(API_URL + "/register", body);
+}
+
+export const googleAuthURL = () => API_URL + "/auth/oauth/google";

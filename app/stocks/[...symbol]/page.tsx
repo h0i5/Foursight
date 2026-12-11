@@ -1,269 +1,266 @@
 "use client";
-import { useEffect, useState, use } from "react";
-import axios from "axios";
-import { apiURL } from "@/app/components/apiURL";
-import { symbols } from "@/app/components/symbols";
-import HighChart from "./components/HighChart";
-import TopMoversColumn from "./components/TopMoversColumn";
+import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import LTP from "./components/sections/LTP";
-import Stats from "./components/sections/Statistics/Stats";
-import BuySellWatch from "./components/sections/BuySellWatch";
-import Loading from "@/app/components/Loading";
+import { sileo } from "sileo";
+import { ChevronLeft, Star } from "lucide-react";
+import { Avatar } from "@/app/components/ds/Avatar";
+import { Change } from "@/app/components/ds/Change";
+import { PriceChart } from "@/app/components/ds/PriceChart";
+import { StatGrid } from "@/app/components/ds/StatGrid";
+import { Section } from "@/app/components/ds/Section";
+import { StockRow, titleCase } from "@/app/components/ds/StockRow";
+import { Button, LinkButton } from "@/app/components/ds/Button";
+import { Sheet } from "@/app/components/ds/Sheet";
+import { Skeleton } from "@/app/components/ds/Skeleton";
+import {
+  addToWatchlist,
+  getCandles,
+  getMovers,
+  getQuote,
+  statusOf,
+  getToken,
+  type Candles,
+  type Movers,
+  type Quote,
+  type Range,
+} from "@/app/lib/api";
+import { compact, price } from "@/app/lib/format";
+import { useLoggedIn } from "@/app/hooks/useLoggedIn";
+import { companyName } from "@/app/lib/names";
+import { OrderTicket, type Side } from "./parts/OrderTicket";
+import { Depth } from "./parts/Depth";
+
 export const runtime = "edge";
-export default function Page({
-  params,
-}: {
-  params: Promise<{
-    symbol: string | string[];
-  }>;
-}) {
-  // Unwrap params Promise using React's use hook (Next.js 15+)
-  const resolvedParams = use(params);
-  const symbol = resolvedParams?.symbol
-    ? Array.isArray(resolvedParams.symbol)
-      ? resolvedParams.symbol[0]
-      : resolvedParams.symbol
-    : undefined;
 
-  // Only show error if params exists but symbol is invalid
-  if (resolvedParams && !symbol) {
-    return (
-      <div className="px-4 sm:px-6 lg:px-8 py-20">
-        <div className="max-w-7xl mx-auto text-center">
-          <p className="text-lg font-mono text-foreground/70">Invalid stock symbol</p>
-        </div>
-      </div>
-    );
-  }
+export default function StockPage({ params }: { params: Promise<{ symbol: string | string[] }> }) {
+  const p = use(params);
+  const raw = Array.isArray(p.symbol) ? p.symbol[0] : p.symbol;
+  const symbol = decodeURIComponent(raw ?? "").toUpperCase();
+  const name = titleCase(companyName(symbol) || symbol);
 
-  if (!resolvedParams || !symbol) {
-    return (
-      <div className="px-4 sm:px-6 lg:px-8 py-20">
-        <div className="max-w-7xl mx-auto flex justify-center">
-          <Loading />
-        </div>
-      </div>
-    );
-  }
-  const [stockData, setStockData] = useState({
-    type: "stock",
-    symbol: symbol,
-    open: 0,
-    high: 0,
-    low: 0,
-    close: 0,
-    ltp: 0,
-    volume: 0,
-    tsInMillis: 0,
-    lowPriceRange: 0.0,
-    highPriceRange: 0.0,
-    totalBuyQty: 0,
-    totalSellQty: 0,
-    dayChange: 0.0,
-    dayChangePerc: 0.0,
-    openInterest: null,
-    lastTradeQty: 0,
-    lastTradeTime: 1720515109,
-    prevOpenInterest: null,
-    oiDayChange: 0,
-    oiDayChangePerc: 0,
-    lowTradeRange: null,
-    highTradeRange: null,
-  });
-  const [topMovers, setTopMovers] = useState({
-    TOP_GAINERS: {
-      items: [],
-    },
-    TOP_LOSERS: {
-      items: [],
-    },
-    TOP_VOLUME: {
-      items: [],
-    },
-  });
-  const [loading, setLoading] = useState(true);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [candles, setCandles] = useState<Candles | null>(null);
+  const [range, setRange] = useState<Range>("1D");
+  const [hover, setHover] = useState<{ t: number; v: number } | null>(null);
+  const [movers, setMovers] = useState<Movers | null>(null);
+  const [side, setSide] = useState<Side>("BUY");
+  const [sheet, setSheet] = useState(false);
+  const [loginPrompt, setLoginPrompt] = useState(false);
+  const loggedIn = useLoggedIn();
 
   useEffect(() => {
-    if (!symbol) {
-      setLoading(false);
-      return;
-    }
-
-    // Store symbol in a const after guard check so TypeScript knows it's defined
-    const symbolValue = symbol;
-
-    async function getStockData() {
-      let data;
-      try {
-        data = await axios.post(`${apiURL}/getStockQuote`, {
-          symbol: btoa(decodeURIComponent(symbolValue)),
-        });
-        setLoading(false);
-      } catch (err) {
-        console.error(err);
-      }
-      setStockData(data?.data.stockQuote);
-      return data?.data;
-    }
-    async function getTopMoverData() {
-      let data;
-      try {
-        data = await axios.post(`${apiURL}/topmovers`, {
-          size: 10,
-        });
-      } catch (err) {
-        console.error(err);
-      }
-      setTopMovers(data?.data);
-      return data?.data.stockQuote;
-    }
-    getStockData();
-    getTopMoverData();
+    if (!symbol) return;
+    getQuote(symbol).then(setQuote).catch(() => setFailed(true));
+    getCandles(symbol).then(setCandles).catch(() => setCandles({ "1D": [], "1W": [], "1M": [], "1Y": [] }));
+    getMovers(6).then(setMovers).catch(() => {});
   }, [symbol]);
-  function getCompanyName(symbol: string) {
-    if (!symbol) return "";
-    let companyName = "";
-    const decodedSymbol = decodeURIComponent(symbol);
-    symbols.forEach((scrip) => {
-      if (scrip.Scrip === decodedSymbol) {
-        companyName = scrip["Company Name"];
-      }
-    });
-    return companyName;
-  }
-  let companyName = symbol ? getCompanyName(symbol) : "";
-  return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-8 mb-12">
-      <div className="max-w-7xl mx-auto">
-        {/* Breadcrumb */}
-        <div className="mb-6">
-          <span className="text-[10px] font-mono text-muted-foreground tracking-widest uppercase">
-            <Link href="/stocks" className="hover:text-foreground transition-colors">STOCKS</Link>
-            {" / "}{decodeURIComponent(symbol)}
-          </span>
-        </div>
 
-        <div className="flex w-full flex-col xl:flex-row xl:justify-between gap-8">
-          {/* Main column */}
-          <div className="xl:w-[60%] flex-1">
-            {loading ? (
-              <div className="space-y-8">
-                <div>
-                  <div className="h-4 w-36 bg-foreground/10 mb-3"></div>
-                  <div className="h-10 w-44 bg-foreground/10 mb-3"></div>
-                  <div className="h-7 w-32 bg-foreground/10"></div>
-                </div>
-                <div>
-                  <div className="border-t border-dashed border-border pt-4 mb-5 flex items-center justify-between">
-                    <div className="h-3 w-20 bg-foreground/10"></div>
-                    <div className="flex gap-1">
-                      {[1,2,3,4].map(i => <div key={i} className="h-7 w-10 bg-foreground/10 border border-border" />)}
-                    </div>
-                  </div>
-                  <div className="border border-border bg-card h-[360px] flex items-center justify-center">
-                    <Loading />
-                  </div>
-                </div>
-                <div className="border border-border">
-                  <div className="bg-muted border-b border-border px-4 py-2">
-                    <div className="h-3 w-20 bg-foreground/10"></div>
-                  </div>
-                  {[1,2,3,4,5,6].map(i => (
-                    <div key={i} className="grid grid-cols-2 px-4 py-3 border-b border-border last:border-b-0">
-                      <div className="h-3 w-20 bg-foreground/10"></div>
-                      <div className="h-3 w-16 bg-foreground/10"></div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+  const openTicket = useCallback((s: Side) => {
+    if (!getToken()) return setLoginPrompt(true);
+    setSide(s);
+    if (window.matchMedia("(min-width: 1024px)").matches) {
+      document.getElementById("qty")?.focus();
+    } else {
+      setSheet(true);
+    }
+  }, []);
+
+  const watch = useCallback(() => {
+    if (!getToken()) return setLoginPrompt(true);
+    sileo.promise(
+      addToWatchlist(symbol).catch((err) => {
+        if (statusOf(err) === 409) throw new Error("Already on your watchlist");
+        throw err;
+      }),
+      {
+        loading: { title: "Adding to watchlist…" },
+        success: { title: `${symbol} is on your watchlist` },
+        error: (err: any) => ({ title: err?.message || "Couldn't add it. Try again." }),
+      }
+    );
+  }, [symbol]);
+
+  // B, S and W keyboard shortcuts.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === "b") openTicket("BUY");
+      if (k === "s") openTicket("SELL");
+      if (k === "w") watch();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openTicket, watch]);
+
+  if (failed) {
+    return (
+      <div className="px-4 py-24 text-center">
+        <p className="font-display text-2xl font-semibold">We couldn&apos;t find {symbol}</p>
+        <p className="text-muted-foreground mt-2">Check the symbol, or search for the company name.</p>
+        <LinkButton href="/stocks" variant="secondary" className="mt-6">
+          Explore stocks
+        </LinkButton>
+      </div>
+    );
+  }
+
+  // While scrubbing the chart, the big number follows the finger.
+  const shown = hover?.v ?? quote?.ltp ?? 0;
+  const pts = candles?.[range] ?? [];
+  const from = range === "1D" ? quote?.prevClose : pts[0]?.[1];
+  const delta = from != null ? shown - from : quote?.change ?? 0;
+  const deltaPct = from ? (delta / from) * 100 : quote?.changePct ?? 0;
+  const label = hover ? "" : { "1D": "today", "1W": "past week", "1M": "past month", "1Y": "past year" }[range];
+
+  const dayPos = quote && quote.high > quote.low ? ((quote.ltp - quote.low) / (quote.high - quote.low)) * 100 : 50;
+
+  return (
+    <div className="px-4 sm:px-6 lg:px-8 pt-4 md:pt-8 pb-28 lg:pb-12">
+      <div className="max-w-7xl mx-auto grid lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
+        <div className="min-w-0">
+          <div className="flex items-center justify-between mb-6">
+            <Link href="/stocks" className="inline-flex items-center gap-1 -ml-2 h-9 pl-1 pr-3 rounded-full text-sm text-muted-foreground hover:bg-muted">
+              <ChevronLeft className="h-4 w-4" /> Explore
+            </Link>
+            <button onClick={watch} aria-label="Add to watchlist" title="Watchlist (W)" className="h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
+              <Star className="h-5 w-5" strokeWidth={1.75} />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Avatar symbol={symbol} size={44} />
+            <div className="min-w-0">
+              <h1 className="font-semibold text-lg leading-tight truncate">{name}</h1>
+              <p className="text-sm text-muted-foreground">{symbol} · NSE</p>
+            </div>
+          </div>
+
+          <div className="mt-5 min-h-[88px]">
+            {quote ? (
+              <>
+                <div className="num text-[44px] md:text-[56px] leading-none font-semibold tracking-tight">₹{price(shown)}</div>
+                <Change change={delta} changePct={deltaPct} suffix={label} className="mt-3 block text-base" />
+              </>
             ) : (
               <>
-                <LTP
-                  symbol={symbol}
-                  ltp={stockData.ltp}
-                  dayChange={stockData.dayChange}
-                  dayChangePerc={stockData.dayChangePerc}
-                  companyName={companyName}
-                />
-
-                <div className="mt-8">
-                  <HighChart
-                    symbol={
-                      Array.isArray(resolvedParams.symbol)
-                        ? resolvedParams.symbol
-                        : [resolvedParams.symbol]
-                    }
-                  />
-                </div>
-
-                <div className="mt-8 xl:hidden">
-                  <BuySellWatch
-                    symbol={symbol}
-                    companyName={companyName}
-                    ltp={stockData.ltp}
-                  />
-                </div>
-
-                <div className="mt-8">
-                  <Stats
-                    symbol={symbol}
-                    open={stockData.open}
-                    close={stockData.close}
-                    ltp={stockData.ltp}
-                    high={stockData.high}
-                    low={stockData.low}
-                    volume={stockData.volume}
-                    tsInMillis={stockData.tsInMillis}
-                    lowPriceRange={stockData.lowPriceRange}
-                    highPriceRange={stockData.highPriceRange}
-                    totalBuyQty={stockData.totalBuyQty}
-                    totalSellQty={stockData.totalSellQty}
-                    lastTradeQty={stockData.lastTradeQty}
-                    lastTradeTime={stockData.lastTradeTime}
-                    dayChange={stockData.dayChange}
-                    dayChangePerc={stockData.dayChangePerc}
-                    oiDayChange={stockData.oiDayChange}
-                    oiDayChangePerc={stockData.oiDayChangePerc}
-                    lowTradeRange={stockData.lowTradeRange}
-                    highTradeRange={stockData.highTradeRange}
-                  />
-                </div>
+                <Skeleton className="h-12 w-56" />
+                <Skeleton className="h-5 w-40 mt-4" />
               </>
             )}
           </div>
 
-          {/* Sidebar */}
-          <div className="hidden xl:block xl:w-[35%]">
-            {loading ? (
-              <div className="space-y-10">
-                {[0, 1].map(s => (
-                  <div key={s}>
-                    <div className="mb-3">
-                      <div className="h-3 w-24 bg-foreground/10"></div>
-                    </div>
-                    <div className="border border-border bg-card divide-y divide-border">
-                      {[1,2,3,4,5].map(i => (
-                        <div key={i} className="flex items-center justify-between px-4 py-3">
-                          <div>
-                            <div className="h-3 w-16 bg-foreground/10 mb-1.5"></div>
-                            <div className="h-2.5 w-24 bg-foreground/10"></div>
-                          </div>
-                          <div className="text-right">
-                            <div className="h-3 w-14 bg-foreground/10 mb-1.5"></div>
-                            <div className="h-2.5 w-10 bg-foreground/10 ml-auto"></div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+          <PriceChart
+            className="mt-6 -mx-2"
+            data={candles}
+            range={range}
+            onRange={(r) => {
+              setRange(r);
+              setHover(null);
+            }}
+            prevClose={quote?.prevClose}
+            onHover={setHover}
+          />
+
+          <div className="mt-14 space-y-14">
+            <Section title="Today">
+              {quote && (
+                <div className="mb-6">
+                  <div className="flex justify-between text-sm text-muted-foreground mb-2">
+                    <span>Low <span className="num text-foreground">₹{price(quote.low)}</span></span>
+                    <span>High <span className="num text-foreground">₹{price(quote.high)}</span></span>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <TopMoversColumn data={topMovers} />
-            )}
+                  <div className="relative h-1.5 rounded-full bg-muted">
+                    <div className="absolute inset-y-0 left-0 rounded-full bg-brand/40" style={{ width: `${dayPos}%` }} />
+                    <span
+                      className="absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 -translate-x-1/2 rounded-full bg-brand ring-4 ring-background"
+                      style={{ left: `${dayPos}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              <StatGrid
+                items={[
+                  { label: "Open", value: quote ? "₹" + price(quote.open) : "–" },
+                  { label: "Previous close", value: quote ? "₹" + price(quote.prevClose) : "–" },
+                  { label: "Volume", value: quote ? compact(quote.volume) : "–" },
+                  { label: "Buyers to sellers", value: quote && quote.totalSellQty ? (quote.totalBuyQty / quote.totalSellQty).toFixed(2) + "×" : "–" },
+                  { label: "Upper circuit", value: quote?.upperCircuit ? "₹" + price(quote.upperCircuit) : "–" },
+                  { label: "Lower circuit", value: quote?.lowerCircuit ? "₹" + price(quote.lowerCircuit) : "–" },
+                ]}
+                cols={3}
+              />
+            </Section>
+
+            <Section title="Order book">
+              <Depth symbol={symbol} />
+            </Section>
           </div>
         </div>
+
+        <aside className="hidden lg:block">
+          <div className="sticky top-24 space-y-12">
+            <div>
+              <h2 className="font-display text-xl font-semibold mb-4">Trade {symbol}</h2>
+              {loggedIn ? (
+                quote ? (
+                  <OrderTicket symbol={symbol} ltp={quote.ltp} side={side} onSide={setSide} />
+                ) : (
+                  <Skeleton className="h-64 w-full !rounded-[28px]" />
+                )
+              ) : (
+                <SignInNudge />
+              )}
+            </div>
+            {movers && (
+              <Section title="Moving today" action="See all" href="/topmovers">
+                {[...movers.gainers.slice(0, 3), ...movers.losers.slice(0, 3)]
+                  .filter((m) => m.symbol !== symbol)
+                  .map((m) => (
+                    <StockRow key={m.symbol} {...m} name={undefined} />
+                  ))}
+              </Section>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {/* Phone: Buy and Sell pinned above the tab bar */}
+      <div className="lg:hidden fixed inset-x-0 bottom-16 z-30 px-4 py-3 bg-background/90 backdrop-blur-xl border-t border-border flex gap-3">
+        <Button variant="danger" size="lg" className="flex-1" onClick={() => openTicket("SELL")}>
+          Sell
+        </Button>
+        <Button size="lg" className="flex-1" onClick={() => openTicket("BUY")}>
+          Buy
+        </Button>
+      </div>
+
+      <Sheet open={sheet} onClose={() => setSheet(false)} title={`${side === "BUY" ? "Buy" : "Sell"} ${symbol}`}>
+        {quote && <OrderTicket symbol={symbol} ltp={quote.ltp} side={side} onSide={setSide} onDone={() => setSheet(false)} />}
+      </Sheet>
+
+      <Sheet open={loginPrompt} onClose={() => setLoginPrompt(false)} title="Sign in to trade">
+        <SignInNudge />
+      </Sheet>
+    </div>
+  );
+}
+
+function SignInNudge() {
+  return (
+    <div>
+      <p className="text-muted-foreground">
+        You get ₹2.5 lakh of practice money to buy and sell with. Nothing real is at stake.
+      </p>
+      <div className="mt-5 flex gap-2">
+        <LinkButton href="/signup" className="flex-1">
+          Get started
+        </LinkButton>
+        <LinkButton href="/login" variant="secondary" className="flex-1">
+          Sign in
+        </LinkButton>
       </div>
     </div>
   );

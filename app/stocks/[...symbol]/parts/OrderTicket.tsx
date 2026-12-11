@@ -1,0 +1,131 @@
+"use client";
+import { useEffect, useState } from "react";
+import { sileo } from "sileo";
+import { Minus, Plus } from "lucide-react";
+import { Segmented } from "@/app/components/ds/Segmented";
+import { Button } from "@/app/components/ds/Button";
+import { getAccount, placeOrder, type Account } from "@/app/lib/api";
+import { rupees, price } from "@/app/lib/format";
+import { cn } from "@/app/lib/utils";
+
+export type Side = "BUY" | "SELL";
+
+/** Buy or sell form. Used inline beside the chart on desktop and inside a sheet on phones. */
+export function OrderTicket({
+  symbol,
+  ltp,
+  side,
+  onSide,
+  onDone,
+  autoFocus,
+}: {
+  symbol: string;
+  ltp: number;
+  side: Side;
+  onSide: (s: Side) => void;
+  onDone?: () => void;
+  autoFocus?: boolean;
+}) {
+  const [qty, setQty] = useState(1);
+  const [acct, setAcct] = useState<Account | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = () => getAccount().then(setAcct).catch(() => setAcct(null));
+  useEffect(() => {
+    refresh();
+  }, [symbol]);
+
+  const held = acct?.holdings.find((h) => h.symbol === symbol)?.quantity ?? 0;
+  const total = qty * ltp;
+  const tooMuch = side === "BUY" ? acct != null && total > acct.cash : qty > held;
+  const buy = side === "BUY";
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (qty <= 0 || busy) return;
+    setBusy(true);
+    const res = await placeOrder(side, symbol, qty);
+    setBusy(false);
+    if (res === "ok") {
+      sileo.success({ title: `${buy ? "Bought" : "Sold"} ${qty} ${symbol}` });
+      refresh();
+      onDone?.();
+    } else if (res === "insufficient") {
+      sileo.error({ title: buy ? "Not enough cash for this order" : `You hold ${held} ${symbol}` });
+    } else {
+      sileo.error({ title: "The order didn't go through. Try again." });
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <Segmented
+        look="solid"
+        className="w-full"
+        label="Order side"
+        value={side}
+        onChange={onSide}
+        options={[
+          { value: "BUY", label: "Buy" },
+          { value: "SELL", label: "Sell" },
+        ]}
+      />
+
+      <div>
+        <label htmlFor="qty" className="text-sm text-muted-foreground">
+          Shares
+        </label>
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="One less"
+            onClick={() => setQty((q) => Math.max(1, q - 1))}
+            className="h-12 w-12 shrink-0 grid place-items-center rounded-full bg-muted hover:bg-foreground/10"
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <input
+            id="qty"
+            autoFocus={autoFocus}
+            inputMode="numeric"
+            value={qty || ""}
+            onChange={(e) => setQty(Math.max(0, Math.floor(Number(e.target.value.replace(/\D/g, "")) || 0)))}
+            className="num h-12 flex-1 min-w-0 text-center text-2xl font-semibold rounded-full bg-muted outline-none focus:ring-2 focus:ring-brand/40"
+          />
+          <button
+            type="button"
+            aria-label="One more"
+            onClick={() => setQty((q) => q + 1)}
+            className="h-12 w-12 shrink-0 grid place-items-center rounded-full bg-muted hover:bg-foreground/10"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <dl className="text-sm">
+        <div className="flex justify-between py-2.5 border-b border-border">
+          <dt className="text-muted-foreground">Market price</dt>
+          <dd className="num">₹{price(ltp)}</dd>
+        </div>
+        <div className="flex justify-between py-2.5 border-b border-border">
+          <dt className="text-muted-foreground">{buy ? "Cash available" : "Shares you hold"}</dt>
+          <dd className="num">{acct ? (buy ? rupees(acct.cash) : held) : "–"}</dd>
+        </div>
+        <div className="flex justify-between py-2.5">
+          <dt className="font-semibold">Estimated total</dt>
+          <dd className={cn("num font-semibold", tooMuch && "text-negative")}>{rupees(total)}</dd>
+        </div>
+      </dl>
+
+      <Button type="submit" size="lg" variant={buy ? "primary" : "danger"} disabled={busy || qty <= 0 || tooMuch}>
+        {busy ? "Placing order…" : `${buy ? "Buy" : "Sell"} ${qty || ""} ${symbol}`}
+      </Button>
+      {tooMuch && (
+        <p className="text-sm text-negative text-center -mt-2">
+          {buy ? "That's more than your cash." : held ? `You hold ${held} shares.` : `You don't hold any ${symbol}.`}
+        </p>
+      )}
+    </form>
+  );
+}

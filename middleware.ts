@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import axios from "axios";
-import { apiURL } from "./app/components/apiURL";
+import { API_URL as apiURL } from "./app/lib/config";
 export async function middleware(request: NextRequest) {
   if (
     request.nextUrl.pathname === "/dashboard" ||
