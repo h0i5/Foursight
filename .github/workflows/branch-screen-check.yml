@@ -1,9 +1,12 @@
 # Screen-size check for a branch before it merges. Builds the branch, serves it on
 # localhost:3000 (an origin the backend allows) and runs the same check as
-# screen-check.yml on the pages given. Run it by hand from the Actions tab.
+# screen-check.yml. Add the "screen-check" label to a pull request to run it,
+# or run it by hand from the Actions tab once this file is on main.
 name: Branch screen-size check
 
 on:
+  pull_request:
+    types: [labeled]
   workflow_dispatch:
     inputs:
       pages:
@@ -15,6 +18,7 @@ permissions:
 
 jobs:
   check:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'screen-check'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
