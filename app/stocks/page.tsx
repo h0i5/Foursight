@@ -23,13 +23,19 @@ function Explore() {
   const results = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (!s) return [];
-    // Exact symbol first, then symbols that start with the query, then name matches.
+    // Exact symbol or company name first, then prefixes, then anything that contains the query.
+    const name = (x: any) => x["Company Name"].toLowerCase().replace(/\s+(limited|ltd\.?)$/, "");
+    const rank = (x: any) => {
+      const sym = x.Scrip.toLowerCase();
+      const n = name(x);
+      if (sym === s || n === s) return 0;
+      if (sym.startsWith(s)) return 1;
+      if (n.startsWith(s)) return 2;
+      return 3;
+    };
     return symbols
       .filter((x: any) => x.Scrip.toLowerCase().includes(s) || x["Company Name"].toLowerCase().includes(s))
-      .sort((a: any, b: any) => {
-        const rank = (x: any) => (x.Scrip.toLowerCase() === s ? 0 : x.Scrip.toLowerCase().startsWith(s) ? 1 : 2);
-        return rank(a) - rank(b);
-      })
+      .sort((a: any, b: any) => rank(a) - rank(b))
       .slice(0, 50);
   }, [q]);
 
