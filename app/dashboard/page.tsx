@@ -25,6 +25,7 @@ import { summarize, type Summary } from "@/app/lib/portfolio";
 import { croreCap, price, rupees } from "@/app/lib/format";
 import { username } from "@/app/lib/session";
 import { companyName } from "@/app/lib/names";
+import { indexHref } from "@/app/lib/indices";
 
 function greeting() {
   const h = new Date().getHours();
@@ -85,11 +86,11 @@ export default function DashboardPage() {
               {(indices ?? Array.from({ length: 5 }, () => null)).map((ix, i) => (
                 <div key={ix?.name ?? i} className="pr-8 pl-8 first:pl-0">
                   {ix ? (
-                    <>
+                    <Link href={indexHref(ix.name) ?? "/stocks"} className="block rounded-xl -mx-2 px-2 py-1 hover:bg-muted/50 transition-colors">
                       <div className="text-sm text-muted-foreground">{ix.name}</div>
                       <div className="num text-lg font-semibold mt-1">{price(ix.value)}</div>
                       <Change change={ix.change} changePct={ix.changePct} mode="pct" className="text-sm" />
-                    </>
+                    </Link>
                   ) : (
                     <div className="space-y-2 w-28">
                       <Skeleton className="h-3 w-16" />

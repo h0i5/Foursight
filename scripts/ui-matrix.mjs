@@ -6,7 +6,7 @@ const BASE = process.argv[2] || "https://foursight.harshiyer.in";
 const OUT = process.argv[3] || "shots";
 fs.mkdirSync(OUT, { recursive: true });
 const SIZES = [[320,640],[360,780],[375,812],[390,844],[414,896],[430,932],[768,1024],[1024,768],[1024,1366],[1366,1024],[1280,800],[1440,900],[1920,1080]];
-const PAGES = [["landing","/"],["explore","/stocks"],["topmovers","/topmovers"],["stock","/stocks/RELIANCE"],["login","/login"],["signup","/signup"]];
+const PAGES = process.env.PAGES ? JSON.parse(process.env.PAGES) : [["landing","/"],["explore","/stocks"],["topmovers","/topmovers"],["stock","/stocks/RELIANCE"],["index","/indices/nifty-50"],["login","/login"],["signup","/signup"]];
 const report = [];
 const check = () => {
   const out = { pageOverflowX: document.documentElement.scrollWidth - innerWidth, overflow: [], clipped: [], small: [] };
