@@ -154,7 +154,7 @@ function Hero({ live }: { live: Live }) {
 /* ─── Scrolling strip of today's movers ───────────────────────────────── */
 
 function Tape({ live }: { live: Live }) {
-  if (!live.tape.length) return <div className="h-14 border-y border-border" />;
+  if (!live.tape.length) return <div className="h-14" />;
   const row = (dup: boolean) =>
     live.tape.map((m) => (
       <Link
@@ -170,7 +170,7 @@ function Tape({ live }: { live: Live }) {
       </Link>
     ));
   return (
-    <div className="border-y border-border overflow-hidden" aria-label="today's movers">
+    <div className="overflow-hidden bg-muted/60" aria-label="today's movers">
       <div className="ticker flex w-max text-sm">
         {row(false)}
         {row(true)}
@@ -185,7 +185,7 @@ function Scene({ live }: { live: Live }) {
   return (
     <section>
       <PixelHills points={live.hills} awake={live.open} className="h-[180px] sm:h-[240px] md:h-[300px]" />
-      <Wrap className="py-4 flex items-center gap-2 text-sm text-muted-foreground border-b border-border">
+      <Wrap className="py-4 flex items-center gap-2 text-sm text-muted-foreground">
         <span className={cn("h-2 w-2 rounded-full shrink-0", live.open ? "bg-positive live-pulse text-positive" : "bg-muted-foreground")} />
         {live.open
           ? "the market's open, so the little guy's up. the hills are today's NIFTYBEES chart, the etf that tracks the nifty 50."
@@ -201,7 +201,7 @@ function Ticket({ live }: { live: Live }) {
   const h = live.hero;
   const qty = 5;
   return (
-    <section className="py-20 md:py-28 border-t border-border">
+    <section className="py-20 md:py-28">
       <Wrap className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
         <div>
           <H2>buying takes two taps.</H2>
@@ -229,7 +229,7 @@ function Ticket({ live }: { live: Live }) {
                     <span className="text-muted-foreground">total</span>
                     <span className="num font-semibold">{rupees(h.quote.ltp * qty)}</span>
                   </div>
-                  <div className="flex justify-between border-t border-border pt-3">
+                  <div className="flex justify-between pt-3">
                     <span className="text-muted-foreground">practice cash</span>
                     <span className="num">{rupees(START_CASH)}</span>
                   </div>
@@ -251,7 +251,7 @@ function Ticket({ live }: { live: Live }) {
 function Book({ live }: { live: Live }) {
   const sym = live.hero?.quote.symbol;
   return (
-    <section className="py-20 md:py-28 border-t border-border">
+    <section className="py-20 md:py-28 bg-muted/50">
       <Wrap className="grid md:grid-cols-[0.9fr_1.1fr] gap-12 md:gap-20 items-start">
         <div className="md:sticky md:top-24">
           <H2>see who&apos;s buying and who&apos;s selling.</H2>
@@ -279,7 +279,7 @@ function Portfolio({ live }: { live: Live }) {
   const cost = holdings.reduce((s, h) => s + h.cost, 0);
   const cash = START_CASH - cost;
   return (
-    <section className="py-20 md:py-28 border-t border-border">
+    <section className="py-20 md:py-28">
       <Wrap className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
         <div className="md:order-2">
           <H2>know where you stand.</H2>
@@ -302,7 +302,7 @@ function Portfolio({ live }: { live: Live }) {
                 {holdings.map((h) => {
                   const pnl = h.ltp * h.qty - h.cost;
                   return (
-                    <div key={h.symbol} className="flex items-center gap-2.5 py-2.5 border-b border-border">
+                    <div key={h.symbol} className="flex items-center gap-2.5 py-2.5">
                       <Avatar symbol={h.symbol} logoUrl={h.logoUrl} size={30} />
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-semibold truncate">{h.symbol}</div>
@@ -334,7 +334,7 @@ function Year({ live }: { live: Live }) {
   const pts = h ? (h.candles["1Y"].length > 20 ? h.candles["1Y"] : h.candles["1M"]) : [];
   const first = pts[0]?.[1], last = pts[pts.length - 1]?.[1];
   return (
-    <section className="border-t border-border pt-20 md:pt-28">
+    <section className="pt-20 md:pt-28">
       <Wrap className="flex flex-wrap items-end justify-between gap-4">
         <H2 className="max-w-2xl">a year of {h ? h.name.toLowerCase() : "the biggest company on the nse"}, one candle a week.</H2>
         {first && last ? <Change change={last - first} changePct={((last - first) / first) * 100} suffix="this year" /> : null}
@@ -349,12 +349,12 @@ function Year({ live }: { live: Live }) {
 function Steps() {
   const steps = ["sign up with google or email.", "look around. nothing's locked.", "buy something small.", "come back tomorrow and see how it did."];
   return (
-    <section className="py-20 md:py-28 border-t border-border">
+    <section className="py-20 md:py-28 bg-muted/50">
       <Wrap className="grid md:grid-cols-[0.8fr_1.2fr] gap-10">
         <H2>your first trade in four steps.</H2>
         <ol>
           {steps.map((s, i) => (
-            <li key={s} className="flex items-baseline gap-6 py-6 border-b border-border first:pt-0">
+            <li key={s} className="flex items-baseline gap-6 py-4 first:pt-0">
               <span className="num text-brand text-2xl font-semibold w-8">{i + 1}</span>
               <span className="text-2xl md:text-3xl font-medium tracking-tight">{s}</span>
             </li>
@@ -369,7 +369,7 @@ function Steps() {
 
 function OpenSource() {
   return (
-    <section className="py-20 md:py-24 border-t border-border">
+    <section className="py-20 md:py-24">
       <Wrap className="flex flex-col md:flex-row md:items-center justify-between gap-8">
         <div className="max-w-xl">
           <H2>built in the open.</H2>
@@ -387,7 +387,7 @@ function OpenSource() {
 
 function Closing({ live }: { live: Live }) {
   return (
-    <section className="border-t border-border">
+    <section>
       <Wrap className="pt-24 md:pt-32 text-center">
         <H2 className="md:text-6xl max-w-3xl mx-auto">go make your first trade.</H2>
         <LinkButton href="/signup" size="lg" className="mt-10 px-8">
@@ -506,7 +506,7 @@ function Market({ live }: { live: Live }) {
         </div>
 
         <div className="mt-12">
-          <div className="hidden md:grid grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 text-sm text-muted-foreground pb-3 border-b border-border">
+          <div className="hidden md:grid grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 text-sm text-muted-foreground pb-3">
             <span>biggest moves today</span>
             <span />
             <span className="text-right">price</span>
@@ -517,7 +517,7 @@ function Market({ live }: { live: Live }) {
               <Link
                 key={m.symbol}
                 href={`/stocks/${encodeURIComponent(m.symbol)}`}
-                className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 border-b border-border hover:bg-muted/50 -mx-4 px-4 rounded-full md:rounded-none transition-colors"
+                className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 hover:bg-muted/50 -mx-4 px-4 rounded-full transition-colors"
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <Avatar symbol={m.symbol} logoUrl={m.logoUrl} />
@@ -536,7 +536,7 @@ function Market({ live }: { live: Live }) {
                 <Change change={m.change} changePct={m.changePct} mode="pct" className="hidden md:block text-right" />
               </Link>
             ) : (
-              <div key={i} className="flex items-center gap-3 py-4 border-b border-border">
+              <div key={i} className="flex items-center gap-3 py-4">
                 <div className="h-10 w-10 rounded-full bg-muted animate-pulse" />
                 <Skeleton className="h-4 w-40" />
               </div>
@@ -570,7 +570,7 @@ function Faq() {
         <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">questions.</h2>
         <div>
           {FAQ.map(([q, a]) => (
-            <details key={q} className="group border-b border-border first:border-t">
+            <details key={q} className="group">
               <summary className="flex items-center justify-between gap-6 py-6 cursor-pointer list-none text-xl font-medium">
                 {q}
                 <span className="h-9 w-9 shrink-0 grid place-items-center rounded-full bg-muted group-open:rotate-45 transition-transform">
