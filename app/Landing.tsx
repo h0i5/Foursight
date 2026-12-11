@@ -51,7 +51,6 @@ function useLive() {
   useEffect(() => {
     let alive = true;
     async function load() {
-      setOpen(marketOpen());
       getIndices().then((x) => alive && setIndices(x)).catch(() => alive && setIndices([]));
       getCandles(HILLS_SYMBOL)
         .then((c) => alive && setHills(c["1D"].length > 8 ? c["1D"] : c["1W"]))
@@ -78,11 +77,26 @@ function useLive() {
           .catch(() => alive && setSparks((s) => ({ ...s, [f.symbol]: s[f.symbol] ?? [] })))
       );
     }
-    load();
-    const t = setInterval(load, REFRESH_MS);
+    // Refresh only while someone can see the page and prices can move: a hidden tab, or a
+    // closed market after the first load, would only spend requests on the same numbers.
+    let loaded = false;
+    const tick = () => {
+      const isOpen = marketOpen();
+      setOpen(isOpen);
+      if (document.hidden || (loaded && !isOpen)) return;
+      loaded = true;
+      load();
+    };
+    const onVisible = () => {
+      if (!document.hidden && (!loaded || marketOpen())) tick();
+    };
+    tick();
+    const t = setInterval(tick, REFRESH_MS);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
       clearInterval(t);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 
