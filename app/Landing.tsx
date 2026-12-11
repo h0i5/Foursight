@@ -488,9 +488,9 @@ function Market({ live }: { live: Live }) {
         {/* Phones: one line per index. Wider screens: side by side, large. */}
         <div className="mt-10 md:flex md:gap-x-14">
           {(ix.length ? ix : [null, null]).map((i, k) => (
-            <div key={i?.name ?? k} className="py-3 md:py-0">
+            <div key={i?.name ?? k} className="py-1 md:py-0">
               {i ? (
-                <Link href={indexHref(i.name) ?? "/stocks"} className="flex flex-wrap items-baseline gap-x-3 md:block rounded-xl -mx-2 px-2 md:py-1 hover:bg-muted/50 transition-colors">
+                <Link href={indexHref(i.name) ?? "/stocks"} className="flex flex-wrap items-baseline gap-x-3 md:block rounded-xl -mx-2 px-2 py-2 md:py-1 hover:bg-muted/50 transition-colors">
                   <div className="text-muted-foreground truncate min-w-0">{i.name}</div>
                   <div className="ml-auto md:ml-0 flex items-baseline gap-3 md:block whitespace-nowrap">
                     <div className="num text-lg md:text-3xl font-semibold md:mt-1">{price(i.value)}</div>
@@ -500,7 +500,7 @@ function Market({ live }: { live: Live }) {
                 </Link>
               ) : (
                 <>
-                  <Skeleton className="h-6 w-full md:hidden" />
+                  <Skeleton className="h-6 my-2.5 w-full md:hidden" />
                   <div className="hidden md:block space-y-2.5">
                     <Skeleton className="h-4 w-20" />
                     <Skeleton className="h-8 w-40" />

@@ -166,7 +166,7 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
                 {info.etf ? (
                   <>
                     , but you can practise with{" "}
-                    <Link href={`/stocks/${info.etf}`} className="text-brand font-semibold hover:underline underline-offset-4">
+                    <Link href={`/stocks/${info.etf}`} className="hit text-brand font-semibold hover:underline underline-offset-4">
                       {info.etf}
                     </Link>
                     , an ETF that tracks it.
