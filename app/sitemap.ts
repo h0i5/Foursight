@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: absolute("/topmovers"), lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { url: absolute("/signup"), changeFrequency: "yearly", priority: 0.5 },
     { url: absolute("/login"), changeFrequency: "yearly", priority: 0.3 },
+    { url: absolute("/credits"), changeFrequency: "yearly", priority: 0.2 },
   ];
   const seen = new Set<string>();
   for (const s of symbols as { Scrip: string }[]) {

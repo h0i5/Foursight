@@ -2,7 +2,7 @@
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { sileo } from "sileo";
-import { ChevronLeft, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { Avatar } from "@/app/components/ds/Avatar";
 import { Change } from "@/app/components/ds/Change";
 import { PriceChart } from "@/app/components/ds/PriceChart";
@@ -143,24 +143,18 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const dayPos = quote && quote.high > quote.low ? ((quote.ltp - quote.low) / (quote.high - quote.low)) * 100 : 50;
 
   return (
-    <div className={cn(wrap, "pt-4 md:pt-8 lg:pb-12")}>
+    <div className={cn(wrap, "pt-6 md:pt-10 lg:pb-12")}>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
         <div className="min-w-0">
-          <div className="flex items-center justify-between mb-6">
-            <Link href="/stocks" className="hit inline-flex items-center gap-1 -ml-2 h-9 pl-1 pr-3 rounded-full text-sm text-muted-foreground hover:bg-muted">
-              <ChevronLeft className="h-4 w-4" /> Explore
-            </Link>
-            <button onClick={watch} aria-label="Add to watchlist" title="Watchlist (W)" className="hit h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
-              <Star className="h-5 w-5" strokeWidth={1.75} />
-            </button>
-          </div>
-
           <div className="flex items-center gap-3">
             <Avatar symbol={symbol} size={44} />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1 className="font-semibold text-lg leading-tight truncate">{name}</h1>
               <p className="text-sm text-muted-foreground">{symbol} · NSE</p>
             </div>
+            <button onClick={watch} aria-label="Add to watchlist" title="Watchlist (W)" className="hit -mr-2 h-11 w-11 shrink-0 grid place-items-center rounded-full hover:bg-muted">
+              <Star className="h-5 w-5" strokeWidth={1.75} />
+            </button>
           </div>
 
           <div className="mt-5 min-h-[88px]">
@@ -212,7 +206,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                   { label: "Open", value: quote ? "₹" + price(quote.open) : "–" },
                   { label: "Previous close", value: quote ? "₹" + price(quote.prevClose) : "–" },
                   { label: "Volume", value: quote ? compact(quote.volume) : "–" },
-                  { label: "Buyers to sellers", value: quote && quote.totalSellQty ? (quote.totalBuyQty / quote.totalSellQty).toFixed(2) + "×" : "–" },
+                  { label: "Buyers to sellers", value: quote && quote.totalSellQty && quote.totalBuyQty ? (quote.totalBuyQty / quote.totalSellQty).toFixed(2) + "×" : "–" },
                   { label: "Upper circuit", value: quote?.upperCircuit ? "₹" + price(quote.upperCircuit) : "–" },
                   { label: "Lower circuit", value: quote?.lowerCircuit ? "₹" + price(quote.lowerCircuit) : "–" },
                 ]}
