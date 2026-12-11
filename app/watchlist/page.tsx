@@ -12,11 +12,17 @@ import { haptic } from "@/app/lib/haptics";
 import { getWatchlist, removeFromWatchlist, type WatchItem } from "@/app/lib/api";
 import { price } from "@/app/lib/format";
 import { companyName } from "@/app/lib/names";
+import { rememberFollow, saveWatchlist } from "@/app/lib/watch-cache";
 
 function WatchlistPageInner() {
   const [items, setItems] = useState<WatchItem[] | null>(null);
   useEffect(() => {
-    getWatchlist().then(setItems).catch(() => setItems([]));
+    getWatchlist()
+      .then((xs) => {
+        setItems(xs);
+        saveWatchlist(xs.map((x) => x.symbol));
+      })
+      .catch(() => setItems([]));
   }, []);
 
   async function remove(symbol: string) {
@@ -25,6 +31,7 @@ function WatchlistPageInner() {
     setItems((xs) => xs?.filter((x) => x.symbol !== symbol) ?? null);
     try {
       await removeFromWatchlist(symbol);
+      rememberFollow(symbol, false);
       sileo.success({ title: `Removed ${symbol}` });
     } catch {
       haptic("error");

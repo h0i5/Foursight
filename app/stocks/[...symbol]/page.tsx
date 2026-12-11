@@ -15,6 +15,8 @@ import { Sheet } from "@/app/components/ds/Sheet";
 import { Skeleton } from "@/app/components/ds/Skeleton";
 import {
   addToWatchlist,
+  removeFromWatchlist,
+  getWatchlist,
   getCandles,
   getMovers,
   getQuote,
@@ -29,6 +31,8 @@ import { compact, price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { useLoggedIn } from "@/app/hooks/useLoggedIn";
 import { haptic } from "@/app/lib/haptics";
+import { useMarketStatus } from "@/app/hooks/useMarketStatus";
+import { cachedWatchlist, rememberFollow, saveWatchlist } from "@/app/lib/watch-cache";
 import { companyName, retiredSymbol } from "@/app/lib/names";
 import { OrderTicket, type Side } from "./parts/OrderTicket";
 import { Depth } from "./parts/Depth";
@@ -51,14 +55,32 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const [side, setSide] = useState<Side>("BUY");
   const [sheet, setSheet] = useState(false);
   const [loginPrompt, setLoginPrompt] = useState(false);
+  const [following, setFollowing] = useState<boolean | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const loggedIn = useLoggedIn();
+  const market = useMarketStatus();
 
   useEffect(() => {
     if (!symbol) return;
+    setFailed(false);
     getQuote(symbol).then(setQuote).catch(() => setFailed(true));
     getCandles(symbol).then(setCandles).catch(() => setCandles({ "1D": [], "1W": [], "1M": [], "1Y": [] }));
     getMovers(6).then(setMovers).catch(() => {});
-  }, [symbol]);
+  }, [symbol, attempt]);
+
+  // Whether this stock is on the watchlist: from this browser's copy when there is one.
+  useEffect(() => {
+    if (!loggedIn || !symbol) return setFollowing(null);
+    const cached = cachedWatchlist();
+    if (cached) return setFollowing(cached.has(symbol));
+    getWatchlist()
+      .then((items) => {
+        const set = new Set(items.map((w) => w.symbol));
+        saveWatchlist(set);
+        setFollowing(set.has(symbol));
+      })
+      .catch(() => setFollowing(null));
+  }, [loggedIn, symbol]);
 
   const openTicket = useCallback((s: Side) => {
     if (!getToken()) return setLoginPrompt(true);
@@ -73,22 +95,33 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const watch = useCallback(() => {
     if (!getToken()) return setLoginPrompt(true);
     haptic("select");
-    sileo.promise(
-      addToWatchlist(symbol).then(
-        (r) => (haptic("success"), r),
-        (err) => {
-          haptic("error");
-          if (statusOf(err) === 409) throw new Error("Already on your watchlist");
-          throw err;
-        }
-      ),
-      {
-        loading: { title: "Adding to watchlist…" },
-        success: { title: `${symbol} is on your watchlist` },
-        error: (err: any) => ({ title: err?.message || "Couldn't add it. Try again." }),
+    const on = !following;
+    // The star changes at once; it goes back if the server says no.
+    setFollowing(on);
+    const done = () => {
+      haptic("success");
+      rememberFollow(symbol, on);
+    };
+    const req = on
+      ? addToWatchlist(symbol).catch((err) => {
+          // Already there: that's what was wanted.
+          if (statusOf(err) !== 409) throw err;
+        })
+      : removeFromWatchlist(symbol).catch((err) => {
+          if (statusOf(err) !== 404) throw err;
+        });
+    req.then(
+      () => {
+        done();
+        sileo.success({ title: on ? `${symbol} is on your watchlist` : `Removed ${symbol} from your watchlist` });
+      },
+      () => {
+        haptic("error");
+        setFollowing(!on);
+        sileo.error({ title: on ? "Couldn't add it. Try again." : "Couldn't remove it. Try again." });
       }
     );
-  }, [symbol]);
+  }, [symbol, following]);
 
   // B, S and W keyboard shortcuts.
   useEffect(() => {
@@ -120,6 +153,19 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
     );
   }
 
+  // A stock we know of whose price didn't load: the data source is down, not the symbol.
+  if (failed && companyName(symbol)) {
+    return (
+      <div className="px-4 py-24 text-center">
+        <p className="font-display text-2xl font-semibold">{name}&apos;s price isn&apos;t loading</p>
+        <p className="text-muted-foreground mt-2">Our price source didn&apos;t answer. Try again in a moment.</p>
+        <Button variant="secondary" className="mt-6" onClick={() => setAttempt((n) => n + 1)}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
   if (failed) {
     return (
       <div className="px-4 py-24 text-center">
@@ -138,7 +184,8 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const from = range === "1D" ? quote?.prevClose : pts[0]?.[1];
   const delta = from != null ? shown - from : quote?.change ?? 0;
   const deltaPct = from ? (delta / from) * 100 : quote?.changePct ?? 0;
-  const label = hover ? "" : { "1D": "today", "1W": "past week", "1M": "past month", "1Y": "past year" }[range];
+  const closed = market != null && !market.open;
+  const label = hover ? "" : { "1D": closed ? "at close" : "today", "1W": "past week", "1M": "past month", "1Y": "past year" }[range];
 
   const dayPos = quote && quote.high > quote.low ? ((quote.ltp - quote.low) / (quote.high - quote.low)) * 100 : 50;
 
@@ -152,8 +199,14 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               <h1 className="font-semibold text-lg leading-tight truncate">{name}</h1>
               <p className="text-sm text-muted-foreground">{symbol} · NSE</p>
             </div>
-            <button onClick={watch} aria-label="Add to watchlist" title="Watchlist (W)" className="hit -mr-2 h-11 w-11 shrink-0 grid place-items-center rounded-full hover:bg-muted">
-              <Star className="h-5 w-5" strokeWidth={1.75} />
+            <button
+              onClick={watch}
+              aria-label={following ? "Remove from watchlist" : "Add to watchlist"}
+              aria-pressed={!!following}
+              title="Watchlist (W)"
+              className="hit -mr-2 h-11 w-11 shrink-0 grid place-items-center rounded-full hover:bg-muted"
+            >
+              <Star className={cn("h-5 w-5 transition-colors", following && "fill-brand text-brand")} strokeWidth={1.75} />
             </button>
           </div>
 
@@ -162,6 +215,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               <>
                 <RollingNumber value={`₹${price(shown)}`} className="num big-num block" />
                 <Change change={delta} changePct={deltaPct} suffix={label} className="mt-3 block text-base" />
+                {closed && <p className="mt-1.5 text-sm text-muted-foreground">{market?.label}</p>}
               </>
             ) : (
               // The same line boxes as the price and change, so nothing moves when they load.
