@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Search, LogOut, ChevronDown, Clock3, Flame } from "lucide-react";
+import { Search, User } from "lucide-react";
 import { ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
 import { useLoggedIn } from "@/app/hooks/useLoggedIn";
 import { cn } from "@/app/lib/utils";
 import { LogoMark } from "@/app/components/ds/Logo";
+import { wrap } from "@/app/components/ds/Section";
 
 export const NAV = [
   { href: "/dashboard", label: "Home" },
@@ -32,49 +33,39 @@ export function Logo({ className }: { className?: string }) {
   );
 }
 
-function SearchBox({ className, autoFocus, onDone }: { className?: string; autoFocus?: boolean; onDone?: () => void }) {
+/**
+ * Opens search at /search. On laptops it looks like a field; on phones it's an icon. Either way
+ * the search opens over the current page. ⌘K or Ctrl+K opens it from anywhere.
+ */
+function SearchButton() {
   const router = useRouter();
-  const [q, setQ] = useState("");
-  const ref = useRef<HTMLInputElement>(null);
-
+  const pathname = usePathname();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && pathname !== "/search") {
         e.preventDefault();
-        ref.current?.focus();
+        router.push("/search", { scroll: false });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [pathname, router]);
 
   return (
-    <form
-      role="search"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!q.trim()) return;
-        router.push(`/stocks?search=${encodeURIComponent(q.trim())}`);
-        ref.current?.blur();
-        onDone?.();
-      }}
-      className={cn(
-        "group flex items-center gap-2 h-10 rounded-full bg-muted px-4 focus-within:bg-background focus-within:ring-2 focus-within:ring-brand/40 transition",
-        className
-      )}
-    >
-      <Search className="h-4 w-4 text-muted-foreground shrink-0" strokeWidth={2} />
-      <input
-        ref={ref}
-        autoFocus={autoFocus}
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Search stocks"
-        aria-label="Search stocks"
-        className="flex-1 min-w-0 bg-transparent outline-none text-sm placeholder:text-muted-foreground"
-      />
-      <kbd className="hidden lg:inline text-[11px] font-medium text-muted-foreground">⌘K</kbd>
-    </form>
+    <>
+      <Link
+        href="/search"
+        scroll={false}
+        className="hidden md:flex items-center gap-2 h-10 w-56 lg:w-72 rounded-full bg-muted px-4 text-sm text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <Search className="h-4 w-4 shrink-0" strokeWidth={2} />
+        <span className="flex-1">Search stocks</span>
+        <kbd className="hidden lg:inline text-[11px] font-medium">⌘K</kbd>
+      </Link>
+      <Link href="/search" scroll={false} aria-label="Search stocks" className="hit md:hidden h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
+        <Search className="h-[18px] w-[18px]" strokeWidth={1.75} />
+      </Link>
+    </>
   );
 }
 
@@ -97,34 +88,32 @@ function AccountMenu() {
     };
   }, [open]);
 
-  const item = "flex items-center gap-3 h-11 px-4 rounded-full text-sm font-medium hover:bg-muted transition-colors";
+  const item = "block px-4 py-2.5 text-[15px] text-foreground hover:bg-muted transition-colors";
   return (
     <div ref={box} className="relative">
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="hit flex items-center gap-1 h-10 pl-1 pr-2.5 rounded-full hover:bg-muted transition-colors"
+        aria-label="Account"
+        className="hit h-9 w-9 grid place-items-center rounded-full bg-muted text-muted-foreground hover:text-foreground transition-colors"
       >
-        <span className="h-8 w-8 rounded-full bg-brand/15 text-brand grid place-items-center">
-          <span className="font-display text-sm font-semibold">₹</span>
-        </span>
-        <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", open && "rotate-180")} />
+        <User className="h-[18px] w-[18px]" strokeWidth={1.75} />
       </button>
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] p-2 rounded-[24px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50"
+          className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-2rem)] py-2 rounded-2xl bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
         >
           <Link role="menuitem" href="/portfolio/orders" className={item}>
-            <Clock3 className="h-4 w-4 text-muted-foreground" /> Order history
+            Order history
           </Link>
           <Link role="menuitem" href="/topmovers" className={item}>
-            <Flame className="h-4 w-4 text-muted-foreground" /> Top movers
+            Top movers
           </Link>
-          <div className="h-px bg-border my-1.5 mx-3" />
-          <Link role="menuitem" href="/logout" className={cn(item, "text-negative")}>
-            <LogOut className="h-4 w-4" /> Log out
+          <div className="h-px bg-border my-2" />
+          <Link role="menuitem" href="/logout" className={cn(item, "text-muted-foreground")}>
+            Log out
           </Link>
         </div>
       )}
@@ -135,8 +124,6 @@ function AccountMenu() {
 export default function Navbar(_props: { logStatus?: boolean }) {
   const pathname = usePathname();
   const loggedIn = useLoggedIn();
-  const [searchOpen, setSearchOpen] = useState(false);
-  useEffect(() => setSearchOpen(false), [pathname]);
   // At the very top the bar sits on the page with no line; once the page scrolls under it, a hairline fades in.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -150,39 +137,33 @@ export default function Navbar(_props: { logStatus?: boolean }) {
     <header
       className={cn(
         "sticky top-0 z-40 bg-background/85 backdrop-blur-xl border-b transition-colors duration-200",
-        scrolled || searchOpen ? "border-border" : "border-transparent"
+        scrolled ? "border-border" : "border-transparent"
       )}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-3 md:gap-6">
+      <div className={cn(wrap, "h-16 flex items-center gap-3 md:gap-10")}>
         <Logo />
 
+        {/* Plain text links. The current page is in full colour; the rest are muted. */}
         {loggedIn && (
-          <nav className="hidden md:flex items-center gap-1" aria-label="Main">
-            {NAV.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                aria-current={isActive(pathname, n.href) ? "page" : undefined}
-                className={cn(
-                  "h-9 px-4 rounded-full text-sm font-semibold grid place-items-center transition-colors",
-                  isActive(pathname, n.href) ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {n.label}
-              </Link>
-            ))}
+          <nav className="hidden md:flex items-center gap-8" aria-label="Main">
+            {NAV.map((n) => {
+              const on = isActive(pathname, n.href);
+              return (
+                <Link
+                  key={n.href}
+                  href={n.href}
+                  aria-current={on ? "page" : undefined}
+                  className={cn("hit text-[15px] font-medium transition-colors", on ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+                >
+                  {n.label}
+                </Link>
+              );
+            })}
           </nav>
         )}
 
-        <div className="ml-auto flex items-center gap-1 md:gap-1.5 min-w-0">
-          <SearchBox className="hidden md:flex w-64 lg:w-80" />
-          <button
-            onClick={() => setSearchOpen((v) => !v)}
-            aria-label="Search"
-            className="hit md:hidden h-10 w-10 grid place-items-center rounded-full hover:bg-muted"
-          >
-            <Search className="h-[18px] w-[18px]" strokeWidth={1.75} />
-          </button>
+        <div className="ml-auto flex items-center gap-1 md:gap-2 min-w-0">
+          <SearchButton />
           <ThemeToggle />
           {loggedIn ? (
             <AccountMenu />
@@ -200,11 +181,6 @@ export default function Navbar(_props: { logStatus?: boolean }) {
           )}
         </div>
       </div>
-      {searchOpen && (
-        <div className="md:hidden px-4 pb-3">
-          <SearchBox autoFocus onDone={() => setSearchOpen(false)} />
-        </div>
-      )}
     </header>
   );
 }

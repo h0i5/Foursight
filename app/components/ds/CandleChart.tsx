@@ -30,9 +30,9 @@ function theme() {
 /**
  * Candlestick view, drawn by TradingView Lightweight Charts™
  * (Copyright (c) TradingView, Inc., https://www.tradingview.com/, Apache-2.0).
- * Flat like the line chart: no grid, no axes, no zoom or pan. Keep
- * attributionLogo on: the small TradingView link is the licence's required
- * attribution.
+ * Flat like the line chart: no grid, no axes, no zoom or pan. The
+ * TradingView mark is off the chart; the required attribution is the
+ * "Charts by TradingView" link in the site footer.
  */
 export default function CandleChart({
   candles,
@@ -59,7 +59,7 @@ export default function CandleChart({
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: th.layout.textColor,
-        attributionLogo: true,
+        attributionLogo: false,
       },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
       rightPriceScale: { visible: false, scaleMargins: { top: 0.08, bottom: 0.08 } },

@@ -80,8 +80,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({
   children,
+  modal,
 }: Readonly<{
   children: React.ReactNode;
+  modal: React.ReactNode;
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
@@ -92,12 +94,9 @@ export default function RootLayout({
             <main className="flex-grow">
               {children}
             </main>
-            <div className="px-4 sm:px-6 lg:px-8 mt-16">
-              <div className="max-w-7xl mx-auto">
-                <Footer />
-              </div>
-            </div>
+            <Footer />
             <TabBar />
+            {modal}
           </div>
           <Toaster
             position="bottom-right"

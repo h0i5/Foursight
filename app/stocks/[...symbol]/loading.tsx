@@ -1,9 +1,10 @@
 import { Skeleton } from "@/app/components/ds/Skeleton";
+import { wrap } from "@/app/components/ds/Section";
 
 export default function Loading() {
   return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-8">
-      <div className="max-w-7xl mx-auto">
+    <div className={`${wrap} pt-8`}>
+      <div>
         <div className="flex items-center gap-3 mt-12">
           <div className="h-11 w-11 rounded-full bg-muted animate-pulse" />
           <div className="space-y-2">

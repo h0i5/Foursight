@@ -57,7 +57,7 @@ export default function DashboardPage() {
   const list = movers?.[dir][cap] ?? [];
 
   return (
-    <Page className="max-w-7xl">
+    <Page>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-x-16 gap-y-14">
         <div className="min-w-0 space-y-14">
           {/* Balance */}

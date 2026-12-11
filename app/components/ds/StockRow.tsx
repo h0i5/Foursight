@@ -4,8 +4,13 @@ import { Change } from "./Change";
 import { price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { titleCase } from "@/app/lib/text";
+import { companyName } from "@/app/lib/names";
 
-/** One stock as a tappable row: icon, symbol and name, price and change. No box. */
+/**
+ * One stock as a tappable row: logo, symbol and company name, price and change. No box.
+ * Every stock list uses it. When the data has no company name, or only repeats the symbol,
+ * the name comes from the bundled list of listed companies, so every list reads the same.
+ */
 export function StockRow({
   symbol,
   name,
@@ -14,6 +19,7 @@ export function StockRow({
   changePct,
   right,
   className,
+  ...rest
 }: {
   symbol: string;
   name?: string;
@@ -22,16 +28,18 @@ export function StockRow({
   changePct?: number;
   right?: React.ReactNode;
   className?: string;
-}) {
+} & Omit<React.ComponentProps<typeof Link>, "href" | "className" | "children">) {
+  const label = name && name !== symbol ? name : companyName(symbol);
   return (
     <Link
+      {...rest}
       href={`/stocks/${encodeURIComponent(symbol)}`}
       className={cn("flex items-center gap-3 py-3 -mx-3 px-3 hover:bg-muted/70 transition-colors", className)}
     >
       <Avatar symbol={symbol} />
       <div className="min-w-0 flex-1">
         <div className="font-semibold truncate">{symbol}</div>
-        {name && <div className="text-sm text-muted-foreground truncate">{titleCase(name)}</div>}
+        {label && <div className="text-sm text-muted-foreground truncate">{titleCase(label)}</div>}
       </div>
       {right ?? (
         <div className="text-right shrink-0">
