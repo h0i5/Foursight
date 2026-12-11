@@ -13,6 +13,8 @@ import { useMarketStatus } from "@/app/hooks/useMarketStatus";
 
 export type Side = "BUY" | "SELL";
 
+const shares = (n: number) => `${n} ${n === 1 ? "share" : "shares"}`;
+
 /** Buy or sell form. Used inline beside the chart on desktop and inside a sheet on phones. */
 export function OrderTicket({
   symbol,
@@ -40,7 +42,9 @@ export function OrderTicket({
 
   const held = acct?.holdings.find((h) => h.symbol === symbol)?.quantity ?? 0;
   const total = qty * ltp;
-  const tooMuch = side === "BUY" ? acct != null && total > acct.cash : qty > held;
+  // Until the account loads (or if it can't), don't block either side: the server checks
+  // cash and holdings on every order anyway.
+  const tooMuch = acct == null ? false : side === "BUY" ? total > acct.cash : qty > held;
   const buy = side === "BUY";
   const market = useMarketStatus();
   // Asked once the market's closed, so the note says what the server will really do.
@@ -76,7 +80,8 @@ export function OrderTicket({
     } else if (res === "signedOut") {
       sileo.error({ title: "Sign in again to place orders" });
     } else if (res === "insufficient") {
-      sileo.error({ title: buy ? "Not enough cash for this order" : `You hold ${held} ${symbol}` });
+      sileo.error({ title: buy ? "Not enough cash for this order" : acct ? `You hold ${shares(held)} of ${symbol}` : `You don't hold that many ${symbol}` });
+      refresh();
     } else {
       sileo.error({ title: "The order didn't go through. Try again." });
     }
@@ -175,7 +180,7 @@ export function OrderTicket({
       </Button>
       {tooMuch && (
         <p className="text-sm text-negative text-center -mt-2">
-          {buy ? "That's more than your cash." : held ? `You hold ${held} shares.` : `You don't hold any ${symbol}.`}
+          {buy ? "That's more than your cash." : held ? `You hold ${shares(held)}.` : `You don't hold any ${symbol}.`}
         </p>
       )}
     </form>
