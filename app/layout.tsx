@@ -89,10 +89,10 @@ export default function RootLayout({
         <ThemeProvider>
           <div className="flex flex-col min-h-screen bg-background overflow-x-hidden">
             <Navbar logStatus={true} />
-            <main className="flex-grow pb-24 md:pb-0">
+            <main className="flex-grow">
               {children}
             </main>
-            <div className="px-4 sm:px-6 lg:px-8 mt-16 pb-24 md:pb-0">
+            <div className="px-4 sm:px-6 lg:px-8 mt-16">
               <div className="max-w-7xl mx-auto">
                 <Footer />
               </div>

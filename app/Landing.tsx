@@ -126,7 +126,7 @@ function Hero({ live }: { live: Live }) {
     <section className="pt-12 md:pt-20 pb-16 md:pb-20">
       <Wrap className="grid md:grid-cols-[1.1fr_0.9fr] gap-14 items-center">
         <div>
-          <h1 className="font-display text-[44px] leading-[1.02] sm:text-6xl lg:text-[76px] font-semibold tracking-tight">
+          <h1 className="font-display text-[clamp(2.25rem,10.5vw,2.75rem)] leading-[1.04] sm:text-6xl lg:text-[76px] font-semibold tracking-tight">
             trade the real market. <span className="text-brand">keep your real money.</span>
           </h1>
           <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-lg leading-relaxed">
@@ -260,7 +260,7 @@ function Book({ live }: { live: Live }) {
             {sym ? <> this one&apos;s {sym}, live.</> : null}
           </Lede>
         </div>
-        <div>{sym ? <Depth symbol={sym} /> : <Skeleton className="h-56 w-full" />}</div>
+        <div>{sym ? <Depth symbol={sym} /> : <Skeleton className="h-56 w-full !rounded-none" />}</div>
       </Wrap>
     </section>
   );
@@ -292,11 +292,11 @@ function Portfolio({ live }: { live: Live }) {
               <>
                 <div className="num text-[30px] font-semibold tracking-tight mt-1">{rupees(cash + value)}</div>
                 <Change change={value - cost} changePct={cost ? ((value - cost) / cost) * 100 : 0} suffix="all time" className="text-xs block mt-1" />
-                <div className="flex h-2 gap-1 mt-6">
+                <div className="flex h-2 gap-0.5 mt-6">
                   {holdings.map((h, i) => (
-                    <div key={h.symbol} className="rounded-full" style={{ flex: h.ltp * h.qty, background: ["#037a68", "#7048e8", "#e8590c"][i] }} />
+                    <div key={h.symbol} style={{ flex: h.ltp * h.qty, background: ["#037a68", "#7048e8", "#e8590c"][i] }} />
                   ))}
-                  <div className="rounded-full bg-border" style={{ flex: cash }} />
+                  <div className="bg-border" style={{ flex: cash }} />
                 </div>
                 <div className="mt-6 text-xs text-muted-foreground">holdings</div>
                 {holdings.map((h) => {
@@ -355,7 +355,7 @@ function Steps() {
         <ol>
           {steps.map((s, i) => (
             <li key={s} className="flex items-baseline gap-6 py-4 first:pt-0">
-              <span className="num text-brand text-2xl font-semibold w-8">{i + 1}</span>
+              <span className="num text-brand text-2xl font-semibold w-8 shrink-0">{i + 1}</span>
               <span className="text-2xl md:text-3xl font-medium tracking-tight">{s}</span>
             </li>
           ))}
@@ -409,7 +409,7 @@ function HeroScreen({ live }: { live: Live }) {
         <div className="h-10 w-10 rounded-full bg-muted animate-pulse" />
         <Skeleton className="h-8 w-40" />
         <Skeleton className="h-4 w-28" />
-        <div className="h-48 rounded-[24px] bg-muted/60 animate-pulse mt-6" />
+        <div className="h-48 bg-muted/60 animate-pulse mt-6" />
       </div>
     );
   }
@@ -492,7 +492,7 @@ function Market({ live }: { live: Live }) {
                 <>
                   <div className="text-muted-foreground">{i.name}</div>
                   <div className="num text-3xl font-semibold mt-1">{price(i.value)}</div>
-                  <Change change={i.change} changePct={i.changePct} className="mt-1 block" />
+                  <Change change={i.change} changePct={i.changePct} unit="points" className="mt-1 block" />
                 </>
               ) : (
                 <div className="space-y-2.5">
@@ -517,7 +517,7 @@ function Market({ live }: { live: Live }) {
               <Link
                 key={m.symbol}
                 href={`/stocks/${encodeURIComponent(m.symbol)}`}
-                className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 hover:bg-muted/50 -mx-4 px-4 rounded-full transition-colors"
+                className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 hover:bg-muted/50 -mx-4 px-4 transition-colors"
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <Avatar symbol={m.symbol} logoUrl={m.logoUrl} />

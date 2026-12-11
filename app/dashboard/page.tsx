@@ -65,7 +65,7 @@ export default function DashboardPage() {
             <p className="text-muted-foreground">{hello}{name && `, ${name}`}</p>
             {sum ? (
               <Link href="/portfolio" className="group inline-block mt-2">
-                <span className="num text-[44px] md:text-[56px] leading-none font-semibold tracking-tight">{rupees(sum.total)}</span>
+                <span className="num big-num block">{rupees(sum.total)}</span>
                 <span className="mt-3 flex items-center gap-2">
                   <Change change={sum.pnl} changePct={sum.pnlPct} suffix="all time" />
                   <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground" />
@@ -80,7 +80,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Indices */}
-          <div className="-mx-4 px-4 overflow-x-auto no-scrollbar">
+          <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 overflow-x-auto no-scrollbar">
             <div className="flex divide-x divide-border min-w-max">
               {(indices ?? Array.from({ length: 5 }, () => null)).map((ix, i) => (
                 <div key={ix?.name ?? i} className="pr-8 pl-8 first:pl-0">

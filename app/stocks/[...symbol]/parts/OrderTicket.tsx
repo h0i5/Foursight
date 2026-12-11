@@ -97,7 +97,7 @@ export function OrderTicket({
           <button
             type="button"
             aria-label="One more"
-            onClick={() => setQty((q) => q + 1)}
+            onClick={() => setQty((q) => Math.min(MAX_ORDER_QUANTITY, q + 1))}
             className="h-12 w-12 shrink-0 grid place-items-center rounded-full bg-muted hover:bg-foreground/10"
           >
             <Plus className="h-4 w-4" />
