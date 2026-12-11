@@ -66,7 +66,12 @@ const sym = (s) => (typeof s === "string" ? s.trim().toUpperCase() : "");
 
 async function json(url, init = {}) {
   const res = await fetch(url, { ...init, headers: { ...HEADERS, ...(init.headers ?? {}) }, signal: AbortSignal.timeout(30_000) });
-  if (!res.ok) throw new Error(`${new URL(url).pathname}: HTTP ${res.status}`);
+  if (!res.ok) {
+    const err = new Error(`${new URL(url).pathname}: HTTP ${res.status}`);
+    err.status = res.status;
+    err.retryAfter = Number(res.headers.get("retry-after")) || 0;
+    throw err;
+  }
   return res.json();
 }
 
@@ -113,7 +118,25 @@ const SEARCH = (q) =>
   `https://groww.in/v1/api/search/v3/query/global/st_query?page=0&query=${encodeURIComponent(q)}&size=6&web=true`;
 const COMPANY = (id) =>
   `https://groww.in/v1/api/stocks_data/v1/company/search_id/${encodeURIComponent(id)}?fields=COMPANY_HEADER&page=0&size=10`;
-const SEARCH_CONCURRENCY = 4;
+// Groww's search refuses bursts (HTTP 429), so ask one at a time, pause between lookups, back
+// off when refused, and stop at a time budget. Each day's finds stay in the map, so the gaps
+// fill in over a few runs.
+const SEARCH_GAP_MS = 1500;
+const SEARCH_BUDGET_MS = 15 * 60_000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** json(), retried with growing pauses while Groww answers 429. */
+async function politeJson(url, stats) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await json(url);
+    } catch (err) {
+      if (err.status !== 429 || attempt >= 3) throw err;
+      stats.throttled++;
+      await sleep(Math.max(err.retryAfter * 1000, 20_000 * 2 ** attempt));
+    }
+  }
+}
 
 /** Every plain object inside a JSON value, depth first. */
 function* objects(v, depth = 0) {
@@ -139,38 +162,41 @@ function isSymbol(o, s) {
  * Records which response keys it saw, so a change on Groww's side shows in the run's notes.
  */
 async function fromSearch(symbols, map, stats) {
+  const until = Date.now() + SEARCH_BUDGET_MS;
   let found = 0;
-  let next = 0;
-  async function worker() {
-    while (next < symbols.length) {
-      // If search doesn't answer at all, stop early instead of failing 2,000 times.
-      if (stats.ok === 0 && stats.failed >= 20) return;
-      const s = symbols[next++];
-      try {
-        const res = await json(SEARCH(s));
-        stats.ok++;
-        const hit = [...objects(res)].find((o) => isSymbol(o, s));
-        if (!hit) continue;
+  let refusedInARow = 0;
+  for (const s of symbols) {
+    if (Date.now() > until) break;
+    // Still refused after backing off several times in a row: try again tomorrow.
+    if (refusedInARow >= 3) break;
+    stats.tried++;
+    try {
+      const res = await politeJson(SEARCH(s), stats);
+      stats.ok++;
+      refusedInARow = 0;
+      const hit = [...objects(res)].find((o) => isSymbol(o, s));
+      if (hit) {
         stats.matched++;
         for (const k of Object.keys(hit)) stats.keys.add(k);
         let url = logoIn(hit);
         const id = hit.search_id ?? hit.searchId;
         if (!url && typeof id === "string") {
-          url = logoIn(await json(COMPANY(id)).catch(() => null));
+          await sleep(SEARCH_GAP_MS);
+          url = logoIn(await politeJson(COMPANY(id), stats).catch(() => null));
           if (url) stats.viaCompany++;
         }
         if (url && (await isImage(url))) {
           map[s] = url;
           found++;
         }
-      } catch (err) {
-        stats.failed++;
-        if (stats.failed <= 3) warn(`search ${s}: ${err.message}`);
       }
-      await new Promise((r) => setTimeout(r, 150));
+    } catch (err) {
+      stats.failed++;
+      if (err.status === 429) refusedInARow++;
+      if (stats.failed <= 3) warn(`search ${s}: ${err.message}`);
     }
+    await sleep(SEARCH_GAP_MS);
   }
-  await Promise.all(Array.from({ length: SEARCH_CONCURRENCY }, worker));
   return found;
 }
 
@@ -222,7 +248,7 @@ async function main() {
   Object.assign(found, kept);
   const rest = [...listed].filter((s) => !found[s]).sort();
   const probed = await probe(rest, found);
-  const stats = { ok: 0, matched: 0, failed: 0, viaCompany: 0, keys: new Set() };
+  const stats = { tried: 0, ok: 0, matched: 0, failed: 0, throttled: 0, viaCompany: 0, keys: new Set() };
   const searched = await fromSearch([...listed].filter((s) => !found[s]).sort(), found, stats);
 
   const next = Object.fromEntries(
@@ -236,7 +262,7 @@ async function main() {
   const pct = ((count / listed.size) * 100).toFixed(1);
   const lines = [
     `Logos for ${count} of ${listed.size} listed symbols (${pct}%): ${moverAdds} from movers lists, ${Object.keys(kept).length} kept from the last map, ${probed} found at Groww's usual address, ${searched} through Groww's search (${stats.viaCompany} of them from company pages). Previous map: ${prevCount}.`,
-    `Search: ${stats.ok} answered, ${stats.matched} matched a symbol, ${stats.failed} failed. Result fields: ${[...stats.keys].sort().join(", ") || "none"}.`,
+    `Search: ${stats.tried} of the remaining symbols tried, ${stats.ok} answered, ${stats.matched} matched a symbol, ${stats.failed} failed, ${stats.throttled} rate-limit pauses. Result fields: ${[...stats.keys].sort().join(", ") || "none"}.`,
     `Image hosts: ${hosts.join(", ") || "none"}.`,
     ...SPOT.map((s) => `${s}: ${next[s] ? "logo" : "no logo"}`),
   ];
