@@ -14,7 +14,7 @@ const check = () => {
     const cs = getComputedStyle(el), r = el.getBoundingClientRect();
     if (!r.width || cs.visibility === "hidden" || cs.display === "none") continue;
     if (r.right > innerWidth + 1 && cs.position !== "fixed" && !el.closest("[aria-hidden=true],.ticker,svg")) out.overflow.push(name(el) + ` right=${Math.round(r.right)}`);
-    if ((cs.overflowX === "hidden" || cs.textOverflow === "ellipsis") && el.scrollWidth > el.clientWidth + 1 && el.children.length === 0 && cs.textOverflow !== "ellipsis") out.clipped.push(name(el));
+    if ((cs.overflowX === "hidden" || cs.textOverflow === "ellipsis") && el.scrollWidth > el.clientWidth + 1 && el.children.length === 0 && cs.textOverflow !== "ellipsis" && r.width > 1) out.clipped.push(name(el));
     if (el.matches("a,button,[role=button],input,select,[role=tab]") && (r.height < 44 || r.width < 44) && !el.closest("footer")) out.small.push(name(el) + ` ${Math.round(r.width)}x${Math.round(r.height)}`);
   }
   out.overflow = out.overflow.slice(0, 15); out.clipped = out.clipped.slice(0, 15); out.small = out.small.slice(0, 25);
