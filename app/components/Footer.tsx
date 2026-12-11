@@ -3,7 +3,6 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/app/lib/utils";
 import { LogoMark } from "@/app/components/ds/Logo";
 import { wrap } from "@/app/components/ds/Section";
-import { useTabBar } from "@/app/components/navbar/TabBar";
 
 const link = "hover:text-foreground transition-colors";
 
@@ -19,18 +18,17 @@ function ChartsCredit() {
 export default function Footer() {
   // The landing page has no divider lines; app pages keep theirs.
   const landing = usePathname() === "/";
-  // On phones, signed-in pages work like an app: the tab bar is the bottom of the screen,
-  // so the footer shrinks to one quiet line instead of a block stacked on top of it.
-  const app = useTabBar();
   const year = new Date().getFullYear();
 
+  // On phones the footer is one short centred line, signed in or not, so it never stacks
+  // or wraps above the tab bar or the Buy/Sell bar. Larger screens get the full footer.
   return (
-    <footer className={cn(wrap, "mt-16 text-sm text-muted-foreground", app && "mt-10 md:mt-16")}>
+    <footer className={cn(wrap, "mt-10 md:mt-16 text-sm text-muted-foreground")}>
       <div
         className={cn(
           "py-8 flex flex-col md:flex-row md:items-center justify-between gap-4",
           !landing && "border-t border-border",
-          app && "hidden md:flex"
+          "hidden md:flex"
         )}
       >
         <div className="flex items-center gap-2.5">
@@ -48,11 +46,9 @@ export default function Footer() {
           <span>© {year}</span>
         </div>
       </div>
-      {app && (
-        <p className="md:hidden pb-6 text-center text-xs">
-          <ChartsCredit /> · © {year} Foursight
-        </p>
-      )}
+      <p className="md:hidden pt-4 pb-6 text-center text-xs whitespace-nowrap overflow-hidden text-ellipsis">
+        © {year} Foursight · <ChartsCredit />
+      </p>
     </footer>
   );
 }
