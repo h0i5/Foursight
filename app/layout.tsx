@@ -87,7 +87,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${display.variable} ${sans.variable} ${mono.variable} font-sans`}>
         <ThemeProvider>
-          <div className="flex flex-col min-h-screen bg-background overflow-x-hidden">
+          <div className="flex flex-col min-h-screen bg-background overflow-x-clip">
             <Navbar logStatus={true} />
             <main className="flex-grow">
               {children}

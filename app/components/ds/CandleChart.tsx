@@ -1,0 +1,119 @@
+"use client";
+import { useEffect, useRef } from "react";
+import {
+  CandlestickSeries,
+  ColorType,
+  CrosshairMode,
+  LineStyle,
+  createChart,
+  type IChartApi,
+  type ISeriesApi,
+  type UTCTimestamp,
+} from "lightweight-charts";
+import type { Candle } from "./candles";
+
+const cssRgb = (name: string) => {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim().split(/\s+/);
+  return v.length === 3 ? `rgb(${v.join(", ")})` : "rgb(128, 128, 128)";
+};
+
+function theme() {
+  const up = cssRgb("--positive");
+  const down = cssRgb("--negative");
+  return {
+    layout: { textColor: cssRgb("--muted-foreground") },
+    crosshair: { vertLine: { color: cssRgb("--muted-foreground") }, horzLine: { visible: false, labelVisible: false } },
+    series: { upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false },
+  };
+}
+
+/**
+ * Candlestick view, drawn by TradingView Lightweight Charts™
+ * (Copyright (c) TradingView, Inc., https://www.tradingview.com/, Apache-2.0).
+ * Flat like the line chart: no grid, no axes, no zoom or pan. Keep
+ * attributionLogo on: the small TradingView link is the licence's required
+ * attribution.
+ */
+export default function CandleChart({
+  candles,
+  height,
+  onHover,
+}: {
+  candles: Candle[];
+  height: number;
+  onHover: (h: { t: number; v: number } | null) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const chart = useRef<IChartApi | null>(null);
+  const series = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const byTime = useRef(new Map<number, Candle>());
+  const hover = useRef(onHover);
+  hover.current = onHover;
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const th = theme();
+    const c = createChart(el, {
+      autoSize: true,
+      layout: {
+        background: { type: ColorType.Solid, color: "transparent" },
+        textColor: th.layout.textColor,
+        attributionLogo: true,
+      },
+      grid: { vertLines: { visible: false }, horzLines: { visible: false } },
+      rightPriceScale: { visible: false, scaleMargins: { top: 0.08, bottom: 0.08 } },
+      leftPriceScale: { visible: false },
+      timeScale: { visible: false, borderVisible: false, fixLeftEdge: true, fixRightEdge: true },
+      crosshair: {
+        mode: CrosshairMode.Magnet,
+        vertLine: { color: th.crosshair.vertLine.color, width: 1, style: LineStyle.Solid, labelVisible: false },
+        horzLine: { visible: false, labelVisible: false },
+      },
+      handleScroll: false,
+      handleScale: false,
+    });
+    const s = c.addSeries(CandlestickSeries, { ...th.series, priceLineVisible: false, lastValueVisible: false });
+    chart.current = c;
+    series.current = s;
+
+    c.subscribeCrosshairMove((p) => {
+      const k = typeof p.time === "number" ? p.time : null;
+      const cd = k != null ? byTime.current.get(k) : undefined;
+      hover.current(cd && p.point ? { t: cd.t, v: cd.c } : null);
+    });
+
+    // Follow the light and dark theme.
+    const mo = new MutationObserver(() => {
+      const t = theme();
+      c.applyOptions({ layout: { textColor: t.layout.textColor }, crosshair: { vertLine: t.crosshair.vertLine } });
+      s.applyOptions(t.series);
+    });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+    return () => {
+      mo.disconnect();
+      c.remove();
+      chart.current = null;
+      series.current = null;
+      hover.current(null);
+    };
+  }, []);
+
+  useEffect(() => {
+    const s = series.current;
+    if (!s) return;
+    const m = new Map<number, Candle>();
+    s.setData(
+      candles.map((cd) => {
+        const time = Math.floor(cd.t / 1000);
+        m.set(time, cd);
+        return { time: time as UTCTimestamp, open: cd.o, high: cd.h, low: cd.l, close: cd.c };
+      })
+    );
+    byTime.current = m;
+    chart.current?.timeScale().fitContent();
+  }, [candles]);
+
+  return <div ref={box} className="absolute inset-0" style={{ height }} />;
+}

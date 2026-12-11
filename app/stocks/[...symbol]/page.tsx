@@ -181,6 +181,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
             }}
             prevClose={quote?.prevClose}
             onHover={setHover}
+            allowCandles
           />
 
           <div className="mt-14 space-y-14">
