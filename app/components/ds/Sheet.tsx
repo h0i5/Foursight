@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/app/lib/utils";
+import { haptic } from "@/app/lib/haptics";
 
 const phone = () => window.matchMedia("(max-width: 639px)").matches;
 // Past the top, the sheet gives a little and then resists, like iOS.
@@ -38,7 +39,9 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
   }, [open]);
 
   useEffect(() => {
-    if (shown) panel.current?.focus({ preventScroll: true });
+    if (!shown) return;
+    panel.current?.focus({ preventScroll: true });
+    if (phone()) haptic("snap");
   }, [shown]);
 
   // While open: Escape, the back gesture, and no page scroll behind.
@@ -94,6 +97,7 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
     p.style.transition = s.style.transition = "";
     dragged.current = true;
     setTimeout(() => (dragged.current = false), 0);
+    haptic(dismiss ? "snap" : "tick");
     if (dismiss) {
       // Carry on from where the finger let go, at the speed it was moving.
       p.style.transform = "translateY(100%)";

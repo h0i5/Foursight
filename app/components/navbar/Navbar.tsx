@@ -10,6 +10,7 @@ import { useLoggedIn } from "@/app/hooks/useLoggedIn";
 import { cn } from "@/app/lib/utils";
 import { LogoMark } from "@/app/components/ds/Logo";
 import { wrap } from "@/app/components/ds/Section";
+import { haptic, hapticsEnabled, hapticsSupported, setHapticsEnabled } from "@/app/lib/haptics";
 
 export const NAV = [
   { href: "/dashboard", label: "Home" },
@@ -88,7 +89,12 @@ function AccountMenu() {
     };
   }, [open]);
 
-  const item = "block px-4 py-2.5 text-[15px] text-foreground hover:bg-muted transition-colors";
+  // Vibration on/off, shown only on phones that can vibrate. Read after mount, since the
+  // server can't know the device or the saved choice.
+  const [buzz, setBuzz] = useState<boolean | null>(null);
+  useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
+
+  const item = "block w-full text-left px-4 py-2.5 text-[15px] text-foreground hover:bg-muted transition-colors";
   return (
     <div ref={box} className="relative">
       <button
@@ -111,6 +117,22 @@ function AccountMenu() {
           <Link role="menuitem" href="/topmovers" className={item}>
             Top movers
           </Link>
+          {buzz != null && (
+            <button
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={buzz}
+              onClick={() => {
+                setHapticsEnabled(!buzz);
+                setBuzz(!buzz);
+                if (!buzz) haptic("select");
+              }}
+              className={cn(item, "flex items-center justify-between")}
+            >
+              Vibration
+              <span className="text-muted-foreground">{buzz ? "On" : "Off"}</span>
+            </button>
+          )}
           <div className="h-px bg-border my-2" />
           <Link role="menuitem" href="/logout" className={cn(item, "text-muted-foreground")}>
             Log out

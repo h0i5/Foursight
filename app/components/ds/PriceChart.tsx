@@ -7,6 +7,7 @@ import type { Point, Range } from "@/app/lib/api";
 import { cn } from "@/app/lib/utils";
 import { Segmented } from "./Segmented";
 import { toCandles } from "./candles";
+import { haptic } from "@/app/lib/haptics";
 
 // The candle library only loads once someone opens the candles view.
 const CandleChart = dynamic(() => import("./CandleChart"), { ssr: false, loading: () => <Spinner /> });
@@ -98,13 +99,37 @@ export function PriceChart({
   const [cut, setCut] = useState(0);
   const pressed = useRef(false);
   const frame = useRef(0);
+  // Haptics while sliding: a light tick for each new point, and a firmer one on reaching
+  // the high or the low, or crossing the open/previous-close line. They fire in the same
+  // frame the price changes, so the feel and the rolling digits stay together.
+  const extremes = useMemo(() => {
+    let hi = 0, lo = 0;
+    pts.forEach((p, i) => {
+      if (p.v > pts[hi].v) hi = i;
+      if (p.v < pts[lo].v) lo = i;
+    });
+    return { hi, lo };
+  }, [pts]);
+  const lastIdx = useRef<number | null>(null);
+  const lastCandle = useRef<number | null>(null);
+  const feel = (i: number) => {
+    const j = lastIdx.current;
+    lastIdx.current = i;
+    if (j === i) return;
+    if (j == null) return haptic("tick");
+    // Reached or slid past the high or the low since the last tick.
+    const hit = (k: number) => k !== j && k >= Math.min(i, j) && k <= Math.max(i, j);
+    const crossed = base != null && pts[j] && pts[i] && Math.sign(pts[j].v - base) !== Math.sign(pts[i].v - base);
+    haptic(hit(extremes.hi) || hit(extremes.lo) || crossed ? "detent" : "tick");
+  };
   const scrubAt = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX;
+    const w = r.width - M.left - M.right;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round(((e.clientX - r.left - M.left) / w) * (pts.length - 1))));
+    // Inside the touch handler itself: iPhones only play the tick during a touch.
+    if (e.pointerType !== "mouse") feel(i);
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
-      const w = r.width - M.left - M.right;
-      const i = Math.max(0, Math.min(pts.length - 1, Math.round(((x - r.left - M.left) / w) * (pts.length - 1))));
       setIdx(i);
       setCut(M.left + (w * i) / Math.max(1, pts.length - 1));
       set(pts[i]);
@@ -112,6 +137,7 @@ export function PriceChart({
   };
   const stop = () => {
     pressed.current = false;
+    lastIdx.current = null;
     cancelAnimationFrame(frame.current);
     setIdx(null);
     set(null);
@@ -139,6 +165,7 @@ export function PriceChart({
                 aria-label={label}
                 aria-pressed={view === v}
                 onClick={() => {
+                  if (view !== v) haptic("select");
                   setView(v);
                   stop();
                 }}
@@ -161,7 +188,15 @@ export function PriceChart({
             No chart data for this range yet
           </div>
         ) : showCandles ? (
-          <CandleChart candles={candles} height={height} onHover={set} />
+          <CandleChart
+            candles={candles}
+            height={height}
+            onHover={(h) => {
+              if (h && h.t !== lastCandle.current) haptic("tick");
+              lastCandle.current = h?.t ?? null;
+              set(h);
+            }}
+          />
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={pts} margin={M}>

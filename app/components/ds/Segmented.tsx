@@ -1,5 +1,6 @@
 "use client";
 import { cn } from "@/app/lib/utils";
+import { haptic } from "@/app/lib/haptics";
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -40,7 +41,10 @@ export function Segmented<T extends string>({
             key={o.value}
             role="tab"
             aria-selected={on}
-            onClick={() => onChange(o.value)}
+            onClick={() => {
+              if (!on) haptic("select");
+              onChange(o.value);
+            }}
             className={cn(
               "hit rounded-full px-3.5 h-8 text-[13px] font-semibold transition-colors",
               look === "soft" &&

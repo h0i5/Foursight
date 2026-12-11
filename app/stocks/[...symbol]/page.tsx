@@ -28,6 +28,7 @@ import {
 import { compact, price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { useLoggedIn } from "@/app/hooks/useLoggedIn";
+import { haptic } from "@/app/lib/haptics";
 import { companyName, retiredSymbol } from "@/app/lib/names";
 import { OrderTicket, type Side } from "./parts/OrderTicket";
 import { Depth } from "./parts/Depth";
@@ -71,11 +72,16 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
 
   const watch = useCallback(() => {
     if (!getToken()) return setLoginPrompt(true);
+    haptic("select");
     sileo.promise(
-      addToWatchlist(symbol).catch((err) => {
-        if (statusOf(err) === 409) throw new Error("Already on your watchlist");
-        throw err;
-      }),
+      addToWatchlist(symbol).then(
+        (r) => (haptic("success"), r),
+        (err) => {
+          haptic("error");
+          if (statusOf(err) === 409) throw new Error("Already on your watchlist");
+          throw err;
+        }
+      ),
       {
         loading: { title: "Adding to watchlist…" },
         success: { title: `${symbol} is on your watchlist` },
