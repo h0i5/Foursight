@@ -7,8 +7,8 @@ import Loading from "@/app/components/Loading";
 export default function Logout() {
   const router = useRouter();
   useEffect(() => {
-    deleteCookie("token");
-    deleteCookie("clientID");
+    // Every cookie a sign-in sets, including the name and email Google sign-in leaves.
+    for (const name of ["token", "clientID", "username", "email"]) deleteCookie(name);
     router.replace("/");
   }, [router]);
   return <Loading />;
