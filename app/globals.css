@@ -68,6 +68,11 @@ body {
 
 /* The one big figure on a page (a price or a balance). Shrinks on narrow
    phones so ₹12,34,567.89 never runs off the screen. */
+/* Grows the tap area of a small control to at least 44px without changing
+   how it looks. */
+.hit { position: relative; }
+.hit::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+
 .big-num {
     font-size: clamp(2rem, 10.5vw, 2.75rem);
     line-height: 1;

@@ -47,7 +47,7 @@ function PortfolioPageInner() {
 
   return (
     <Page>
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-x-16 gap-y-14">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-x-16 gap-y-14">
         <div className="min-w-0 space-y-14">
           <div>
             <p className="text-muted-foreground">Your portfolio</p>

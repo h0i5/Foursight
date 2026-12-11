@@ -8,7 +8,7 @@ export function Section({ title, action, href, children, className }: { title: s
       <div className="flex items-center justify-between gap-4 mb-3">
         <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
         {action && href && (
-          <Link href={href} className="text-sm font-semibold text-brand hover:underline underline-offset-4">
+          <Link href={href} className="hit text-sm font-semibold text-brand hover:underline underline-offset-4">
             {action}
           </Link>
         )}

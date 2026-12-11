@@ -126,7 +126,7 @@ function Lede({ children, className }: { children: React.ReactNode; className?: 
 function Hero({ live }: { live: Live }) {
   return (
     <section className="pt-12 md:pt-20 pb-16 md:pb-20">
-      <Wrap className="grid md:grid-cols-[1.1fr_0.9fr] gap-14 items-center">
+      <Wrap className="grid grid-cols-1 md:grid-cols-[1.1fr_0.9fr] gap-14 items-center">
         <div>
           <h1 className="font-display text-[clamp(2.25rem,10.5vw,2.75rem)] leading-[1.04] sm:text-6xl lg:text-[76px] font-semibold tracking-tight">
             trade the real market. <span className="text-brand">keep your real money.</span>
@@ -203,7 +203,7 @@ function Ticket({ live }: { live: Live }) {
   const step = "h-11 w-11 grid place-items-center rounded-full bg-muted hover:bg-muted/70 disabled:opacity-40";
   return (
     <section className="py-20 md:py-28">
-      <Wrap className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
+      <Wrap className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-20 items-center">
         <div>
           <H2>buying takes two taps.</H2>
           <Lede>pick how many shares, check the total, tap buy. it comes out of your practice cash, not your bank.</Lede>
@@ -254,7 +254,7 @@ function Book({ live }: { live: Live }) {
   const sym = live.hero?.quote.symbol;
   return (
     <section className="py-20 md:py-28 bg-muted/50">
-      <Wrap className="grid md:grid-cols-[0.9fr_1.1fr] gap-12 md:gap-20 items-start">
+      <Wrap className="grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-12 md:gap-20 items-start">
         <div className="md:sticky md:top-24">
           <H2>see who&apos;s buying and who&apos;s selling.</H2>
           <Lede>
@@ -282,7 +282,7 @@ function Portfolio({ live }: { live: Live }) {
   const cash = START_CASH - cost;
   return (
     <section className="py-20 md:py-28">
-      <Wrap className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
+      <Wrap className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-20 items-center">
         <div className="md:order-2">
           <H2>know where you stand.</H2>
           <Lede>your cash, what you hold and how each trade is doing, on one screen. the total always adds up.</Lede>
@@ -356,7 +356,7 @@ function Steps() {
   const steps = ["sign up with google or email.", "look around. nothing's locked.", "buy something small.", "come back tomorrow and see how it did."];
   return (
     <section className="py-20 md:py-28 bg-muted/50">
-      <Wrap className="grid md:grid-cols-[0.8fr_1.2fr] gap-10">
+      <Wrap className="grid grid-cols-1 md:grid-cols-[0.8fr_1.2fr] gap-10">
         <H2>your first trade in four steps.</H2>
         <ol>
           {steps.map((s, i) => (
@@ -538,7 +538,7 @@ function Market({ live }: { live: Live }) {
             <p className="py-8 text-muted-foreground">prices aren&apos;t loading right now. try again in a minute.</p>
           )}
         </div>
-        <Link href="/stocks" className="mt-8 inline-flex items-center gap-2 font-semibold text-brand hover:underline underline-offset-4">
+        <Link href="/stocks" className="hit mt-8 inline-flex items-center gap-2 font-semibold text-brand hover:underline underline-offset-4">
           see all 2,000+ stocks <ArrowRight className="h-4 w-4" />
         </Link>
       </Wrap>
@@ -558,7 +558,7 @@ const FAQ = [
 function Faq() {
   return (
     <section className="py-20 md:py-28">
-      <Wrap className="grid md:grid-cols-[0.8fr_1.2fr] gap-10">
+      <Wrap className="grid grid-cols-1 md:grid-cols-[0.8fr_1.2fr] gap-10">
         <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">questions.</h2>
         <div>
           {FAQ.map(([q, a]) => (

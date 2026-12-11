@@ -138,13 +138,13 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 pt-4 md:pt-8 lg:pb-12">
-      <div className="max-w-7xl mx-auto grid lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
         <div className="min-w-0">
           <div className="flex items-center justify-between mb-6">
-            <Link href="/stocks" className="inline-flex items-center gap-1 -ml-2 h-9 pl-1 pr-3 rounded-full text-sm text-muted-foreground hover:bg-muted">
+            <Link href="/stocks" className="hit inline-flex items-center gap-1 -ml-2 h-9 pl-1 pr-3 rounded-full text-sm text-muted-foreground hover:bg-muted">
               <ChevronLeft className="h-4 w-4" /> Explore
             </Link>
-            <button onClick={watch} aria-label="Add to watchlist" title="Watchlist (W)" className="h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
+            <button onClick={watch} aria-label="Add to watchlist" title="Watchlist (W)" className="hit h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
               <Star className="h-5 w-5" strokeWidth={1.75} />
             </button>
           </div>

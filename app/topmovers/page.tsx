@@ -34,7 +34,7 @@ export default function TopMoversPage() {
           { value: "small", label: "Small cap" },
         ]}
       />
-      <div className="grid md:grid-cols-2 gap-x-16 gap-y-12">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12">
         {col("Gainers", "text-positive", data?.gainers[cap])}
         {col("Losers", "text-negative", data?.losers[cap])}
       </div>

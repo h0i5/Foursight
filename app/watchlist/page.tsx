@@ -53,7 +53,7 @@ function WatchlistPageInner() {
               <button
                 onClick={() => remove(w.symbol)}
                 aria-label={`Remove ${w.symbol}`}
-                className="h-9 w-9 shrink-0 grid place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="hit h-9 w-9 shrink-0 grid place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
