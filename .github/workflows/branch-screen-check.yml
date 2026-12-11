@@ -1,0 +1,58 @@
+# Screen-size check for a branch before it merges. Builds the branch, serves it on
+# localhost:3000 (an origin the backend allows) and runs the same check as
+# screen-check.yml. Add the "screen-check" label to a pull request to run it,
+# or run it by hand from the Actions tab once this file is on main.
+name: Branch screen-size check
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: 'Pages as JSON, e.g. [["index","/indices/nifty-50"]]. Empty means the usual set.'
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'screen-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build the branch
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Serve it
+        run: |
+          (npm run start -- -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/ >/dev/null && break; sleep 1; done
+      - name: Install Playwright and Chromium
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir pw && cd pw
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - name: Check the pages
+        working-directory: ${{ runner.temp }}/pw
+        env:
+          PAGES: ${{ github.event.inputs.pages }}
+        run: |
+          cp "$GITHUB_WORKSPACE/scripts/ui-matrix.mjs" .
+          node ui-matrix.mjs http://localhost:3000 shots | tee report.txt
+          { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: ${{ runner.temp }}/pw/shots
+          retention-days: 7
