@@ -272,6 +272,3 @@ form > label {
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* Rolling digits (RollingNumber). */
-.roll-col { transition: transform .26s cubic-bezier(.2,.8,.2,1); will-change: transform; }
-@media (prefers-reduced-motion: reduce) { .roll-col { transition: none; } }
