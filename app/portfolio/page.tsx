@@ -18,7 +18,7 @@ function PortfolioPageInner() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    Promise.all([getAccount(), getProfit().catch(() => null)])
+    Promise.all([getAccount(6), getProfit().catch(() => null)])
       .then(([a, p]) => {
         setSum(summarize(a, p));
         setOrders(a.orders);

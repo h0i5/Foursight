@@ -30,7 +30,7 @@ export function OrderTicket({
   const [acct, setAcct] = useState<Account | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const refresh = () => getAccount().then(setAcct).catch(() => setAcct(null));
+  const refresh = () => getAccount(0).then(setAcct).catch(() => setAcct(null));
   useEffect(() => {
     refresh();
   }, [symbol]);
