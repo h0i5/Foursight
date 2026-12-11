@@ -86,8 +86,21 @@ body {
     .sheet-up { animation: fadeBg .2s ease-out; }
 }
 
+
+/* Landing page: pixel critter and the scrolling price strip. */
+@keyframes pxBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+.px-bob { animation: pxBob 1.6s steps(1, end) infinite; }
+@keyframes pxZzz { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(2px, -4px); opacity: 0; } }
+.px-zzz { animation: pxZzz 3s steps(4, end) infinite; }
+.px-zzz-2 { animation-delay: 1.5s; }
+@keyframes pxTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+.px-twinkle { animation: pxTwinkle 3s steps(2, end) infinite; }
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker { animation: ticker 60s linear infinite; }
+.ticker:hover { animation-play-state: paused; }
+
 @media (prefers-reduced-motion: reduce) {
-    .live-pulse { animation: none; }
+    .live-pulse, .px-bob, .px-zzz, .px-twinkle, .ticker { animation: none; }
     * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
