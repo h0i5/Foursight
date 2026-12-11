@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { TASA_Orbiter, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
+// TASA Orbiter for headings and numbers, Geist for text.
+const display = TASA_Orbiter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const sans = Geist({
+  subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const mono = Geist_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-mono",
   display: "swap",
 });
@@ -20,10 +25,11 @@ import { Toaster } from "sileo";
 import { ThemeProvider } from "./components/theme/ThemeProvider";
 import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/Footer";
+import TabBar from "./components/navbar/TabBar";
 
 export const metadata: Metadata = {
   title: "Foursight",
-  description: "An Indian Stock Market based traning and analysis platform.",
+  description: "Practice trading Indian stocks with live NSE prices and ₹2.5L of virtual money.",
 };
 
 export default function RootLayout({
@@ -33,27 +39,24 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} font-sans`}>
+      <body className={`${display.variable} ${sans.variable} ${mono.variable} font-sans`}>
         <ThemeProvider>
           <div className="flex flex-col min-h-screen bg-background overflow-x-hidden">
-            <div className="px-4 sm:px-6 lg:px-8">
-              <div className="max-w-7xl mx-auto">
-                <Navbar logStatus={true} />
-              </div>
-            </div>
-            <main className="flex-grow">
+            <Navbar logStatus={true} />
+            <main className="flex-grow pb-24 md:pb-0">
               {children}
             </main>
-            <div className="px-4 sm:px-6 lg:px-8 mt-8">
+            <div className="px-4 sm:px-6 lg:px-8 mt-16 pb-24 md:pb-0">
               <div className="max-w-7xl mx-auto">
                 <Footer />
               </div>
             </div>
+            <TabBar />
           </div>
           <Toaster
             position="bottom-right"
             options={{
-              fill: "#171717",
+              fill: "#0a0b0d",
               roundness: 16,
               styles: {
                 title: "text-white!",

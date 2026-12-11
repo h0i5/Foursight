@@ -6,26 +6,19 @@ import { Sun, Moon } from "lucide-react";
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
-
   useEffect(() => setMounted(true), []);
 
-  if (!mounted) {
-    return <div className="h-[34px] w-[34px] border border-border" />;
-  }
+  if (!mounted) return <div className="h-10 w-10 rounded-full" />;
 
-  function cycle() {
-    setTheme(resolvedTheme === "light" ? "dark" : "light");
-  }
-
-  const Icon = resolvedTheme === "light" ? Sun : Moon;
-
+  const light = resolvedTheme === "light";
+  const Icon = light ? Moon : Sun;
   return (
     <button
-      onClick={cycle}
-      title={`Theme: ${resolvedTheme}`}
-      className="h-[34px] w-[34px] flex items-center justify-center border border-border hover:border-foreground hover:bg-foreground/5 transition-colors"
+      onClick={() => setTheme(light ? "dark" : "light")}
+      aria-label={light ? "Switch to dark mode" : "Switch to light mode"}
+      className="h-10 w-10 grid place-items-center rounded-full text-foreground hover:bg-muted transition-colors"
     >
-      <Icon className="h-4 w-4 text-foreground" strokeWidth={1.5} />
+      <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
     </button>
   );
 }

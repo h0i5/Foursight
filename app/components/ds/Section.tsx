@@ -1,0 +1,36 @@
+import { cn } from "@/app/lib/utils";
+import Link from "next/link";
+
+/** A titled section. No box around it: space and the heading do the grouping. */
+export function Section({ title, action, href, children, className }: { title: string; action?: string; href?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={cn("min-w-0", className)}>
+      <div className="flex items-center justify-between gap-4 mb-3">
+        <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
+        {action && href && (
+          <Link href={href} className="text-sm font-semibold text-brand hover:underline underline-offset-4">
+            {action}
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function PageTitle({ children, sub }: { children: React.ReactNode; sub?: React.ReactNode }) {
+  return (
+    <div className="mb-8">
+      <h1 className="font-display text-3xl md:text-4xl font-semibold tracking-tight">{children}</h1>
+      {sub && <p className="mt-2 text-muted-foreground">{sub}</p>}
+    </div>
+  );
+}
+
+export function Page({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className="px-4 sm:px-6 lg:px-8 pt-6 md:pt-10">
+      <div className={cn("max-w-6xl mx-auto", className)}>{children}</div>
+    </div>
+  );
+}

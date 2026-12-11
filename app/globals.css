@@ -2,50 +2,50 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ─── Semantic color tokens ─────────────────────────────────────────────────
-   Light = current Foursight palette (pixel-identical to before).
-   Dark  = Supabase dark design-system scale.
-   Values are RGB channels so Tailwind alpha modifiers work (bg-background/80).
-   To add a new theme: create .theme-name { --background: r g b; … }
+/* ─── Foursight design tokens ──────────────────────────────────────────────
+   Coinbase-style layout in Foursight's own teal.
+   Values are RGB channels so Tailwind alpha modifiers work (bg-brand/10).
+   Shapes: buttons, inputs and tags are fully round; icons are circles;
+   sections are split by space and 1px lines, not boxed cards.
    ────────────────────────────────────────────────────────────────────────── */
 :root {
   --background:       255 255 255;
-  --foreground:       0 0 0;
+  --foreground:       10 11 13;
   --card:             255 255 255;
-  --card-foreground:  0 0 0;
+  --card-foreground:  10 11 13;
   --popover:          255 255 255;
-  --popover-foreground: 0 0 0;
-  --muted:            245 245 245;
-  --muted-foreground: 61 61 61;
-  --border:           55 65 81;
-  --input:            55 65 81;
+  --popover-foreground: 10 11 13;
+  --muted:            242 244 247;
+  --muted-foreground: 91 97 110;
+  --border:           236 238 241;
+  --input:            228 231 236;
   --ring:             3 122 104;
   --brand:            3 122 104;
   --brand-foreground: 255 255 255;
-  --positive:         3 122 104;
-  --negative:         206 0 0;
+  --positive:         10 143 79;
+  --negative:         207 32 47;
+  --chart-fade:       0.24;
+  color-scheme: light;
 }
 
 .dark {
-  --background:       18 18 18;
-  --foreground:       237 237 237;
-  --card:             22 22 22;
-  --card-foreground:  237 237 237;
-  --popover:          28 28 28;
-  --popover-foreground: 237 237 237;
-  --muted:            34 34 34;
-  --muted-foreground: 160 160 160;
-  --border:           46 46 46;
-  --input:            46 46 46;
+  --background:       10 11 13;
+  --foreground:       255 255 255;
+  --card:             10 11 13;
+  --card-foreground:  255 255 255;
+  --popover:          20 21 25;
+  --popover-foreground: 255 255 255;
+  --muted:            30 32 37;
+  --muted-foreground: 138 145 158;
+  --border:           30 32 37;
+  --input:            50 53 61;
   --ring:             62 207 142;
   --brand:            62 207 142;
-  --brand-foreground: 10 10 10;
+  --brand-foreground: 6 20 14;
   --positive:         62 207 142;
-  --negative:         255 77 77;
-}
-
-* {
-    border-radius: 0 !important;
+  --negative:         240 97 109;
+  --chart-fade:       0.32;
+  color-scheme: dark;
 }
 
 [data-sileo-viewport] {
@@ -56,17 +56,52 @@
     border-radius: 9999px !important;
 }
 
-/* Dot matrix shape overrides — * reset above kills border-radius on dots */
-.dmx-dot { border-radius: 999px !important; }
-.dmx-root.dmx-dot-shape-square .dmx-dot,
-.dmx-root.dmx-dot-shape-diamond .dmx-dot,
-.dmx-root.dmx-dot-shape-hearts .dmx-dot { border-radius: 0 !important; }
-
 body {
     background-color: rgb(var(--background));
     color: rgb(var(--foreground));
     font-family: var(--font-sans);
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+.num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+
+/* Live dot on the 1D chart: solid dot with a ring that grows and fades. */
+@keyframes livePulse {
+    0%   { box-shadow: 0 0 0 0 currentColor; }
+    70%  { box-shadow: 0 0 0 10px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+.live-pulse { animation: livePulse 2s ease-out infinite; }
+
+@keyframes sheetUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+}
+
+.sheet-up { animation: sheetUp .28s cubic-bezier(.2,.8,.2,1); }
+.fade-bg { animation: fadeBg .2s ease-out; }
+@keyframes fadeBg { from { opacity: 0; } to { opacity: 1; } }
+@media (min-width: 640px) {
+    .sheet-up { animation: fadeBg .2s ease-out; }
+}
+
+
+/* Landing page: pixel critter and the scrolling price strip. */
+@keyframes pxBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+.px-bob { animation: pxBob 1.6s steps(1, end) infinite; }
+@keyframes pxZzz { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(2px, -4px); opacity: 0; } }
+.px-zzz { animation: pxZzz 3s steps(4, end) infinite; }
+.px-zzz-2 { animation-delay: 1.5s; }
+@keyframes pxTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+.px-twinkle { animation: pxTwinkle 3s steps(2, end) infinite; }
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker { animation: ticker 60s linear infinite; }
+.ticker:hover { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+    .live-pulse, .px-bob, .px-zzz, .px-twinkle, .ticker { animation: none; }
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
 .green-text {
@@ -86,10 +121,11 @@ input {
 }
 
 .form-input {
-    padding: 12px;
+    padding: 12px 18px;
     margin-bottom: 12px;
     margin-top: 4px;
-    border: 1px solid rgb(var(--border));
+    border: 1px solid rgb(var(--input));
+    border-radius: 9999px;
 }
 
 form > label {
@@ -97,12 +133,7 @@ form > label {
 }
 
 
-.popup-content {
-    display: flex;
-    flex-direction: column;
-    width: 400px;
-    border: 1px solid rgb(var(--border));
-}
+
 
 .search-bar {
     display: none;
@@ -220,3 +251,7 @@ form > label {
     from { transform: translateX(0); }
     to   { transform: translateX(-50%); }
 }
+
+.dark { --chart-glow: drop-shadow(0 0 6px currentColor); }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
