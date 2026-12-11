@@ -4,7 +4,7 @@ import { sileo } from "sileo";
 import { Minus, Plus } from "lucide-react";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Button } from "@/app/components/ds/Button";
-import { getAccount, placeOrder, type Account } from "@/app/lib/api";
+import { getAccount, placeOrder, MAX_ORDER_QUANTITY, type Account } from "@/app/lib/api";
 import { rupees, price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 
@@ -50,6 +50,8 @@ export function OrderTicket({
       sileo.success({ title: `${buy ? "Bought" : "Sold"} ${qty} ${symbol}` });
       refresh();
       onDone?.();
+    } else if (res === "signedOut") {
+      sileo.error({ title: "Sign in again to place orders" });
     } else if (res === "insufficient") {
       sileo.error({ title: buy ? "Not enough cash for this order" : `You hold ${held} ${symbol}` });
     } else {
@@ -89,7 +91,7 @@ export function OrderTicket({
             autoFocus={autoFocus}
             inputMode="numeric"
             value={qty || ""}
-            onChange={(e) => setQty(Math.max(0, Math.floor(Number(e.target.value.replace(/\D/g, "")) || 0)))}
+            onChange={(e) => setQty(Math.min(MAX_ORDER_QUANTITY, Math.max(0, Math.floor(Number(e.target.value.replace(/\D/g, "")) || 0))))}
             className="num h-12 flex-1 min-w-0 text-center text-2xl font-semibold rounded-full bg-muted outline-none focus:ring-2 focus:ring-brand/40"
           />
           <button

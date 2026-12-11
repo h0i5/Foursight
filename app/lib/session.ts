@@ -1,14 +1,42 @@
 import { getCookie } from "cookies-next";
 
-/** Decode a JWT's payload (no verification; the server does that). */
-export function parseJwt(token: string | undefined): any {
-  if (!token) return undefined;
+export type TokenClaims = {
+  username?: string;
+  clientID?: string;
+  email?: string;
+  exp?: number;
+  [k: string]: unknown;
+};
+
+/**
+ * Decode a JWT's payload (no verification; the server does that).
+ * Handles every base64url character, missing padding and non-ASCII names.
+ * Runs in the browser and in the Next.js proxy.
+ */
+export function parseJwt(token: string | undefined | null): TokenClaims | undefined {
+  const part = token?.split(".")[1];
+  if (!part) return undefined;
   try {
-    const b64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    return JSON.parse(atob(b64));
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=");
+    const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+    const claims = JSON.parse(new TextDecoder().decode(bytes));
+    return claims && typeof claims === "object" ? claims : undefined;
   } catch {
     return undefined;
   }
+}
+
+/** True when the token has no readable claims or expires within 30 seconds. */
+export function isExpired(claims: TokenClaims | undefined, nowMs = Date.now()): boolean {
+  if (!claims) return true;
+  if (typeof claims.exp !== "number") return false;
+  return claims.exp - 30 <= nowMs / 1000;
+}
+
+/** Cookie expiry for a token: its own exp, or 7 days when it has none. */
+export function tokenExpiry(token: string): Date {
+  const exp = parseJwt(token)?.exp;
+  return typeof exp === "number" ? new Date(exp * 1000) : new Date(Date.now() + 7 * 24 * 3600 * 1000);
 }
 
 export function username(): string {
