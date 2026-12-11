@@ -98,9 +98,9 @@ function parseGroww(text) {
     const c = splitCsv(l);
     if (c[iEx] !== "NSE" || c[iSeg] !== "CASH" || c[iType] !== "EQ") continue;
     const s = clean(c[iSer]);
-    series[s] = (series[s] ?? 0) + 1;
-    if (!SERIES.has(s)) continue;
     const symbol = clean(c[iSym]);
+    (series[s] ??= []).push(symbol);
+    if (!SERIES.has(s)) continue;
     if (symbol) rows.push({ symbol, name: clean(c[iName]), isin: clean(c[iIsin]) });
   }
   return { rows, series };
@@ -141,8 +141,16 @@ async function load(file, url, headers = {}) {
 
 async function fromGroww() {
   const { rows, series } = parseGroww(await load(...GROWW));
-  const seen = Object.entries(series).map(([k, v]) => `${k || "(blank)"} ${v}`).join(", ");
+  const seen = Object.entries(series).map(([k, v]) => `${k || "(blank)"} ${v.length}`).join(", ");
   notice(`Groww: ${rows.length} NSE equity rows kept. Series seen: ${seen}`);
+  // Examples of the series left out, to check nothing tradeable is being dropped.
+  if (dry)
+    notice(
+      Object.entries(series)
+        .filter(([k, v]) => !SERIES.has(k) && v.length >= 5)
+        .map(([k, v]) => `${k}: ${v.slice(0, 6).join(" ")}`)
+        .join(" | "),
+    );
   if (rows.length < MIN_TOTAL) throw new Error(`Groww's file gave only ${rows.length} NSE equity rows`);
   return { rows, label: "Groww's instrument file" };
 }
@@ -218,6 +226,11 @@ const summary = [
 ];
 console.log(summary.join("\n"));
 notice(`Before ${before.size}, after ${after.length}: ${listed.length} new, ${renamed.length} renamed, ${delisted.length} gone`);
+// In CI the job log is hard to reach, so a dry run also lists the changes as notices.
+if (dry && inCi) {
+  for (let i = 0; i < listed.length && i < 900; i += 300) notice(`New ${i + 1}+: ${listed.slice(i, i + 300).join(" ")}`);
+  notice(`Gone: ${delisted.join(" ") || "none"}`);
+}
 if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary.map((l) => `- ${l}`).join("\n") + "\n");
 
 // Guard rails: keep the last good list rather than write one that looks broken.
