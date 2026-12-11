@@ -72,7 +72,7 @@ function Explore() {
           )}
         </div>
       ) : (
-        <div className="mt-12 grid md:grid-cols-2 gap-x-16 gap-y-12">
+        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12">
           <Section title="Gaining today" action="See all" href="/topmovers">
             {movers ? movers.gainers.map((m) => <StockRow key={m.symbol} {...m} name={titleCase(m.name)} />) : <RowSkeleton />}
           </Section>
@@ -81,7 +81,7 @@ function Explore() {
           </Section>
           {movers?.volume.length ? (
             <Section title="Most traded" className="md:col-span-2">
-              <div className="grid md:grid-cols-2 gap-x-16">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16">
                 {movers.volume.map((m) => (
                   <StockRow key={m.symbol} {...m} name={titleCase(m.name)} />
                 ))}

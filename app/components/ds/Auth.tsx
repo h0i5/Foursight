@@ -63,7 +63,7 @@ export function Field({ label, id, className, ...props }: React.InputHTMLAttribu
 
 export function AuthLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="text-brand font-semibold hover:underline underline-offset-4">
+    <Link href={href} className="hit text-brand font-semibold hover:underline underline-offset-4">
       {children}
     </Link>
   );

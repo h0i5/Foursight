@@ -24,7 +24,7 @@ export function isActive(pathname: string, href: string) {
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <Link href="/" className={cn("flex items-center gap-2.5 shrink-0", className)} aria-label="Foursight home">
+    <Link href="/" className={cn("hit flex items-center gap-2.5 shrink-0", className)} aria-label="Foursight home">
       <LogoMark size={32} />
       {/* The wordmark gives way on the narrowest phones so the header never overflows. */}
       <span className="font-display text-[19px] font-semibold tracking-tight max-[379px]:sr-only">Foursight</span>
@@ -104,7 +104,7 @@ function AccountMenu() {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-1 h-10 pl-1 pr-2.5 rounded-full hover:bg-muted transition-colors"
+        className="hit flex items-center gap-1 h-10 pl-1 pr-2.5 rounded-full hover:bg-muted transition-colors"
       >
         <span className="h-8 w-8 rounded-full bg-brand/15 text-brand grid place-items-center">
           <span className="font-display text-sm font-semibold">₹</span>
@@ -166,7 +166,7 @@ export default function Navbar(_props: { logStatus?: boolean }) {
           <button
             onClick={() => setSearchOpen((v) => !v)}
             aria-label="Search"
-            className="md:hidden h-10 w-10 grid place-items-center rounded-full hover:bg-muted"
+            className="hit md:hidden h-10 w-10 grid place-items-center rounded-full hover:bg-muted"
           >
             <Search className="h-[18px] w-[18px]" strokeWidth={1.75} />
           </button>

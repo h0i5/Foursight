@@ -58,7 +58,7 @@ export default function DashboardPage() {
 
   return (
     <Page className="max-w-7xl">
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-x-16 gap-y-14">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-x-16 gap-y-14">
         <div className="min-w-0 space-y-14">
           {/* Balance */}
           <div>
@@ -128,7 +128,7 @@ export default function DashboardPage() {
             {!movers ? (
               <RowSkeleton />
             ) : list.length ? (
-              <div className="grid md:grid-cols-2 gap-x-10">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10">
                 {list.slice(0, 8).map((m) => (
                   <StockRow key={m.symbol} {...m} />
                 ))}

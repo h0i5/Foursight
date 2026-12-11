@@ -8,9 +8,12 @@ import { pct, signed, signedRupees } from "@/app/lib/format";
 export function Change({ change, changePct, mode = "both", unit = "rupees", suffix, className }: { change: number; changePct: number; mode?: "both" | "pct"; unit?: "rupees" | "points"; suffix?: string; className?: string }) {
   const up = change >= 0;
   return (
-    <span className={cn("num whitespace-nowrap", up ? "text-positive" : "text-negative", className)}>
-      <span aria-hidden className="mr-1">{up ? "↗" : "↘"}</span>
-      {mode === "pct" ? pct(changePct) : `${unit === "points" ? signed(change) : signedRupees(change)} (${pct(changePct)})`}
+    <span className={cn("num", up ? "text-positive" : "text-negative", className)}>
+      <span className="whitespace-nowrap">
+        <span aria-hidden className="mr-1">{up ? "↗" : "↘"}</span>
+        {mode === "pct" ? pct(changePct) : `${unit === "points" ? signed(change) : signedRupees(change)} (${pct(changePct)})`}
+      </span>
+      {/* The suffix may drop to the next line when the text is very large. */}
       {suffix && <span className="text-muted-foreground font-sans"> {suffix}</span>}
     </span>
   );

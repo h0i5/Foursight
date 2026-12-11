@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Minus, Plus } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
 import { LinkButton } from "@/app/components/ds/Button";
 import { Avatar } from "@/app/components/ds/Avatar";
 import { Change } from "@/app/components/ds/Change";
 import { Skeleton } from "@/app/components/ds/Skeleton";
+import { PriceChart } from "@/app/components/ds/PriceChart";
+import { RollingNumber } from "@/app/components/ds/RollingNumber";
 import { titleCase } from "@/app/components/ds/StockRow";
-import { Phone } from "@/app/components/landing/Phone";
 import { Spark } from "@/app/components/landing/Spark";
 import { PixelCandles, PixelHills } from "@/app/components/landing/pixel";
 import { marketOpen } from "@/app/components/landing/market";
@@ -25,6 +26,7 @@ import {
   type Mover,
   type Point,
   type Quote,
+  type Range,
 } from "@/app/lib/api";
 import { pct, price, rupees, signedRupees } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
@@ -124,7 +126,7 @@ function Lede({ children, className }: { children: React.ReactNode; className?: 
 function Hero({ live }: { live: Live }) {
   return (
     <section className="pt-12 md:pt-20 pb-16 md:pb-20">
-      <Wrap className="grid md:grid-cols-[1.1fr_0.9fr] gap-14 items-center">
+      <Wrap className="grid grid-cols-1 md:grid-cols-[1.1fr_0.9fr] gap-14 items-center">
         <div>
           <h1 className="font-display text-[clamp(2.25rem,10.5vw,2.75rem)] leading-[1.04] sm:text-6xl lg:text-[76px] font-semibold tracking-tight">
             trade the real market. <span className="text-brand">keep your real money.</span>
@@ -141,11 +143,7 @@ function Hero({ live }: { live: Live }) {
             </LinkButton>
           </div>
         </div>
-        <div className="flex justify-center md:justify-end">
-          <Phone>
-            <HeroScreen live={live} />
-          </Phone>
-        </div>
+        <HeroStock live={live} />
       </Wrap>
     </section>
   );
@@ -199,47 +197,51 @@ function Scene({ live }: { live: Live }) {
 
 function Ticket({ live }: { live: Live }) {
   const h = live.hero;
-  const qty = 5;
+  const [qty, setQty] = useState(5);
+  // No more than the practice cash can pay for.
+  const most = h ? Math.max(1, Math.min(99, Math.floor(START_CASH / h.quote.ltp))) : 99;
+  const step = "h-11 w-11 grid place-items-center rounded-full bg-muted hover:bg-muted/70 disabled:opacity-40";
   return (
     <section className="py-20 md:py-28">
-      <Wrap className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
+      <Wrap className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-20 items-center">
         <div>
           <H2>buying takes two taps.</H2>
           <Lede>pick how many shares, check the total, tap buy. it comes out of your practice cash, not your bank.</Lede>
         </div>
-        <div className="flex justify-center md:justify-end">
-          <Phone>
-            {h ? (
-              <div className="flex flex-col h-full">
-                <div className="flex items-center gap-2.5">
-                  <Avatar symbol={h.quote.symbol} size={30} />
-                  <div className="text-sm font-semibold">buy {h.quote.symbol}</div>
-                </div>
-                <div className="flex gap-1 mt-5">
-                  {["shares", "rupees"].map((t, i) => (
-                    <span key={t} className={cn("px-3 h-8 grid place-items-center rounded-full text-xs font-semibold", i === 0 ? "bg-brand/10 text-brand" : "text-muted-foreground")}>
-                      {t}
-                    </span>
-                  ))}
-                </div>
-                <div className="num text-[64px] font-semibold tracking-tight text-center mt-10 leading-none">{qty}</div>
-                <div className="text-center text-sm text-muted-foreground mt-2">shares at ₹{price(h.quote.ltp)}</div>
-                <div className="mt-10 space-y-3 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">total</span>
-                    <span className="num font-semibold">{rupees(h.quote.ltp * qty)}</span>
-                  </div>
-                  <div className="flex justify-between pt-3">
-                    <span className="text-muted-foreground">practice cash</span>
-                    <span className="num">{rupees(START_CASH)}</span>
-                  </div>
-                </div>
-                <span className="mt-auto h-12 rounded-full bg-brand text-brand-foreground grid place-items-center font-semibold">buy {qty} shares</span>
+        <div className="w-full max-w-sm md:justify-self-end">
+          {h ? (
+            <>
+              <div className="flex items-center gap-2.5">
+                <Avatar symbol={h.quote.symbol} size={30} />
+                <div className="text-sm font-semibold">buy {h.quote.symbol}</div>
               </div>
-            ) : (
-              <Skeleton className="h-8 w-40" />
-            )}
-          </Phone>
+              <div className="mt-10 flex items-center justify-between">
+                <button type="button" aria-label="one share fewer" className={step} disabled={qty <= 1} onClick={() => setQty((n) => Math.max(1, n - 1))}>
+                  <Minus className="h-4 w-4" />
+                </button>
+                <RollingNumber value={String(qty)} className="num text-[64px] font-semibold tracking-tight" />
+                <button type="button" aria-label="one share more" className={step} disabled={qty >= most} onClick={() => setQty((n) => Math.min(most, n + 1))}>
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="text-center text-sm text-muted-foreground mt-3">shares at ₹{price(h.quote.ltp)}</div>
+              <div className="mt-10 space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">total</span>
+                  <RollingNumber value={rupees(h.quote.ltp * qty)} className="num font-semibold" />
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">practice cash left</span>
+                  <RollingNumber value={rupees(START_CASH - h.quote.ltp * qty)} className="num" />
+                </div>
+              </div>
+              <LinkButton href={`/stocks/${encodeURIComponent(h.quote.symbol)}`} size="lg" className="mt-8 w-full">
+                buy {qty} {qty === 1 ? "share" : "shares"}
+              </LinkButton>
+            </>
+          ) : (
+            <Skeleton className="h-72 w-full" />
+          )}
         </div>
       </Wrap>
     </section>
@@ -252,7 +254,7 @@ function Book({ live }: { live: Live }) {
   const sym = live.hero?.quote.symbol;
   return (
     <section className="py-20 md:py-28 bg-muted/50">
-      <Wrap className="grid md:grid-cols-[0.9fr_1.1fr] gap-12 md:gap-20 items-start">
+      <Wrap className="grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-12 md:gap-20 items-start">
         <div className="md:sticky md:top-24">
           <H2>see who&apos;s buying and who&apos;s selling.</H2>
           <Lede>
@@ -280,26 +282,24 @@ function Portfolio({ live }: { live: Live }) {
   const cash = START_CASH - cost;
   return (
     <section className="py-20 md:py-28">
-      <Wrap className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
+      <Wrap className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-20 items-center">
         <div className="md:order-2">
           <H2>know where you stand.</H2>
           <Lede>your cash, what you hold and how each trade is doing, on one screen. the total always adds up.</Lede>
         </div>
-        <div className="flex justify-center md:justify-start">
-          <Phone>
-            <div className="flex flex-col h-full">
-            <div className="text-xs text-muted-foreground">your portfolio</div>
+        <div className="w-full max-w-sm md:justify-self-start">
+            <div className="text-sm text-muted-foreground">your portfolio</div>
             {picks.length ? (
               <>
-                <div className="num text-[30px] font-semibold tracking-tight mt-1">{rupees(cash + value)}</div>
-                <Change change={value - cost} changePct={cost ? ((value - cost) / cost) * 100 : 0} suffix="all time" className="text-xs block mt-1" />
+                <div className="num text-[40px] font-semibold tracking-tight mt-1">{rupees(cash + value)}</div>
+                <Change change={value - cost} changePct={cost ? ((value - cost) / cost) * 100 : 0} suffix="all time" className="text-sm block mt-2" />
                 <div className="flex h-2 gap-0.5 mt-6">
                   {holdings.map((h, i) => (
                     <div key={h.symbol} style={{ flex: h.ltp * h.qty, background: ["#037a68", "#7048e8", "#e8590c"][i] }} />
                   ))}
                   <div className="bg-border" style={{ flex: cash }} />
                 </div>
-                <div className="mt-6 text-xs text-muted-foreground">holdings</div>
+                <div className="mt-8 text-sm text-muted-foreground">holdings</div>
                 {holdings.map((h) => {
                   const pnl = h.ltp * h.qty - h.cost;
                   return (
@@ -321,13 +321,11 @@ function Portfolio({ live }: { live: Live }) {
                   <div className="flex-1 text-sm font-semibold">cash</div>
                   <div className="num text-sm font-semibold">{rupees(cash)}</div>
                 </div>
-                <p className="mt-auto text-[11px] text-muted-foreground">example holdings at today&apos;s prices</p>
+                <p className="mt-4 text-xs text-muted-foreground">example holdings at today&apos;s prices</p>
               </>
             ) : (
-              <Skeleton className="h-8 w-40 mt-2" />
+              <Skeleton className="h-72 w-full mt-2" />
             )}
-            </div>
-          </Phone>
         </div>
       </Wrap>
     </section>
@@ -358,7 +356,7 @@ function Steps() {
   const steps = ["sign up with google or email.", "look around. nothing's locked.", "buy something small.", "come back tomorrow and see how it did."];
   return (
     <section className="py-20 md:py-28 bg-muted/50">
-      <Wrap className="grid md:grid-cols-[0.8fr_1.2fr] gap-10">
+      <Wrap className="grid grid-cols-1 md:grid-cols-[0.8fr_1.2fr] gap-10">
         <H2>your first trade in four steps.</H2>
         <ol>
           {steps.map((s, i) => (
@@ -409,72 +407,51 @@ function Closing({ live }: { live: Live }) {
 
 /* ─── Bits shared with the phone screens ──────────────────────────────── */
 
-function HeroScreen({ live }: { live: Live }) {
+/** The real chart, live, for the biggest company on the NSE. Press and slide along it. */
+function HeroStock({ live }: { live: Live }) {
   const h = live.hero;
+  const [range, setRange] = useState<Range>("1D");
+  const [hover, setHover] = useState<{ t: number; v: number } | null>(null);
   if (!h) {
     return (
-      <div className="space-y-4">
-        <div className="h-10 w-10 rounded-full bg-muted animate-pulse" />
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-4 w-28" />
-        <div className="h-52 bg-muted/60 animate-pulse mt-6" />
+      <div className="w-full max-w-md md:justify-self-end">
+        <Skeleton className="h-10 w-10 !rounded-full" />
+        <Skeleton className="h-10 w-48 mt-5" />
+        <Skeleton className="h-4 w-32 mt-3" />
+        <Skeleton className="h-[260px] w-full mt-6" />
       </div>
     );
   }
   const { quote: q, candles, name } = h;
+  const shown = hover?.v ?? q.ltp;
+  const from = range === "1D" ? q.prevClose : candles[range][0]?.[1];
+  const delta = from ? shown - from : q.change;
+  const deltaPct = from ? (delta / from) * 100 : q.changePct;
+  const label = hover ? "" : range === "1D" ? (live.open ? "today" : "at close") : { "1W": "past week", "1M": "past month", "1Y": "past year" }[range];
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-2.5">
-        <Avatar symbol={q.symbol} size={34} />
-        <div className="min-w-0">
-          <div className="text-sm font-semibold truncate">{name}</div>
-          <div className="text-xs text-muted-foreground">{q.symbol} · NSE</div>
-        </div>
-      </div>
-      <div className="num text-[34px] font-semibold tracking-tight mt-4 leading-none">₹{price(q.ltp)}</div>
-      <Change change={q.change} changePct={q.changePct} suffix={live.open ? "today" : "at close"} className="text-sm mt-2 block" />
-      <div className="mt-6 -mx-2">
-        <MiniArea points={candles["1D"].length > 1 ? candles["1D"] : candles["1M"]} base={q.prevClose} height={200} />
-      </div>
-      <div className="flex gap-1 mt-3">
-        {["1D", "1W", "1M", "1Y"].map((r, i) => (
-          <span key={r} className={cn("px-3 h-7 grid place-items-center rounded-full text-xs font-semibold", i === 0 ? "bg-brand/10 text-brand" : "text-muted-foreground")}>
-            {r}
-          </span>
-        ))}
-      </div>
-      <div className="mt-auto grid grid-cols-2 gap-2.5">
-        <span className="h-11 rounded-full bg-negative text-white grid place-items-center text-sm font-semibold">Sell</span>
-        <span className="h-11 rounded-full bg-brand text-brand-foreground grid place-items-center text-sm font-semibold">Buy</span>
-      </div>
+    <div className="w-full max-w-md md:justify-self-end min-w-0">
+      <Link href={`/stocks/${encodeURIComponent(q.symbol)}`} className="inline-flex items-center gap-2.5 group">
+        <Avatar symbol={q.symbol} size={36} />
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold truncate group-hover:text-brand">{name}</span>
+          <span className="block text-xs text-muted-foreground">{q.symbol} · NSE</span>
+        </span>
+      </Link>
+      <RollingNumber value={`₹${price(shown)}`} className="num block text-[40px] font-semibold tracking-tight mt-5" />
+      <Change change={delta} changePct={deltaPct} suffix={label} className="text-sm mt-2 block min-h-5" />
+      <PriceChart
+        className="mt-4"
+        data={candles}
+        range={range}
+        onRange={(r) => {
+          setRange(r);
+          setHover(null);
+        }}
+        prevClose={q.prevClose}
+        height={240}
+        onHover={setHover}
+      />
     </div>
-  );
-}
-
-/** Small area chart drawn by hand, for the phone screens. */
-function MiniArea({ points, base, height = 170 }: { points: Point[]; base?: number; height?: number }) {
-  const W = 300;
-  const vs = points.map((p) => p[1]);
-  if (vs.length < 2) return <div style={{ height }} />;
-  const all = base ? [...vs, base] : vs;
-  const lo = Math.min(...all), hi = Math.max(...all);
-  const y = (v: number) => 8 + (1 - (v - lo) / (hi - lo || 1)) * (height - 16);
-  const line = vs.map((v, i) => `${i ? "L" : "M"}${((i / (vs.length - 1)) * W).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  const up = vs[vs.length - 1] >= (base ?? vs[0]);
-  const c = up ? "rgb(var(--positive))" : "rgb(var(--negative))";
-  const id = up ? "lg-up" : "lg-dn";
-  return (
-    <svg viewBox={`0 0 ${W} ${height}`} width="100%" height={height} preserveAspectRatio="none" aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={c} stopOpacity="var(--chart-fade)" />
-          <stop offset="1" stopColor={c} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {base ? <line x1="0" x2={W} y1={y(base)} y2={y(base)} stroke="rgb(var(--muted-foreground))" strokeOpacity=".5" strokeDasharray="2 5" vectorEffect="non-scaling-stroke" /> : null}
-      <path d={`${line}L${W},${height}L0,${height}Z`} fill={`url(#${id})`} />
-      <path d={line} fill="none" stroke={c} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-    </svg>
   );
 }
 
@@ -493,21 +470,28 @@ function Market({ live }: { live: Live }) {
           </span>
         </div>
 
-        <div className="mt-10 flex flex-wrap gap-x-14 gap-y-6">
+        {/* Phones: one line per index. Wider screens: side by side, large. */}
+        <div className="mt-10 md:flex md:gap-x-14">
           {(ix.length ? ix : [null, null]).map((i, k) => (
-            <div key={i?.name ?? k}>
+            <div key={i?.name ?? k} className="py-3 md:py-0">
               {i ? (
-                <>
-                  <div className="text-muted-foreground">{i.name}</div>
-                  <div className="num text-3xl font-semibold mt-1">{price(i.value)}</div>
-                  <Change change={i.change} changePct={i.changePct} unit="points" className="mt-1 block" />
-                </>
-              ) : (
-                <div className="space-y-2.5">
-                  <Skeleton className="h-4 w-20" />
-                  <Skeleton className="h-8 w-40" />
-                  <Skeleton className="h-4 w-28" />
+                <div className="flex items-baseline gap-3 md:block">
+                  <div className="text-muted-foreground truncate min-w-0">{i.name}</div>
+                  <div className="ml-auto md:ml-0 flex items-baseline gap-3 md:block whitespace-nowrap">
+                    <div className="num text-lg md:text-3xl font-semibold md:mt-1">{price(i.value)}</div>
+                    <Change change={i.change} changePct={i.changePct} mode="pct" className="md:hidden" />
+                    <Change change={i.change} changePct={i.changePct} unit="points" className="hidden md:block mt-1" />
+                  </div>
                 </div>
+              ) : (
+                <>
+                  <Skeleton className="h-6 w-full md:hidden" />
+                  <div className="hidden md:block space-y-2.5">
+                    <Skeleton className="h-4 w-20" />
+                    <Skeleton className="h-8 w-40" />
+                    <Skeleton className="h-4 w-28" />
+                  </div>
+                </>
               )}
             </div>
           ))}
@@ -554,7 +538,7 @@ function Market({ live }: { live: Live }) {
             <p className="py-8 text-muted-foreground">prices aren&apos;t loading right now. try again in a minute.</p>
           )}
         </div>
-        <Link href="/stocks" className="mt-8 inline-flex items-center gap-2 font-semibold text-brand hover:underline underline-offset-4">
+        <Link href="/stocks" className="hit mt-8 inline-flex items-center gap-2 font-semibold text-brand hover:underline underline-offset-4">
           see all 2,000+ stocks <ArrowRight className="h-4 w-4" />
         </Link>
       </Wrap>
@@ -574,7 +558,7 @@ const FAQ = [
 function Faq() {
   return (
     <section className="py-20 md:py-28">
-      <Wrap className="grid md:grid-cols-[0.8fr_1.2fr] gap-10">
+      <Wrap className="grid grid-cols-1 md:grid-cols-[0.8fr_1.2fr] gap-10">
         <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">questions.</h2>
         <div>
           {FAQ.map(([q, a]) => (

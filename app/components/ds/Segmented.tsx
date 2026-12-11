@@ -34,7 +34,7 @@ export function Segmented<T extends string>({
             aria-selected={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              "rounded-full px-3.5 h-8 text-[13px] font-semibold transition-colors",
+              "hit rounded-full px-3.5 h-8 text-[13px] font-semibold transition-colors",
               look === "soft" &&
                 (on ? "bg-brand/10 text-brand" : "text-muted-foreground hover:text-foreground hover:bg-muted"),
               look === "solid" &&
