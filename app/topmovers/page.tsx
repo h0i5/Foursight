@@ -4,14 +4,18 @@ import { Page, PageTitle } from "@/app/components/ds/Section";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { StockRow } from "@/app/components/ds/StockRow";
 import { RowSkeleton } from "@/app/components/ds/Skeleton";
+import { LoadError } from "@/app/components/ds/LoadError";
 import { getMoversByCap, type CapBucket, type MoversByCap } from "@/app/lib/api";
 
 export default function TopMoversPage() {
   const [data, setData] = useState<MoversByCap | null>(null);
   const [cap, setCap] = useState<CapBucket>("large");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    getMoversByCap().then(setData).catch(() => {});
-  }, []);
+    setFailed(false);
+    getMoversByCap().then(setData).catch(() => setFailed(true));
+  }, [attempt]);
 
   const col = (title: string, tone: string, list?: any[]) => (
     <section className="min-w-0">
@@ -34,10 +38,14 @@ export default function TopMoversPage() {
           { value: "small", label: "Small cap" },
         ]}
       />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12">
-        {col("Gainers", "text-positive", data?.gainers[cap])}
-        {col("Losers", "text-negative", data?.losers[cap])}
-      </div>
+      {failed && !data ? (
+        <LoadError what="today's movers" onRetry={() => setAttempt((n) => n + 1)} />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12">
+          {col("Gainers", "text-positive", data?.gainers[cap])}
+          {col("Losers", "text-negative", data?.losers[cap])}
+        </div>
+      )}
     </Page>
   );
 }

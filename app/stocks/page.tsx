@@ -6,12 +6,15 @@ import { Search } from "lucide-react";
 import { Page, Section } from "@/app/components/ds/Section";
 import { StockRow } from "@/app/components/ds/StockRow";
 import { RowSkeleton } from "@/app/components/ds/Skeleton";
+import { LoadError } from "@/app/components/ds/LoadError";
 import { getMovers, type Movers } from "@/app/lib/api";
 
 function Explore() {
   const params = useSearchParams();
   const router = useRouter();
   const [movers, setMovers] = useState<Movers | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   // Old links to /stocks?search=… go to the new search with the same words.
   const old = params.get("search");
@@ -19,8 +22,9 @@ function Explore() {
     if (old) router.replace(`/search?q=${encodeURIComponent(old)}`);
   }, [old, router]);
   useEffect(() => {
-    getMovers(8).then(setMovers).catch(() => {});
-  }, []);
+    setFailed(false);
+    getMovers(8).then(setMovers).catch(() => setFailed(true));
+  }, [attempt]);
 
   return (
     <Page>
@@ -34,23 +38,29 @@ function Explore() {
         <span className="flex-1 text-base">Search stocks, like Infosys or TCS</span>
       </Link>
 
-      <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12">
-        <Section title="Gaining today" action="See all" href="/topmovers">
-          {movers ? movers.gainers.map((m) => <StockRow key={m.symbol} {...m} />) : <RowSkeleton />}
-        </Section>
-        <Section title="Falling today" action="See all" href="/topmovers">
-          {movers ? movers.losers.map((m) => <StockRow key={m.symbol} {...m} />) : <RowSkeleton />}
-        </Section>
-        {movers?.volume.length ? (
-          <Section title="Most traded" className="md:col-span-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16">
-              {movers.volume.map((m) => (
-                <StockRow key={m.symbol} {...m} />
-              ))}
-            </div>
+      {failed && !movers ? (
+        <div className="mt-12">
+          <LoadError what="today's movers" onRetry={() => setAttempt((n) => n + 1)} />
+        </div>
+      ) : (
+        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12">
+          <Section title="Gaining today" action="See all" href="/topmovers">
+            {movers ? movers.gainers.map((m) => <StockRow key={m.symbol} {...m} />) : <RowSkeleton />}
           </Section>
-        ) : null}
-      </div>
+          <Section title="Falling today" action="See all" href="/topmovers">
+            {movers ? movers.losers.map((m) => <StockRow key={m.symbol} {...m} />) : <RowSkeleton />}
+          </Section>
+          {movers?.volume.length ? (
+            <Section title="Most traded" className="md:col-span-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16">
+                {movers.volume.map((m) => (
+                  <StockRow key={m.symbol} {...m} />
+                ))}
+              </div>
+            </Section>
+          ) : null}
+        </div>
+      )}
     </Page>
   );
 }
