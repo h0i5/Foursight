@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/app/components/JsonLd";
 import { titleCase } from "@/app/components/ds/StockRow";
-import { companyName } from "@/app/lib/names";
+import { companyName, retiredSymbol } from "@/app/lib/names";
 import { breadcrumbs, pageMeta } from "@/app/lib/seo";
 
 type Params = Promise<{ symbol: string | string[] }>;
@@ -10,7 +10,8 @@ async function stockOf(params: Params) {
   const p = await params;
   const raw = Array.isArray(p.symbol) ? p.symbol[0] : p.symbol;
   const symbol = decodeURIComponent(raw ?? "").toUpperCase();
-  const full = companyName(symbol);
+  // A delisted or renamed symbol keeps its name for old holdings, but isn't a page to index.
+  const full = retiredSymbol(symbol) ? "" : companyName(symbol);
   return { symbol, full, name: full ? titleCase(full) : symbol };
 }
 

@@ -46,7 +46,7 @@ jobs:
       - name: Commit if it changed
         if: github.event_name != 'pull_request'
         run: |
-          git add app/components/symbols.tsx scripts/symbols-isin.json
+          git add app/components/symbols.tsx app/components/retired-symbols.ts scripts/symbols-isin.json
           if git diff --cached --quiet; then
             echo "Nothing changed."
             exit 0

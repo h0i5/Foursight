@@ -26,7 +26,7 @@ import {
 } from "@/app/lib/api";
 import { compact, price } from "@/app/lib/format";
 import { useLoggedIn } from "@/app/hooks/useLoggedIn";
-import { companyName } from "@/app/lib/names";
+import { companyName, retiredSymbol } from "@/app/lib/names";
 import { OrderTicket, type Side } from "./parts/OrderTicket";
 import { Depth } from "./parts/Depth";
 
@@ -37,6 +37,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const raw = Array.isArray(p.symbol) ? p.symbol[0] : p.symbol;
   const symbol = decodeURIComponent(raw ?? "").toUpperCase();
   const name = titleCase(companyName(symbol) || symbol);
+  const gone = retiredSymbol(symbol);
 
   const [quote, setQuote] = useState<Quote | null>(null);
   const [failed, setFailed] = useState(false);
@@ -94,6 +95,22 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [openTicket, watch]);
+
+  if (failed && gone) {
+    return (
+      <div className="px-4 py-24 text-center">
+        <p className="font-display text-2xl font-semibold">
+          {gone.now ? `${symbol} now trades as ${gone.now}` : `${symbol} is no longer listed`}
+        </p>
+        <p className="text-muted-foreground mt-2">
+          {gone.now ? `${name} changed its NSE symbol.` : `${name} isn't traded on the NSE any more, so it has no live price.`}
+        </p>
+        <LinkButton href={gone.now ? `/stocks/${encodeURIComponent(gone.now)}` : "/stocks"} variant="secondary" className="mt-6">
+          {gone.now ? `Open ${gone.now}` : "Explore stocks"}
+        </LinkButton>
+      </div>
+    );
+  }
 
   if (failed) {
     return (
