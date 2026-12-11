@@ -24,7 +24,7 @@
   --brand-foreground: 255 255 255;
   --positive:         10 143 79;
   --negative:         207 32 47;
-  --chart-fade:       0.24;
+  --chart-fade:       0.10;
   color-scheme: light;
 }
 
@@ -44,7 +44,7 @@
   --brand-foreground: 6 20 14;
   --positive:         62 207 142;
   --negative:         240 97 109;
-  --chart-fade:       0.32;
+  --chart-fade:       0.12;
   color-scheme: dark;
 }
 
@@ -92,13 +92,7 @@ body {
    circles. Data (table rows, volume bars, allocation bars, row highlights)
    is square. Sheets and menus get one large radius. Nothing in between. */
 
-/* Live dot on the 1D chart: solid dot with a ring that grows and fades. */
-@keyframes livePulse {
-    0%   { box-shadow: 0 0 0 0 currentColor; }
-    70%  { box-shadow: 0 0 0 10px transparent; }
-    100% { box-shadow: 0 0 0 0 transparent; }
-}
-.live-pulse { animation: livePulse 2s ease-out infinite; }
+
 
 
 
@@ -116,7 +110,7 @@ body {
 .ticker:hover { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
-    .live-pulse, .px-bob, .px-zzz, .px-twinkle, .ticker { animation: none; }
+    .px-bob, .px-zzz, .px-twinkle, .ticker { animation: none; }
     * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
@@ -268,7 +262,6 @@ form > label {
     to   { transform: translateX(-50%); }
 }
 
-.dark { --chart-glow: drop-shadow(0 0 6px currentColor); }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 

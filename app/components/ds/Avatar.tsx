@@ -1,38 +1,43 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { cn } from "@/app/lib/utils";
+import { isLogoUrl, seenLogo, subscribeLogos } from "@/app/lib/logos";
 
-const HUES = ["#037a68", "#e8590c", "#7048e8", "#0c8599", "#d6336c", "#1971c2", "#f08c00", "#2f9e44"];
-
-function hueFor(s: string) {
-  let h = 0;
-  for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return HUES[h % HUES.length];
-}
-
-/** Round stock icon: the company logo when we have one, otherwise its first letter on a soft tint. */
+/**
+ * Round stock icon: the company logo when we have one, otherwise its first
+ * letter on a plain neutral circle. Fixed size either way, so rows never shift.
+ */
 export function Avatar({ symbol, logoUrl, size = 40, className }: { symbol: string; logoUrl?: string; size?: number; className?: string }) {
-  const c = hueFor(symbol);
+  const seen = useSyncExternalStore(subscribeLogos, () => seenLogo(symbol), () => undefined);
+  const url = isLogoUrl(logoUrl) ? logoUrl : seen;
   // A logo that fails to load falls back to the letter, not an empty circle.
-  const [broken, setBroken] = useState(false);
-  if (logoUrl && !broken) {
-    return (
-      <span
-        className={cn("inline-grid place-items-center rounded-full bg-muted overflow-hidden shrink-0", className)}
-        style={{ width: size, height: size }}
-      >
-        <img src={logoUrl} alt="" className="w-[62%] h-[62%] object-contain" loading="lazy" onError={() => setBroken(true)} />
-      </span>
-    );
-  }
+  const [broken, setBroken] = useState<string | null>(null);
+  const showLogo = url && broken !== url;
   return (
     <span
       aria-hidden
-      className={cn("inline-grid place-items-center rounded-full shrink-0 font-display font-semibold", className)}
-      style={{ width: size, height: size, fontSize: size * 0.4, color: c, background: `color-mix(in srgb, ${c} 14%, transparent)` }}
+      className={cn(
+        "relative inline-grid place-items-center rounded-full bg-muted overflow-hidden shrink-0 font-display font-semibold text-muted-foreground",
+        className,
+      )}
+      style={{ width: size, height: size, fontSize: size * 0.4 }}
     >
-      {symbol.replace(/[^A-Z0-9]/gi, "").charAt(0) || "?"}
+      {showLogo ? (
+        <img
+          key={url}
+          src={url}
+          alt=""
+          width={Math.round(size * 0.62)}
+          height={Math.round(size * 0.62)}
+          className="w-[62%] h-[62%] object-contain"
+          loading="lazy"
+          decoding="async"
+          onError={() => setBroken(url)}
+        />
+      ) : (
+        symbol.replace(/[^A-Z0-9]/gi, "").charAt(0).toUpperCase() || "?"
+      )}
     </span>
   );
 }
