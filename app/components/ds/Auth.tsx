@@ -1,12 +1,13 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { cn } from "@/app/lib/utils";
+import { LogoMark } from "@/app/components/ds/Logo";
 
 export function AuthShell({ title, sub, children, footer }: { title: string; sub: string; children: React.ReactNode; footer: React.ReactNode }) {
   return (
     <div className="px-4 py-12 md:py-20 grid place-items-center">
       <div className="w-full max-w-sm">
-        <img src="/FoursightLogo.png" alt="" className="h-12 w-12 rounded-full mb-6" />
+        <LogoMark size={48} className="mb-6" />
         <h1 className="font-display text-3xl font-semibold tracking-tight">{title}</h1>
         <p className="text-muted-foreground mt-2">{sub}</p>
         <div className="mt-8">{children}</div>

@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
 import { useLoggedIn } from "@/app/hooks/useLoggedIn";
 import { cn } from "@/app/lib/utils";
+import { LogoMark } from "@/app/components/ds/Logo";
 
 export const NAV = [
   { href: "/dashboard", label: "Home" },
@@ -24,7 +25,7 @@ export function isActive(pathname: string, href: string) {
 export function Logo({ className }: { className?: string }) {
   return (
     <Link href="/" className={cn("flex items-center gap-2.5 shrink-0", className)} aria-label="Foursight home">
-      <img src="/FoursightLogo.png" alt="" className="h-8 w-8 rounded-full" />
+      <LogoMark size={32} />
       <span className="font-display text-[19px] font-semibold tracking-tight">Foursight</span>
     </Link>
   );
