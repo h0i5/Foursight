@@ -57,7 +57,7 @@ export type IndexQuote = { name: string; value: number; change: number; changePc
 export type MarketCapRow = Mover & { marketCapCr: number | null; high52: number | null; low52: number | null };
 
 export type Holding = { symbol: string; quantity: number; avgPrice: number };
-export type Order = { symbol: string; quantity: number; price: number; side: "BUY" | "SELL"; time: number | null };
+export type Order = { id?: number; symbol: string; quantity: number; price: number; side: "BUY" | "SELL"; time: number | null };
 export type Account = {
   holdings: Holding[];
   orders: Order[];
@@ -223,8 +223,12 @@ export async function getDepth(symbol: string): Promise<Depth> {
 
 /* ─── Account ─────────────────────────────────────────────────────────── */
 
-export async function getAccount(): Promise<Account> {
-  const d = await post("/auth/getAccountDetails", undefined, true);
+/**
+ * Cash, holdings and the newest `orderLimit` orders. Pass only as many orders
+ * as the page shows (0 for none): each one is a database read.
+ */
+export async function getAccount(orderLimit: number): Promise<Account> {
+  const d = await post("/auth/getAccountDetails", { orderLimit }, true);
   return {
     holdings: (d?.scrips ?? [])
       .filter((s: any) => s?.scrip)
@@ -241,6 +245,31 @@ export async function getAccount(): Promise<Account> {
       .reverse(),
     invested: num(d?.spentCash),
     cash: num(d?.remainingCash),
+  };
+}
+
+export type OrderPage = { orders: Order[]; nextBefore: number | null };
+
+/** One page of order history, newest first. Pass the last page's nextBefore for older orders. */
+export async function getOrders(before?: number, limit = 50): Promise<OrderPage> {
+  const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+  const res = await axios.get(base + "/me/orders", {
+    params: { limit, ...(before ? { before } : {}) },
+    headers: authHeaders(),
+  });
+  const d = res.data ?? {};
+  return {
+    orders: (d.orders ?? [])
+      .filter((o: any) => o?.symbol)
+      .map((o: any) => ({
+        id: numOrNull(o.id) ?? undefined,
+        symbol: o.symbol,
+        quantity: num(o.quantity),
+        price: num(o.pricePaise) / 100,
+        side: o.side === "SELL" ? "SELL" : "BUY",
+        time: o.executedAt ? new Date(o.executedAt).getTime() : null,
+      })),
+    nextBefore: numOrNull(d.nextBefore),
   };
 }
 

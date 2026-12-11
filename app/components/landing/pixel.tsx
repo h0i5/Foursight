@@ -104,9 +104,11 @@ export function PixelHills({
   const front = toColumns(vs, cols, 6, rows * 0.55);
   const back = toColumns(smooth([...vs].reverse(), Math.max(2, Math.round(vs.length / 12))), cols, rows * 0.3, rows * 0.62);
   const far = toColumns(smooth(vs, Math.max(3, Math.round(vs.length / 6))), cols, rows * 0.42, rows * 0.7);
-  // The critter stands on the highest front column, kept away from the edges.
-  let peak = 12;
-  for (let i = 12; i < cols - 12; i++) if (front[i] > front[peak]) peak = i;
+  // The critter stands on the highest front column near the middle. The SVG is
+  // cropped at the sides on phones, so the edges may be off screen.
+  const lo = Math.round(cols * 0.35), hi = Math.round(cols * 0.6);
+  let peak = lo;
+  for (let i = lo; i < hi; i++) if (front[i] > front[peak]) peak = i;
   const night = dusk || !awake;
   // Night is the same in light and dark mode: a deep teal sky with silhouettes.
   const P = night
@@ -192,11 +194,12 @@ export function PixelCandles({ points, n = 52, className }: { points: Point[]; n
   }
   const rows = 40, pad = 3, step = 4;
   const cols = Math.max(1, candles.length) * step;
-  if (candles.length < 2) return <div className={cn("w-full", className)} />;
+  if (candles.length < 2) return <div className={cn("w-full aspect-[5/1]", className)} />;
   const lo = Math.min(...candles.map((k) => k.l)), hi = Math.max(...candles.map((k) => k.h));
   const y = (v: number) => Math.round(pad + (1 - (v - lo) / (hi - lo || 1)) * (rows - pad * 2));
   return (
-    <svg viewBox={`0 0 ${cols} ${rows}`} preserveAspectRatio="xMidYMid slice" className={cn("block w-full", className)} shapeRendering="crispEdges" aria-hidden>
+    // Height follows width, so every candle shows on any screen instead of the edges being cropped.
+    <svg viewBox={`0 0 ${cols} ${rows}`} style={{ aspectRatio: `${cols} / ${rows}` }} className={cn("block w-full h-auto", className)} shapeRendering="crispEdges" aria-hidden>
       {candles.map((k, i) => {
         const up = k.c >= k.o;
         const top = Math.min(y(k.o), y(k.c));

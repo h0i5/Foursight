@@ -66,6 +66,27 @@ body {
 
 .num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 
+/* The one big figure on a page (a price or a balance). Shrinks on narrow
+   phones so ₹12,34,567.89 never runs off the screen. */
+.big-num {
+    font-size: clamp(2rem, 10.5vw, 2.75rem);
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+}
+@media (min-width: 768px) { .big-num { font-size: 3.5rem; } }
+
+/* The stock page pins Buy and Sell to the bottom on phones and tablets.
+   Pad the page by the bar's height so it never covers the footer. */
+@media (max-width: 1023px) {
+    body:has(.trade-bar) { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+}
+
+/* Shapes. Controls (buttons, tabs, inputs, tags) are pills and icons are
+   circles. Data (table rows, volume bars, allocation bars, row highlights)
+   is square. Sheets and menus get one large radius. Nothing in between. */
+
 /* Live dot on the 1D chart: solid dot with a ring that grows and fades. */
 @keyframes livePulse {
     0%   { box-shadow: 0 0 0 0 currentColor; }

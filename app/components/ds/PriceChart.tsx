@@ -2,7 +2,6 @@
 import { useId, useMemo, useState } from "react";
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, YAxis } from "recharts";
 import type { Point, Range } from "@/app/lib/api";
-import { price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { Segmented } from "./Segmented";
 
@@ -87,6 +86,7 @@ export function PriceChart({
                 if (p) set({ t: p.t, v: p.v });
               }}
               onMouseLeave={() => set(null)}
+              onTouchEnd={() => set(null)}
             >
               <defs>
                 <linearGradient id={`fade-${id}`} x1="0" y1="0" x2="0" y2="1">
@@ -134,9 +134,8 @@ export function PriceChart({
           </div>
         )}
       </div>
-      <div className="mt-4 flex items-center justify-between">
+      <div className="mt-4">
         <Segmented options={RANGES} value={range} onChange={onRange} label="Chart range" />
-        {hover && <span className="num text-sm font-semibold">₹{price(hover.v)}</span>}
       </div>
     </div>
   );

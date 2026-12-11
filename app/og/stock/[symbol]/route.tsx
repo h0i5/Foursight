@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { OgCard } from "@/app/components/OgCard";
-import { titleCase } from "@/app/components/ds/StockRow";
+import { titleCase } from "@/app/lib/text";
 import { companyName } from "@/app/lib/names";
 
 // Link-preview card for a stock page. A route rather than an opengraph-image

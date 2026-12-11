@@ -25,6 +25,7 @@ import {
   type Range,
 } from "@/app/lib/api";
 import { compact, price } from "@/app/lib/format";
+import { cn } from "@/app/lib/utils";
 import { useLoggedIn } from "@/app/hooks/useLoggedIn";
 import { companyName, retiredSymbol } from "@/app/lib/names";
 import { OrderTicket, type Side } from "./parts/OrderTicket";
@@ -135,7 +136,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const dayPos = quote && quote.high > quote.low ? ((quote.ltp - quote.low) / (quote.high - quote.low)) * 100 : 50;
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-4 md:pt-8 pb-28 lg:pb-12">
+    <div className="px-4 sm:px-6 lg:px-8 pt-4 md:pt-8 lg:pb-12">
       <div className="max-w-7xl mx-auto grid lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
         <div className="min-w-0">
           <div className="flex items-center justify-between mb-6">
@@ -158,19 +159,19 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
           <div className="mt-5 min-h-[88px]">
             {quote ? (
               <>
-                <div className="num text-[44px] md:text-[56px] leading-none font-semibold tracking-tight">₹{price(shown)}</div>
+                <div className="num big-num">₹{price(shown)}</div>
                 <Change change={delta} changePct={deltaPct} suffix={label} className="mt-3 block text-base" />
               </>
             ) : (
               <>
-                <Skeleton className="h-12 w-56" />
+                <Skeleton className="h-11 w-56" />
                 <Skeleton className="h-5 w-40 mt-4" />
               </>
             )}
           </div>
 
           <PriceChart
-            className="mt-6 -mx-2"
+            className="mt-6"
             data={candles}
             range={range}
             onRange={(r) => {
@@ -189,10 +190,10 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                     <span>Low <span className="num text-foreground">₹{price(quote.low)}</span></span>
                     <span>High <span className="num text-foreground">₹{price(quote.high)}</span></span>
                   </div>
-                  <div className="relative h-1.5 rounded-full bg-muted">
-                    <div className="absolute inset-y-0 left-0 rounded-full bg-brand/40" style={{ width: `${dayPos}%` }} />
+                  <div className="relative h-1.5 bg-muted">
+                    <div className="absolute inset-y-0 left-0 bg-brand/40" style={{ width: `${dayPos}%` }} />
                     <span
-                      className="absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 -translate-x-1/2 rounded-full bg-brand ring-4 ring-background"
+                      className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 bg-brand"
                       style={{ left: `${dayPos}%` }}
                     />
                   </div>
@@ -225,7 +226,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 quote ? (
                   <OrderTicket symbol={symbol} ltp={quote.ltp} side={side} onSide={setSide} />
                 ) : (
-                  <Skeleton className="h-64 w-full !rounded-[28px]" />
+                  <Skeleton className="h-64 w-full !rounded-none" />
                 )
               ) : (
                 <SignInNudge />
@@ -245,7 +246,14 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
       </div>
 
       {/* Phone: Buy and Sell pinned above the tab bar */}
-      <div className="lg:hidden fixed inset-x-0 bottom-16 z-30 px-4 py-3 bg-background/90 backdrop-blur-xl border-t border-border flex gap-3">
+      <div
+        className={cn(
+          "trade-bar lg:hidden fixed inset-x-0 z-30 px-4 pt-3 bg-background/90 backdrop-blur-xl border-t border-border flex gap-3",
+          loggedIn
+            ? "bottom-[calc(4rem+env(safe-area-inset-bottom))] pb-3 md:bottom-0 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+            : "bottom-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+        )}
+      >
         <Button variant="danger" size="lg" className="flex-1" onClick={() => openTicket("SELL")}>
           Sell
         </Button>

@@ -26,7 +26,8 @@ export function Logo({ className }: { className?: string }) {
   return (
     <Link href="/" className={cn("flex items-center gap-2.5 shrink-0", className)} aria-label="Foursight home">
       <LogoMark size={32} />
-      <span className="font-display text-[19px] font-semibold tracking-tight">Foursight</span>
+      {/* The wordmark gives way on the narrowest phones so the header never overflows. */}
+      <span className="font-display text-[19px] font-semibold tracking-tight max-[379px]:sr-only">Foursight</span>
     </Link>
   );
 }
@@ -113,7 +114,7 @@ function AccountMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-56 p-2 rounded-[24px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50"
+          className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] p-2 rounded-[24px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50"
         >
           <Link role="menuitem" href="/portfolio/orders" className={item}>
             <Clock3 className="h-4 w-4 text-muted-foreground" /> Order history
@@ -139,7 +140,7 @@ export default function Navbar(_props: { logStatus?: boolean }) {
 
   return (
     <header className="sticky top-0 z-40 bg-background/85 backdrop-blur-xl border-b border-border">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-3 md:gap-6">
         <Logo />
 
         {loggedIn && (
@@ -160,7 +161,7 @@ export default function Navbar(_props: { logStatus?: boolean }) {
           </nav>
         )}
 
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex items-center gap-1 md:gap-1.5 min-w-0">
           <SearchBox className="hidden md:flex w-64 lg:w-80" />
           <button
             onClick={() => setSearchOpen((v) => !v)}
@@ -171,15 +172,15 @@ export default function Navbar(_props: { logStatus?: boolean }) {
           </button>
           <ThemeToggle />
           {loggedIn ? (
-            <div className="hidden md:block">
-              <AccountMenu />
-            </div>
+            <AccountMenu />
           ) : (
-            <div className="flex items-center gap-1.5 ml-1">
-              <LinkButton href="/login" variant="ghost" size="sm" className="hidden sm:inline-flex">
+            <div className="flex items-center gap-1.5 ml-0.5 md:ml-1">
+              {/* Phones have room for one button. Returning users need Sign in here;
+                  new users meet Get started on the landing page and every stock page. */}
+              <LinkButton href="/login" variant="ghost" size="sm">
                 Sign in
               </LinkButton>
-              <LinkButton href="/signup" size="sm">
+              <LinkButton href="/signup" size="sm" className="hidden sm:inline-flex">
                 Get started
               </LinkButton>
             </div>

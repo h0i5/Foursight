@@ -18,7 +18,7 @@ function PortfolioPageInner() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    Promise.all([getAccount(), getProfit().catch(() => null)])
+    Promise.all([getAccount(6), getProfit().catch(() => null)])
       .then(([a, p]) => {
         setSum(summarize(a, p));
         setOrders(a.orders);
@@ -53,7 +53,7 @@ function PortfolioPageInner() {
             <p className="text-muted-foreground">Your portfolio</p>
             {sum ? (
               <>
-                <div className="num text-[44px] md:text-[56px] leading-none font-semibold tracking-tight mt-2">{rupees(sum.total)}</div>
+                <div className="num big-num mt-2">{rupees(sum.total)}</div>
                 <Change change={sum.pnl} changePct={sum.pnlPct} suffix="all time" className="mt-3 block text-base" />
               </>
             ) : (
@@ -65,15 +65,15 @@ function PortfolioPageInner() {
 
             {sum && sum.total > 0 && (
               <div className="mt-10">
-                <div className="flex h-2.5 gap-1">
+                <div className="flex h-2.5 gap-0.5">
                   {parts.map((p) => (
-                    <div key={p.label} className="rounded-full first:rounded-l-full" style={{ flex: p.value, background: p.color }} title={p.label} />
+                    <div key={p.label} style={{ flex: p.value, background: p.color }} title={p.label} />
                   ))}
                 </div>
                 <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
                   {parts.map((p) => (
                     <li key={p.label} className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full" style={{ background: p.color }} />
+                      <span className="h-2 w-2 shrink-0" style={{ background: p.color }} />
                       <span>{p.label}</span>
                       <span className="num text-muted-foreground">{((p.value / sum.total) * 100).toFixed(1)}%</span>
                     </li>

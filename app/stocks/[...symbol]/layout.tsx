@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/app/components/JsonLd";
-import { titleCase } from "@/app/components/ds/StockRow";
+import { titleCase } from "@/app/lib/text";
 import { companyName, retiredSymbol } from "@/app/lib/names";
 import { breadcrumbs, pageMeta } from "@/app/lib/seo";
 
