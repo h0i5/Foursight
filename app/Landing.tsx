@@ -169,7 +169,7 @@ function Tape({ live }: { live: Live }) {
       </Link>
     ));
   return (
-    <div className="overflow-hidden bg-muted/60" aria-label="today's movers">
+    <div className="tape-fade overflow-hidden border-y border-border" aria-label="today's movers">
       <div className="ticker flex w-max text-sm">
         {row(false)}
         {row(true)}
