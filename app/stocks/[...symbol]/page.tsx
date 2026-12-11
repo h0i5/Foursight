@@ -164,9 +164,14 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 <Change change={delta} changePct={deltaPct} suffix={label} className="mt-3 block text-base" />
               </>
             ) : (
+              // The same line boxes as the price and change, so nothing moves when they load.
               <>
-                <Skeleton className="h-11 w-56" />
-                <Skeleton className="h-5 w-40 mt-4" />
+                <span className="num big-num block">
+                  <Skeleton className="inline-block align-middle h-11 w-56" />
+                </span>
+                <span className="mt-3 block text-base">
+                  <Skeleton className="inline-block align-middle h-5 w-40" />
+                </span>
               </>
             )}
           </div>

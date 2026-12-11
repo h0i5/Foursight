@@ -243,7 +243,7 @@ function Ticket({ live }: { live: Live }) {
               </LinkButton>
             </>
           ) : (
-            <Skeleton className="h-72 w-full" />
+            <Skeleton className="h-72 w-full !rounded-3xl" />
           )}
         </div>
       </Wrap>
@@ -327,7 +327,7 @@ function Portfolio({ live }: { live: Live }) {
                 <p className="mt-4 text-xs text-muted-foreground">Example holdings at today&apos;s prices</p>
               </>
             ) : (
-              <Skeleton className="h-72 w-full mt-2" />
+              <Skeleton className="h-72 w-full mt-2 !rounded-3xl" />
             )}
         </div>
       </Wrap>
@@ -417,11 +417,22 @@ function HeroStock({ live }: { live: Live }) {
   const [hover, setHover] = useState<{ t: number; v: number } | null>(null);
   if (!h) {
     return (
-      <div className="w-full max-w-md md:justify-self-end">
-        <Skeleton className="h-10 w-10 !rounded-full" />
-        <Skeleton className="h-10 w-48 mt-5" />
-        <Skeleton className="h-4 w-32 mt-3" />
-        <Skeleton className="h-[260px] w-full mt-6" />
+      // Same layout as the loaded card, so nothing moves when the prices arrive.
+      <div className="w-full max-w-md md:justify-self-end min-w-0">
+        <div className="flex items-center gap-2.5">
+          <Skeleton className="h-9 w-9" />
+          <div className="space-y-1.5">
+            <Skeleton className="h-3.5 w-32" />
+            <Skeleton className="h-3 w-20" />
+          </div>
+        </div>
+        <div className="text-[40px] font-semibold tracking-tight mt-5">
+          <Skeleton className="inline-block align-middle h-10 w-48" />
+        </div>
+        <div className="text-sm mt-2 min-h-5">
+          <Skeleton className="inline-block align-middle h-3.5 w-32" />
+        </div>
+        <PriceChart className="mt-4" data={null} range="1D" onRange={() => {}} height={240} />
       </div>
     );
   }
