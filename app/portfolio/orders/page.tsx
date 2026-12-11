@@ -8,6 +8,7 @@ import { Empty } from "@/app/components/ds/Empty";
 import { getOrders, type Order } from "@/app/lib/api";
 import { Button } from "@/app/components/ds/Button";
 import { OrderRow } from "../OrderRow";
+import { WaitingOrders } from "../WaitingOrders";
 import { sileo } from "sileo";
 import { Download } from "lucide-react";
 import { downloadOrders } from "@/app/lib/orders-csv";
@@ -84,6 +85,7 @@ function OrdersPageInner() {
           </Button>
         )}
       </div>
+      <WaitingOrders />
       {!orders ? (
         <RowSkeleton rows={8} />
       ) : days.length ? (

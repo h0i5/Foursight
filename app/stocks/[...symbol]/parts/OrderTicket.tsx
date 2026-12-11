@@ -60,7 +60,10 @@ export function OrderTicket({
     const res = await placeOrder(side, symbol, qty);
     setBusy(false);
     haptic(res === "ok" ? "success" : "error");
-    if (res === "ok") {
+    if (res === "queued") {
+      sileo.success({ title: `${buy ? "Buy" : "Sell"} order for ${qty} ${symbol} placed. It fills when the market opens.` });
+      onDone?.();
+    } else if (res === "ok") {
       sileo.success({ title: `${buy ? "Bought" : "Sold"} ${qty} ${symbol}` });
       refresh();
       onDone?.();
@@ -155,7 +158,7 @@ export function OrderTicket({
       </dl>
 
       {market && !market.open && (
-        <p className="text-sm text-muted-foreground -mb-2">The market's closed, so this fills now at the last price.</p>
+        <p className="text-sm text-muted-foreground -mb-2">The market&apos;s closed, so this order waits and fills at the open. You can cancel it until then.</p>
       )}
       <Button type="submit" size="lg" variant={buy ? "primary" : "danger"} disabled={busy || qty <= 0 || tooMuch}>
         {busy ? "Placing order…" : `${buy ? "Buy" : "Sell"} ${qty || ""} ${symbol}`}
