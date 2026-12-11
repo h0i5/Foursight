@@ -13,6 +13,9 @@ export default defineConfig([
       "react-hooks/refs": "warn",
       "react-hooks/set-state-in-effect": "warn",
       "react-hooks/immutability": "warn",
+      // Apostrophes in JSX text render fine in React 19. Escaping them as &apos; only makes
+      // copy harder to edit, so this stylistic rule is off.
+      "react/no-unescaped-entities": "off",
     },
   },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
