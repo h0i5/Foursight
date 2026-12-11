@@ -120,7 +120,8 @@ const movers = (items: any[] | undefined): Mover[] =>
 function toPoints(candles: any[] | undefined): Point[] {
   return (candles ?? [])
     .filter((c) => Array.isArray(c) && c.length >= 2)
-    .map((c) => [num(c[0]) * 1000, num(c[1])] as Point);
+    // Timestamps come in seconds; leave them alone if they're already milliseconds.
+    .map((c) => [num(c[0]) > 1e12 ? num(c[0]) : num(c[0]) * 1000, num(c[1])] as Point);
 }
 
 /* ─── Market data ─────────────────────────────────────────────────────── */
@@ -148,11 +149,14 @@ export async function getQuote(symbol: string): Promise<Quote> {
 
 export async function getCandles(symbol: string): Promise<Candles> {
   const d = await post("/getCandles", { symbol: btoa(symbol) });
+  // The live backend sends { dailyCandles: { candles } }; older responses nest
+  // it one level deeper under data. Accept both until the new shape settles.
+  const pick = (k: string) => d?.[k]?.candles ?? d?.[k]?.data?.candles;
   return {
-    "1D": toPoints(d?.dailyCandles?.data?.candles),
-    "1W": toPoints(d?.weeklyCandles?.data?.candles),
-    "1M": toPoints(d?.monthlyCandles?.data?.candles),
-    "1Y": toPoints(d?.yearlyCandles?.data?.candles),
+    "1D": toPoints(pick("dailyCandles")),
+    "1W": toPoints(pick("weeklyCandles")),
+    "1M": toPoints(pick("monthlyCandles")),
+    "1Y": toPoints(pick("yearlyCandles")),
   };
 }
 
