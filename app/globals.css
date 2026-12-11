@@ -108,6 +108,11 @@ body {
 .px-twinkle { animation: pxTwinkle 3s steps(2, end) infinite; }
 @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .ticker { animation: ticker 60s linear infinite; }
+/* The strip sits on the page and fades out at both edges, in either theme. */
+.tape-fade {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}
 .ticker:hover { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
