@@ -2,7 +2,7 @@
 import { usernameRegex } from "../components/regexHandlers";
 import { useState, useEffect, Suspense } from "react";
 import { googleAuthURL, login } from "@/app/lib/api";
-import { tokenExpiry } from "@/app/lib/session";
+import { cookieOptions } from "@/app/lib/session";
 import { AuthShell, AuthLink, Field, GoogleButton, Or } from "@/app/components/ds/Auth";
 import { Button } from "@/app/components/ds/Button";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -58,9 +58,7 @@ function LoginContent() {
     setLoading(false);
     if (results?.status === 200) {
       sileo.success({ title: "Signed in" });
-      setCookie("token", results.data.token, {
-        expires: tokenExpiry(results.data.token),
-      });
+      setCookie("token", results.data.token, cookieOptions(results.data.token));
       router.push("/dashboard");
     } else if (results?.status === 401) {
       sileo.error({ title: "That username and password don't match" });
