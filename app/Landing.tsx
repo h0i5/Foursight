@@ -208,7 +208,7 @@ function Ticket({ live }: { live: Live }) {
           <Lede>pick how many shares, check the total, tap buy. it comes out of your practice cash, not your bank.</Lede>
         </div>
         <div className="flex justify-center md:justify-end">
-          <Phone className="h-[540px]">
+          <Phone>
             {h ? (
               <div className="flex flex-col h-full">
                 <div className="flex items-center gap-2.5">
@@ -286,7 +286,8 @@ function Portfolio({ live }: { live: Live }) {
           <Lede>your cash, what you hold and how each trade is doing, on one screen. the total always adds up.</Lede>
         </div>
         <div className="flex justify-center md:justify-start">
-          <Phone className="h-[540px]">
+          <Phone>
+            <div className="flex flex-col h-full">
             <div className="text-xs text-muted-foreground">your portfolio</div>
             {picks.length ? (
               <>
@@ -315,11 +316,17 @@ function Portfolio({ live }: { live: Live }) {
                     </div>
                   );
                 })}
-                <p className="mt-4 text-[11px] text-muted-foreground">example holdings at today&apos;s prices</p>
+                <div className="flex items-center gap-2.5 py-2.5">
+                  <span className="h-[30px] w-[30px] shrink-0 rounded-full bg-muted grid place-items-center text-xs font-semibold text-muted-foreground">₹</span>
+                  <div className="flex-1 text-sm font-semibold">cash</div>
+                  <div className="num text-sm font-semibold">{rupees(cash)}</div>
+                </div>
+                <p className="mt-auto text-[11px] text-muted-foreground">example holdings at today&apos;s prices</p>
               </>
             ) : (
               <Skeleton className="h-8 w-40 mt-2" />
             )}
+            </div>
           </Phone>
         </div>
       </Wrap>
@@ -336,10 +343,11 @@ function Year({ live }: { live: Live }) {
   return (
     <section className="pt-20 md:pt-28">
       <Wrap className="flex flex-wrap items-end justify-between gap-4">
-        <H2 className="max-w-2xl">a year of {h ? h.name.toLowerCase() : "the biggest company on the nse"}, one candle a week.</H2>
+        <H2 className="max-w-2xl">a year of {h ? h.name.toLowerCase() : "the biggest company on the nse"}, in candles.</H2>
         {first && last ? <Change change={last - first} changePct={((last - first) / first) * 100} suffix="this year" /> : null}
       </Wrap>
-      <PixelCandles points={pts} className="mt-10 h-[180px] md:h-[260px]" />
+      <PixelCandles points={pts} n={26} className="mt-10 md:hidden" />
+      <PixelCandles points={pts} className="mt-10 hidden md:block" />
     </section>
   );
 }
@@ -409,7 +417,7 @@ function HeroScreen({ live }: { live: Live }) {
         <div className="h-10 w-10 rounded-full bg-muted animate-pulse" />
         <Skeleton className="h-8 w-40" />
         <Skeleton className="h-4 w-28" />
-        <div className="h-48 bg-muted/60 animate-pulse mt-6" />
+        <div className="h-52 bg-muted/60 animate-pulse mt-6" />
       </div>
     );
   }
@@ -426,7 +434,7 @@ function HeroScreen({ live }: { live: Live }) {
       <div className="num text-[34px] font-semibold tracking-tight mt-4 leading-none">₹{price(q.ltp)}</div>
       <Change change={q.change} changePct={q.changePct} suffix={live.open ? "today" : "at close"} className="text-sm mt-2 block" />
       <div className="mt-6 -mx-2">
-        <MiniArea points={candles["1D"].length > 1 ? candles["1D"] : candles["1M"]} base={q.prevClose} />
+        <MiniArea points={candles["1D"].length > 1 ? candles["1D"] : candles["1M"]} base={q.prevClose} height={200} />
       </div>
       <div className="flex gap-1 mt-3">
         {["1D", "1W", "1M", "1Y"].map((r, i) => (
