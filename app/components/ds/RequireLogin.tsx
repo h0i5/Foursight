@@ -1,12 +1,15 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { getToken } from "@/app/lib/api";
 import { Empty } from "./Empty";
 
+const noop = () => () => {};
+const signedIn = () => (getToken() ? "in" : "out");
+
 /** Shows a sign-in prompt in place of pages that need an account. */
 export function RequireLogin({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<"checking" | "in" | "out">("checking");
-  useEffect(() => setState(getToken() ? "in" : "out"), []);
+  // "checking" on the server and during hydration, so the server HTML stays empty.
+  const state = useSyncExternalStore(noop, signedIn, () => "checking" as const);
   if (state === "checking") return null;
   if (state === "out")
     return (
