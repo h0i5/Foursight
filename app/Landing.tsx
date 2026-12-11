@@ -10,6 +10,7 @@ import { Skeleton } from "@/app/components/ds/Skeleton";
 import { PriceChart } from "@/app/components/ds/PriceChart";
 import { RollingNumber } from "@/app/components/ds/RollingNumber";
 import { titleCase } from "@/app/lib/text";
+import { haptic } from "@/app/lib/haptics";
 import { wrap } from "@/app/components/ds/Section";
 import { Spark } from "@/app/components/landing/Spark";
 import { PixelCandles, PixelHills } from "@/app/components/landing/pixel";
@@ -74,7 +75,7 @@ function useLive() {
       five.forEach((f) =>
         getCandles(f.symbol)
           .then((c) => alive && setSparks((s) => ({ ...s, [f.symbol]: c["1D"].length > 1 ? c["1D"] : c["1W"] })))
-          .catch(() => {})
+          .catch(() => alive && setSparks((s) => ({ ...s, [f.symbol]: s[f.symbol] ?? [] })))
       );
     }
     load();
@@ -130,17 +131,17 @@ function Hero({ live }: { live: Live }) {
       <Wrap className="grid grid-cols-1 md:grid-cols-[1.1fr_0.9fr] gap-14 items-center">
         <div>
           <h1 className="font-display text-[clamp(2.25rem,10.5vw,2.75rem)] leading-[1.04] sm:text-6xl lg:text-[76px] font-semibold tracking-tight">
-            trade the real market. <span className="text-brand">keep your real money.</span>
+            Trade the real market. <span className="text-brand">Keep your real money.</span>
           </h1>
           <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-lg leading-relaxed">
-            nse prices as they move, and ₹2.5 lakh of practice money to spend. it&apos;s free, and you never add a rupee.
+            Live NSE prices and ₹2.5 lakh of practice money to trade with. It&apos;s free, and you never add a rupee.
           </p>
           <div className="mt-9 flex flex-col sm:flex-row gap-3">
             <LinkButton href="/signup" size="lg" className="px-7">
-              start with ₹2.5 lakh
+              Start with ₹2.5 lakh
             </LinkButton>
             <LinkButton href="#market" size="lg" variant="secondary" className="px-7">
-              see today&apos;s market
+              See today&apos;s market
             </LinkButton>
           </div>
         </div>
@@ -170,7 +171,7 @@ function Tape({ live }: { live: Live }) {
       </Link>
     ));
   return (
-    <div className="tape-fade overflow-hidden" aria-label="today's movers">
+    <div className="tape-fade overflow-hidden" aria-label="Today's movers">
       <div className="ticker flex w-max text-sm">
         {row(false)}
         {row(true)}
@@ -188,8 +189,8 @@ function Scene({ live }: { live: Live }) {
       <Wrap className="py-4 flex items-center gap-2 text-sm text-muted-foreground">
         <span className={cn("h-2 w-2 rounded-full shrink-0", live.open ? "bg-positive" : "bg-muted-foreground")} />
         {live.open
-          ? "the market's open, so the little guy's up. the hills are today's NIFTYBEES chart, the etf that tracks the nifty 50."
-          : "the market's shut till 9:15, so he's asleep. the hills are NIFTYBEES's last session, the etf that tracks the nifty 50."}
+          ? "The market's open, so the little guy's up. The hills are today's chart of NIFTYBEES, the ETF that tracks the Nifty 50."
+          : "The market's closed until 9:15 AM, so he's asleep. The hills are the last session of NIFTYBEES, the ETF that tracks the Nifty 50."}
       </Wrap>
     </section>
   );
@@ -207,38 +208,38 @@ function Ticket({ live }: { live: Live }) {
     <section className="py-20 md:py-28">
       <Wrap className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-20 items-center">
         <div>
-          <H2>buying takes two taps.</H2>
-          <Lede>pick how many shares, check the total, tap buy. it comes out of your practice cash, not your bank.</Lede>
+          <H2>Buy a stock in seconds</H2>
+          <Lede>Choose how many shares, check the total and tap Buy. It&apos;s paid from your practice cash, never your bank account.</Lede>
         </div>
         <div className="w-full max-w-sm md:justify-self-end">
           {h ? (
             <>
               <div className="flex items-center gap-2.5">
                 <Avatar symbol={h.quote.symbol} size={30} />
-                <div className="text-sm font-semibold">buy {h.quote.symbol}</div>
+                <div className="text-sm font-semibold">Buy {h.quote.symbol}</div>
               </div>
               <div className="mt-10 flex items-center justify-between">
-                <button type="button" aria-label="one share fewer" className={step} disabled={qty <= 1} onClick={() => setQty((n) => Math.max(1, n - 1))}>
+                <button type="button" aria-label="One share fewer" className={step} disabled={qty <= 1} onClick={() => setQty((n) => Math.max(1, n - 1))}>
                   <Minus className="h-4 w-4" />
                 </button>
                 <RollingNumber value={String(qty)} className="num text-[64px] font-semibold tracking-tight" />
-                <button type="button" aria-label="one share more" className={step} disabled={qty >= most} onClick={() => setQty((n) => Math.min(most, n + 1))}>
+                <button type="button" aria-label="One share more" className={step} disabled={qty >= most} onClick={() => setQty((n) => Math.min(most, n + 1))}>
                   <Plus className="h-4 w-4" />
                 </button>
               </div>
               <div className="text-center text-sm text-muted-foreground mt-3">shares at ₹{price(h.quote.ltp)}</div>
               <div className="mt-10 space-y-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">total</span>
+                  <span className="text-muted-foreground">Total</span>
                   <RollingNumber value={rupees(h.quote.ltp * qty)} className="num font-semibold" />
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">practice cash left</span>
+                  <span className="text-muted-foreground">Practice cash left</span>
                   <RollingNumber value={rupees(START_CASH - h.quote.ltp * qty)} className="num" />
                 </div>
               </div>
               <LinkButton href={`/stocks/${encodeURIComponent(h.quote.symbol)}`} size="lg" className="mt-8 w-full">
-                buy {qty} {qty === 1 ? "share" : "shares"}
+                Buy {qty} {qty === 1 ? "share" : "shares"}
               </LinkButton>
             </>
           ) : (
@@ -258,10 +259,10 @@ function Book({ live }: { live: Live }) {
     <section className="py-20 md:py-28 bg-muted/50">
       <Wrap className="grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-12 md:gap-20 items-start">
         <div className="md:sticky md:top-24">
-          <H2>see who&apos;s buying and who&apos;s selling.</H2>
+          <H2>See who&apos;s buying and who&apos;s selling</H2>
           <Lede>
-            every stock shows its best bids and asks. read them side by side, as a ladder, or as a depth chart.
-            {sym ? <> this one&apos;s {sym}, live.</> : null}
+            Every stock shows its best bids and asks, side by side, as a ladder or as a depth chart.
+            {sym ? <> This is {sym}, live.</> : null}
           </Lede>
         </div>
         <div>{sym ? <Depth symbol={sym} /> : <Skeleton className="h-56 w-full !rounded-none" />}</div>
@@ -286,11 +287,11 @@ function Portfolio({ live }: { live: Live }) {
     <section className="py-20 md:py-28">
       <Wrap className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-20 items-center">
         <div className="md:order-2">
-          <H2>know where you stand.</H2>
-          <Lede>your cash, what you hold and how each trade is doing, on one screen. the total always adds up.</Lede>
+          <H2>Know where you stand</H2>
+          <Lede>Your cash, your holdings and how each trade is doing, all on one screen.</Lede>
         </div>
         <div className="w-full max-w-sm md:justify-self-start">
-            <div className="text-sm text-muted-foreground">your portfolio</div>
+            <div className="text-sm text-muted-foreground">Your portfolio</div>
             {picks.length ? (
               <>
                 <div className="num text-[40px] font-semibold tracking-tight mt-1">{rupees(cash + value)}</div>
@@ -301,7 +302,7 @@ function Portfolio({ live }: { live: Live }) {
                   ))}
                   <div className="bg-border" style={{ flex: cash }} />
                 </div>
-                <div className="mt-8 text-sm text-muted-foreground">holdings</div>
+                <div className="mt-8 text-sm text-muted-foreground">Holdings</div>
                 {holdings.map((h) => {
                   const pnl = h.ltp * h.qty - h.cost;
                   return (
@@ -320,10 +321,10 @@ function Portfolio({ live }: { live: Live }) {
                 })}
                 <div className="flex items-center gap-2.5 py-2.5">
                   <span className="h-[30px] w-[30px] shrink-0 rounded-full bg-muted grid place-items-center text-xs font-semibold text-muted-foreground">₹</span>
-                  <div className="flex-1 text-sm font-semibold">cash</div>
+                  <div className="flex-1 text-sm font-semibold">Cash</div>
                   <div className="num text-sm font-semibold">{rupees(cash)}</div>
                 </div>
-                <p className="mt-4 text-xs text-muted-foreground">example holdings at today&apos;s prices</p>
+                <p className="mt-4 text-xs text-muted-foreground">Example holdings at today&apos;s prices</p>
               </>
             ) : (
               <Skeleton className="h-72 w-full mt-2" />
@@ -343,7 +344,7 @@ function Year({ live }: { live: Live }) {
   return (
     <section className="pt-20 md:pt-28">
       <Wrap className="flex flex-wrap items-end justify-between gap-4">
-        <H2 className="max-w-2xl">a year of {h ? h.name.toLowerCase() : "the biggest company on the nse"}, in candles.</H2>
+        <H2 className="max-w-2xl">A year of {h ? h.name : "the biggest company on the NSE"}, in candles</H2>
         {first && last ? <Change change={last - first} changePct={((last - first) / first) * 100} suffix="this year" /> : null}
       </Wrap>
       <PixelCandles points={pts} n={26} className="mt-10 md:hidden" />
@@ -355,11 +356,11 @@ function Year({ live }: { live: Live }) {
 /* ─── Four steps ──────────────────────────────────────────────────────── */
 
 function Steps() {
-  const steps = ["sign up with google or email.", "look around. nothing's locked.", "buy something small.", "come back tomorrow and see how it did."];
+  const steps = ["Sign up with Google or email.", "Look around. Everything's open to you.", "Buy something small.", "Come back tomorrow to see how it did."];
   return (
     <section className="py-20 md:py-28 bg-muted/50">
       <Wrap className="grid grid-cols-1 md:grid-cols-[0.8fr_1.2fr] gap-10">
-        <H2>your first trade in four steps.</H2>
+        <H2>Your first trade in four steps</H2>
         <ol>
           {steps.map((s, i) => (
             <li key={s} className="flex items-baseline gap-6 py-4 first:pt-0">
@@ -380,11 +381,11 @@ function OpenSource() {
     <section className="py-20 md:py-24">
       <Wrap className="flex flex-col md:flex-row md:items-center justify-between gap-8">
         <div className="max-w-xl">
-          <H2>built in the open.</H2>
-          <Lede className="max-w-xl">foursight is open source under the mit licence. read the code, file an issue or send a fix.</Lede>
+          <H2>Built in the open</H2>
+          <Lede className="max-w-xl">Foursight is open source under the MIT licence. Read the code, report an issue or send a fix.</Lede>
         </div>
         <LinkButton href="https://github.com/h0i5/foursight" target="_blank" rel="noopener noreferrer" variant="outline" size="lg" className="self-start md:self-auto">
-          <FaGithub className="h-5 w-5" /> view on github
+          <FaGithub className="h-5 w-5" /> View on GitHub
         </LinkButton>
       </Wrap>
     </section>
@@ -397,9 +398,9 @@ function Closing({ live }: { live: Live }) {
   return (
     <section>
       <Wrap className="pt-24 md:pt-32 text-center">
-        <H2 className="md:text-6xl max-w-3xl mx-auto">go make your first trade.</H2>
+        <H2 className="md:text-6xl max-w-3xl mx-auto">Make your first trade</H2>
         <LinkButton href="/signup" size="lg" className="mt-10 px-8">
-          get started <ArrowRight className="h-4 w-4" />
+          Get started <ArrowRight className="h-4 w-4" />
         </LinkButton>
       </Wrap>
       <PixelHills points={live.hills} awake={live.open} dusk className="mt-16 h-[200px] md:h-[320px]" />
@@ -465,10 +466,10 @@ function Market({ live }: { live: Live }) {
     <section id="market" className="py-20 md:py-28 scroll-mt-16">
       <Wrap>
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">the market right now.</h2>
+          <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">The market right now</h2>
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className={cn("h-2 w-2 rounded-full", live.open ? "bg-positive" : "bg-muted-foreground")} />
-            {live.open ? "live, updates every minute" : "market's closed, showing the last prices"}
+            {live.open ? "Live, updates every minute" : "The market's closed, so these are the last prices"}
           </span>
         </div>
 
@@ -501,10 +502,10 @@ function Market({ live }: { live: Live }) {
 
         <div className="mt-12">
           <div className="hidden md:grid grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 text-sm text-muted-foreground pb-3">
-            <span>biggest moves today</span>
+            <span>Biggest moves today</span>
             <span />
-            <span className="text-right">price</span>
-            <span className="text-right">change</span>
+            <span className="text-right">Price</span>
+            <span className="text-right">Change</span>
           </div>
           {(live.movers ?? Array.from({ length: 5 }, () => null)).map((m, i) =>
             m ? (
@@ -521,7 +522,7 @@ function Market({ live }: { live: Live }) {
                   </span>
                 </span>
                 <span className="hidden md:block">
-                  <Spark points={live.sparks[m.symbol] ?? []} up={m.change >= 0} />
+                  <Spark points={live.sparks[m.symbol]} up={m.change >= 0} />
                 </span>
                 <span className="num font-semibold text-right">
                   ₹{price(m.ltp)}
@@ -537,11 +538,11 @@ function Market({ live }: { live: Live }) {
             )
           )}
           {live.movers && live.movers.length === 0 && (
-            <p className="py-8 text-muted-foreground">prices aren&apos;t loading right now. try again in a minute.</p>
+            <p className="py-8 text-muted-foreground">Prices aren&apos;t loading right now. Try again in a minute.</p>
           )}
         </div>
         <Link href="/stocks" className="hit mt-8 inline-flex items-center gap-2 font-semibold text-brand hover:underline underline-offset-4">
-          see all 2,000+ stocks <ArrowRight className="h-4 w-4" />
+          See all 2,000+ stocks <ArrowRight className="h-4 w-4" />
         </Link>
       </Wrap>
     </section>
@@ -551,29 +552,69 @@ function Market({ live }: { live: Live }) {
 /* ─── Questions ───────────────────────────────────────────────────────── */
 
 const FAQ = [
-  ["is it free?", "yes. there's nothing to pay for and no card to add."],
-  ["can i lose real money?", "no. you can't put money into foursight or take any out. every rupee in your account is practice money."],
-  ["where do the prices come from?", "they follow the nse during market hours, 9:15 am to 3:30 pm on weekdays. when the market's closed you'll see the last price."],
-  ["which stocks can i trade?", "over 2,000 companies listed on the nse, from the nifty 50 down to small caps."],
+  ["Is it free?", "Yes. There's nothing to pay for and no card to add."],
+  ["Can I lose real money?", "No. You can't put money into Foursight or take any out. Every rupee in your account is practice money."],
+  ["Where do the prices come from?", "They follow the NSE during market hours, 9:15 AM to 3:30 PM on weekdays. When the market's closed, you'll see the last price."],
+  ["Which stocks can I trade?", "Over 2,000 companies listed on the NSE, from the Nifty 50 down to small caps."],
 ];
 
 function Faq() {
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <section className="py-20 md:py-28">
       <Wrap className="grid grid-cols-1 md:grid-cols-[0.8fr_1.2fr] gap-10">
-        <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">questions.</h2>
+        <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">Questions</h2>
         <div>
-          {FAQ.map(([q, a]) => (
-            <details key={q} className="group">
-              <summary className="flex items-center justify-between gap-6 py-6 cursor-pointer list-none text-xl font-medium">
-                {q}
-                <span className="h-9 w-9 shrink-0 grid place-items-center rounded-full bg-muted group-open:rotate-45 transition-transform">
-                  <Plus className="h-4 w-4" />
-                </span>
-              </summary>
-              <p className="pb-6 -mt-2 text-muted-foreground text-lg leading-relaxed max-w-xl">{a}</p>
-            </details>
-          ))}
+          {FAQ.map(([q, a], i) => {
+            const on = open === i;
+            return (
+              <div key={q}>
+                <h3>
+                  <button
+                    type="button"
+                    id={`faq-q-${i}`}
+                    aria-expanded={on}
+                    aria-controls={`faq-a-${i}`}
+                    onClick={() => {
+                      haptic("select");
+                      setOpen(on ? null : i);
+                    }}
+                    className="w-full flex items-center justify-between gap-6 py-6 text-left text-xl font-medium"
+                  >
+                    {q}
+                    <span
+                      className={cn(
+                        "h-9 w-9 shrink-0 grid place-items-center rounded-full bg-muted transition-transform duration-[250ms] ease-out",
+                        on && "rotate-45"
+                      )}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </span>
+                  </button>
+                </h3>
+                {/* Grid rows 0fr to 1fr animates the height to fit whatever the answer needs. */}
+                <div
+                  id={`faq-a-${i}`}
+                  role="region"
+                  aria-labelledby={`faq-q-${i}`}
+                  inert={!on}
+                  className="grid transition-[grid-template-rows] duration-[250ms] ease-out"
+                  style={{ gridTemplateRows: on ? "1fr" : "0fr" }}
+                >
+                  <div className="overflow-hidden">
+                    <p
+                      className={cn(
+                        "pb-6 -mt-2 text-muted-foreground text-lg leading-relaxed max-w-xl transition-[opacity,transform] duration-[250ms] ease-out",
+                        on ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1"
+                      )}
+                    >
+                      {a}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </Wrap>
     </section>

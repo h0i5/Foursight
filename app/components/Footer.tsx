@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/app/lib/utils";
 import { LogoMark } from "@/app/components/ds/Logo";
@@ -6,11 +7,10 @@ import { wrap } from "@/app/components/ds/Section";
 
 const link = "hover:text-foreground transition-colors";
 
-/** The licence for TradingView's chart library asks for this credit with a link. */
-function ChartsCredit() {
+function Me() {
   return (
-    <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className={link}>
-      Charts by TradingView
+    <a href="https://harshiyer.in" target="_blank" rel="noopener noreferrer" className={link}>
+      Harsh Iyer
     </a>
   );
 }
@@ -36,10 +36,11 @@ export default function Footer() {
           <span>Foursight · paper trading on live NSE prices</span>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <ChartsCredit />
-          <a href="https://harshiyer.in" target="_blank" rel="noopener noreferrer" className={link}>
-            Made by h0i5
-          </a>
+          <span>Built by <Me /></span>
+          {/* The chart library's licence asks for a reachable credit; it lives on /credits. */}
+          <Link href="/credits" className={link}>
+            Credits
+          </Link>
           <a href="https://github.com/h0i5/foursight" target="_blank" rel="noopener noreferrer" className={link}>
             GitHub
           </a>
@@ -47,7 +48,7 @@ export default function Footer() {
         </div>
       </div>
       <p className="md:hidden pt-4 pb-6 text-center text-xs whitespace-nowrap overflow-hidden text-ellipsis">
-        © {year} Foursight · <ChartsCredit />
+        © {year} Foursight · Built by <Me />
       </p>
     </footer>
   );

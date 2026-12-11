@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { getDepth, type Depth as DepthData, type DepthLevel } from "@/app/lib/api";
 import { price } from "@/app/lib/format";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { cn } from "@/app/lib/utils";
+import { marketOpen } from "@/app/components/landing/market";
 
 export type DepthView = "table" | "ladder" | "chart";
 
@@ -19,6 +20,10 @@ export function Depth({ symbol, view: initial = "table", switcher = true }: { sy
   }, [symbol]);
 
   const empty = d && !d.buy.length && !d.sell.length;
+  // A depth chart needs orders on both sides. After the close the book is often one-sided.
+  const oneSided = d && !empty && (!d.buy.length || !d.sell.length);
+  const [open, setOpen] = useState(true);
+  useEffect(() => setOpen(marketOpen()), []);
   const max = d ? Math.max(1, ...d.buy.map((x) => x.qty), ...d.sell.map((x) => x.qty)) : 1;
   const totalBuy = d?.buy.reduce((s, x) => s + x.qty, 0) ?? 0;
   const totalSell = d?.sell.reduce((s, x) => s + x.qty, 0) ?? 0;
@@ -41,12 +46,27 @@ export function Depth({ symbol, view: initial = "table", switcher = true }: { sy
       {!d ? (
         <div className="h-56" />
       ) : empty ? (
-        <p className="text-sm text-muted-foreground py-6">No orders right now. The book fills in while the market is open.</p>
+        <p className="text-sm text-muted-foreground py-6">
+          {open ? "No orders right now." : "The market's closed, so the book is empty. It fills in from 9:15 AM."}
+        </p>
       ) : (
         <>
+          {!open && <p className="text-sm text-muted-foreground mb-4">Market's closed. These are the orders left at the close.</p>}
           {view === "table" && <SideBySide d={d} max={max} />}
           {view === "ladder" && <Ladder d={d} max={max} />}
-          {view === "chart" && <DepthChart d={d} />}
+          {view === "chart" &&
+            (oneSided ? (
+              <>
+                {open && (
+                  <p className="text-sm text-muted-foreground mb-4">
+                    There are only {d.buy.length ? "buy" : "sell"} orders, so there's no depth to chart.
+                  </p>
+                )}
+                <Ladder d={d} max={max} />
+              </>
+            ) : (
+              <DepthChart d={d} />
+            ))}
           <div className="mt-6">
             <div className="flex justify-between text-sm mb-2">
               <span className="text-positive num">{qtyFmt(totalBuy)} bid</span>
@@ -148,33 +168,56 @@ function Ladder({ d, max }: { d: DepthData; max: number }) {
   );
 }
 
-/** Cumulative quantity at each price: bids rise to the left, asks to the right. */
+/**
+ * Cumulative quantity around the mid price: bids build up to the left, asks to the right.
+ * The axis is centred on the mid price so both sides get the same room, and the gap in
+ * the middle is the spread.
+ */
 function DepthChart({ d }: { d: DepthData }) {
-  const data = useMemo(() => {
-    const bids = [...d.buy].sort((a, b) => b.price - a.price);
-    const asks = [...d.sell].sort((a, b) => a.price - b.price);
+  const { data, lo, hi, mid, spread } = useMemo(() => {
+    const bids = [...d.buy].sort((a, b) => b.price - a.price); // best first
+    const asks = [...d.sell].sort((a, b) => a.price - b.price); // best first
+    const bestBid = bids[0].price, bestAsk = asks[0].price;
+    const mid = (bestBid + bestAsk) / 2;
+    const reach = Math.max(mid - bids[bids.length - 1].price, asks[asks.length - 1].price - mid, bestAsk - bestBid) * 1.08;
+    const lo = mid - reach, hi = mid + reach;
+
+    // Bids: at a price x, the quantity wanting to buy at x or higher. Steps drop to the right.
     let c = 0;
     const b = bids.map((x) => ({ p: x.price, bid: (c += x.qty) })).reverse();
+    // Asks: at a price x, the quantity offered at x or lower. Steps rise to the right.
     c = 0;
     const a = asks.map((x) => ({ p: x.price, ask: (c += x.qty) }));
-    return [...b, ...a];
+
+    const data: { p: number; bid?: number; ask?: number }[] = [
+      { p: lo, bid: b[0].bid },
+      ...b,
+      { p: mid, bid: 0, ask: 0 },
+      ...a,
+      { p: hi, ask: a[a.length - 1].ask },
+    ];
+    return { data, lo, hi, mid, spread: bestAsk - bestBid };
   }, [d]);
-  const lo = data[0]?.p, hi = data[data.length - 1]?.p;
+
   return (
     <div>
       <div className="h-48 -mx-2">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <XAxis dataKey="p" type="number" domain={["dataMin", "dataMax"]} hide />
-            <YAxis hide />
-            <Area type="stepAfter" dataKey="bid" stroke="rgb(var(--positive))" strokeWidth={2} fill="rgb(var(--positive))" fillOpacity={0.14} isAnimationActive={false} connectNulls={false} />
-            <Area type="stepBefore" dataKey="ask" stroke="rgb(var(--negative))" strokeWidth={2} fill="rgb(var(--negative))" fillOpacity={0.14} isAnimationActive={false} connectNulls={false} />
+            <XAxis dataKey="p" type="number" domain={[lo, hi]} allowDataOverflow hide />
+            <YAxis hide domain={[0, "dataMax"]} />
+            <ReferenceLine x={mid} stroke="rgb(var(--muted-foreground))" strokeDasharray="3 4" strokeOpacity={0.5} />
+            <Area type="stepBefore" dataKey="bid" stroke="rgb(var(--positive))" strokeWidth={2} fill="rgb(var(--positive))" fillOpacity={0.14} isAnimationActive={false} connectNulls={false} dot={false} activeDot={false} />
+            <Area type="stepAfter" dataKey="ask" stroke="rgb(var(--negative))" strokeWidth={2} fill="rgb(var(--negative))" fillOpacity={0.14} isAnimationActive={false} connectNulls={false} dot={false} activeDot={false} />
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <div className="flex justify-between text-sm text-muted-foreground num mt-1">
+      <div className="grid grid-cols-3 text-sm text-muted-foreground num mt-1">
         <span>₹{price(lo)}</span>
-        <span>₹{price(hi)}</span>
+        <span className="text-center text-foreground">
+          ₹{price(mid)} <span className="text-muted-foreground">· spread ₹{price(spread)}</span>
+        </span>
+        <span className="text-right">₹{price(hi)}</span>
       </div>
     </div>
   );
