@@ -52,14 +52,24 @@ jobs:
           { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Print small phone screenshots into the log
         if: always()
-        working-directory: ${{ runner.temp }}/pw/shots
+        working-directory: ${{ runner.temp }}/pw
         run: |
-          for f in stock-side-390x844 stock-side-1440x900 landing-390x844; do
-            [ -f "$f.png" ] || continue
-            w=390; [ "$f" = stock-side-1440x900 ] && w=720
-            convert "$f.png" -resize ${w}x -crop ${w}x1400+0+0 +repage -quality 55 "/tmp/$f.jpg"
-            echo "BEGIN-SHOT $f"; base64 -w0 "/tmp/$f.jpg"; echo; echo "END-SHOT $f"
-          done
+          cat > shrink.mjs <<'JS'
+          import { chromium } from "playwright";
+          import fs from "node:fs";
+          const b = await chromium.launch();
+          for (const [f, w] of [["stock-side-390x844", 390], ["stock-side-1440x900", 720], ["landing-390x844", 390]]) {
+            const src = `shots/${f}.png`;
+            if (!fs.existsSync(src)) continue;
+            const p = await b.newPage({ viewport: { width: w, height: 1400 }, deviceScaleFactor: 1 });
+            await p.setContent(`<body style="margin:0"><img src="data:image/png;base64,${fs.readFileSync(src).toString("base64")}" style="width:${w}px;display:block">`);
+            await p.waitForTimeout(300);
+            const jpg = await p.screenshot({ type: "jpeg", quality: 55, clip: { x: 0, y: 0, width: w, height: 1400 } });
+            console.log(`BEGIN-SHOT ${f}\n${jpg.toString("base64")}\nEND-SHOT ${f}`);
+          }
+          await b.close();
+          JS
+          node shrink.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
