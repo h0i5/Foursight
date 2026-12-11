@@ -194,11 +194,12 @@ export function PixelCandles({ points, n = 52, className }: { points: Point[]; n
   }
   const rows = 40, pad = 3, step = 4;
   const cols = Math.max(1, candles.length) * step;
-  if (candles.length < 2) return <div className={cn("w-full", className)} />;
+  if (candles.length < 2) return <div className={cn("w-full aspect-[5/1]", className)} />;
   const lo = Math.min(...candles.map((k) => k.l)), hi = Math.max(...candles.map((k) => k.h));
   const y = (v: number) => Math.round(pad + (1 - (v - lo) / (hi - lo || 1)) * (rows - pad * 2));
   return (
-    <svg viewBox={`0 0 ${cols} ${rows}`} preserveAspectRatio="xMidYMid slice" className={cn("block w-full", className)} shapeRendering="crispEdges" aria-hidden>
+    // Height follows width, so every candle shows on any screen instead of the edges being cropped.
+    <svg viewBox={`0 0 ${cols} ${rows}`} style={{ aspectRatio: `${cols} / ${rows}` }} className={cn("block w-full h-auto", className)} shapeRendering="crispEdges" aria-hidden>
       {candles.map((k, i) => {
         const up = k.c >= k.o;
         const top = Math.min(y(k.o), y(k.c));

@@ -103,12 +103,12 @@ export default function RootLayout({
             position="bottom-right"
             options={{
               fill: "#0a0b0d",
-              roundness: 16,
+              roundness: 24,
               styles: {
                 title: "text-white!",
                 description: "text-white/75!",
-                badge: "bg-white/10! rounded-[16px]!",
-                button: "bg-white/10! hover:bg-white/15! rounded-[16px]!",
+                badge: "bg-white/10! rounded-full!",
+                button: "bg-white/10! hover:bg-white/15! rounded-full!",
               },
             }}
           />
