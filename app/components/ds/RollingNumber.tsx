@@ -2,47 +2,64 @@
 import { useEffect, useRef } from "react";
 
 /**
- * A number whose digits roll to their new value, like X's stock cards.
- * Digits that change slide and blur into place; digits that stay the same
- * don't move. Separators and symbols are plain text. Slots are keyed from
- * the right, so units stay put when the number gains a digit.
+ * A number whose changed digits swap in place: the old digit blurs out while
+ * the new one sharpens in, in the same cell, so nothing moves up or down and
+ * the blur is never cut off. Digits that didn't change stay still. Digits are
+ * keyed from the right, so the ones place stays the ones place as the number
+ * grows. Use with tabular numbers so every digit has the same width.
  */
 export function RollingNumber({ value, className }: { value: string; className?: string }) {
   const chars = value.split("");
   return (
     <span className={className}>
       <span className="sr-only">{value}</span>
-      <span aria-hidden className="inline-flex leading-none">
+      <span aria-hidden>
         {chars.map((c, i) => {
           const key = chars.length - i;
-          return /\d/.test(c) ? <Digit key={key} d={+c} /> : <span key={key + c}>{c}</span>;
+          return /\d/.test(c) ? <Digit key={key} d={c} /> : <span key={key + c}>{c}</span>;
         })}
       </span>
     </span>
   );
 }
 
-const DIGITS = "0123456789".split("");
+const SLOW = 180;
+const FAST = 90;
 
-function Digit({ d }: { d: number }) {
-  const col = useRef<HTMLSpanElement>(null);
+function Digit({ d }: { d: string }) {
+  const cell = useRef<HTMLSpanElement>(null);
   const prev = useRef(d);
+  const last = useRef(0);
+
   useEffect(() => {
-    if (prev.current === d) return;
+    const old = prev.current;
     prev.current = d;
-    const el = col.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.animate([{ filter: "blur(2.5px)", opacity: 0.6 }, { filter: "blur(0)", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+    const el = cell.current;
+    if (old === d || !el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // A fast scrub changes digits every frame: shorten the swap so it keeps
+    // up with the finger, and drop any swap still running.
+    const now = performance.now();
+    const ms = now - last.current < 120 ? FAST : SLOW;
+    last.current = now;
+    el.querySelectorAll("[data-out]").forEach((n) => n.remove());
+    el.getAnimations().forEach((a) => a.cancel());
+
+    const out = document.createElement("span");
+    out.dataset.out = "";
+    out.textContent = old;
+    out.style.cssText = "position:absolute;inset:0;pointer-events:none";
+    el.appendChild(out);
+    const ease = "cubic-bezier(.2,.8,.2,1)";
+    out
+      .animate([{ opacity: 1, filter: "blur(0)" }, { opacity: 0, filter: "blur(3px)" }], { duration: ms, easing: ease, fill: "forwards" })
+      .finished.then(() => out.remove(), () => out.remove());
+    el.firstElementChild?.animate([{ opacity: 0, filter: "blur(3px)" }, { opacity: 1, filter: "blur(0)" }], { duration: ms, easing: ease });
   }, [d]);
+
   return (
-    <span className="relative inline-block h-[1em] overflow-hidden">
-      {/* Invisible copy keeps the slot exactly one digit wide. */}
-      <span className="invisible">0</span>
-      <span ref={col} className="roll-col absolute inset-x-0 top-0 flex flex-col text-center" style={{ transform: `translateY(${-d}em)` }}>
-        {DIGITS.map((x) => (
-          <span key={x} className="block h-[1em] leading-none">{x}</span>
-        ))}
-      </span>
+    <span ref={cell} className="relative inline-block">
+      <span className="inline-block">{d}</span>
     </span>
   );
 }
