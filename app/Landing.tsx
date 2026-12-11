@@ -162,8 +162,9 @@ function Tape({ live }: { live: Live }) {
         aria-hidden={dup || undefined}
         className="flex items-center gap-2 px-6 h-14 shrink-0 hover:text-brand"
       >
-        <span className="font-semibold">{m.symbol}</span>
-        <span className="num text-muted-foreground">₹{price(m.ltp)}</span>
+        <Avatar symbol={m.symbol} size={20} />
+        <span className="font-semibold whitespace-nowrap">{m.symbol}</span>
+        <span className="num text-muted-foreground whitespace-nowrap">₹{price(m.ltp)}</span>
         <Change change={m.change} changePct={m.changePct} mode="pct" />
       </Link>
     ));

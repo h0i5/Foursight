@@ -6,9 +6,11 @@
  *   1. Groww's top-movers lists for the Nifty 100, Midcap 100 and Smallcap 100, whose items carry
  *      company.logoUrl. This is also where Groww's naming shows (an old symbol, an "X" suffix).
  *   2. For every other listed symbol, Groww's logo files at their usual address,
- *      https://assets-netstorage.groww.in/stock-assets/logos2/<SYMBOL>.webp (or <SYMBOL>X.png).
+ *      https://assets-netstorage.groww.in/stock-assets/logos2/<SYMBOL>.webp (or <SYMBOL>X.png, <SYMBOL>.png).
  *      Each one is requested and kept only when it answers 200 with an image.
  *   3. Logos already in the map, which stay while the symbol is listed and the file still loads.
+ *   4. For the rest, Groww's own search: the result for that NSE symbol (or its company page)
+ *      names a logo, which is kept when the file loads.
  * Only https URLs are kept, and only for symbols in app/components/symbols.tsx.
  *
  * The site serves every logo through its own /logo/<SYMBOL> route, which reads this map, so the
@@ -94,7 +96,7 @@ async function probe(symbols, map) {
     while (next < symbols.length) {
       const s = symbols[next++];
       const enc = encodeURIComponent(s);
-      for (const url of [`${LOGO_BASE}${enc}.webp`, `${LOGO_BASE}${enc}X.png`]) {
+      for (const url of [`${LOGO_BASE}${enc}.webp`, `${LOGO_BASE}${enc}X.png`, `${LOGO_BASE}${enc}.png`]) {
         if (await isImage(url)) {
           map[s] = url;
           found++;
@@ -104,6 +106,71 @@ async function probe(symbols, map) {
     }
   }
   await Promise.all(Array.from({ length: PROBE_CONCURRENCY }, worker));
+  return found;
+}
+
+const SEARCH = (q) =>
+  `https://groww.in/v1/api/search/v3/query/global/st_query?page=0&query=${encodeURIComponent(q)}&size=6&web=true`;
+const COMPANY = (id) =>
+  `https://groww.in/v1/api/stocks_data/v1/company/search_id/${encodeURIComponent(id)}?fields=COMPANY_HEADER&page=0&size=10`;
+const SEARCH_CONCURRENCY = 4;
+
+/** Every plain object inside a JSON value, depth first. */
+function* objects(v, depth = 0) {
+  if (depth > 8 || v == null || typeof v !== "object") return;
+  if (!Array.isArray(v)) yield v;
+  for (const x of Array.isArray(v) ? v : Object.values(v)) yield* objects(x, depth + 1);
+}
+/** The first https value under a key that names a logo, anywhere in the object. */
+function logoIn(v) {
+  for (const o of objects(v)) {
+    for (const [k, x] of Object.entries(o)) if (/logo/i.test(k) && httpsUrl(x)) return x;
+  }
+  return null;
+}
+/** Does this search result describe the stock with this NSE symbol? */
+function isSymbol(o, s) {
+  return Object.entries(o).some(([k, x]) => /nse|symbol|scrip/i.test(k) && !/bse/i.test(k) && sym(x) === s);
+}
+
+/**
+ * For symbols still without a logo: look each one up in Groww's own search, and when the
+ * matching result names a logo (or its company page does), keep it if the file loads.
+ * Records which response keys it saw, so a change on Groww's side shows in the run's notes.
+ */
+async function fromSearch(symbols, map, stats) {
+  let found = 0;
+  let next = 0;
+  async function worker() {
+    while (next < symbols.length) {
+      // If search doesn't answer at all, stop early instead of failing 2,000 times.
+      if (stats.ok === 0 && stats.failed >= 20) return;
+      const s = symbols[next++];
+      try {
+        const res = await json(SEARCH(s));
+        stats.ok++;
+        const hit = [...objects(res)].find((o) => isSymbol(o, s));
+        if (!hit) continue;
+        stats.matched++;
+        for (const k of Object.keys(hit)) stats.keys.add(k);
+        let url = logoIn(hit);
+        const id = hit.search_id ?? hit.searchId;
+        if (!url && typeof id === "string") {
+          url = logoIn(await json(COMPANY(id)).catch(() => null));
+          if (url) stats.viaCompany++;
+        }
+        if (url && (await isImage(url))) {
+          map[s] = url;
+          found++;
+        }
+      } catch (err) {
+        stats.failed++;
+        if (stats.failed <= 3) warn(`search ${s}: ${err.message}`);
+      }
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
+  await Promise.all(Array.from({ length: SEARCH_CONCURRENCY }, worker));
   return found;
 }
 
@@ -155,6 +222,8 @@ async function main() {
   Object.assign(found, kept);
   const rest = [...listed].filter((s) => !found[s]).sort();
   const probed = await probe(rest, found);
+  const stats = { ok: 0, matched: 0, failed: 0, viaCompany: 0, keys: new Set() };
+  const searched = await fromSearch([...listed].filter((s) => !found[s]).sort(), found, stats);
 
   const next = Object.fromEntries(
     Object.keys(found)
@@ -166,7 +235,8 @@ async function main() {
   const hosts = [...new Set(Object.values(next).map((u) => new URL(u).hostname))];
   const pct = ((count / listed.size) * 100).toFixed(1);
   const lines = [
-    `Logos for ${count} of ${listed.size} listed symbols (${pct}%): ${moverAdds} from movers lists, ${Object.keys(kept).length} kept from the last map, ${probed} found at Groww's usual address. Previous map: ${prevCount}.`,
+    `Logos for ${count} of ${listed.size} listed symbols (${pct}%): ${moverAdds} from movers lists, ${Object.keys(kept).length} kept from the last map, ${probed} found at Groww's usual address, ${searched} through Groww's search (${stats.viaCompany} of them from company pages). Previous map: ${prevCount}.`,
+    `Search: ${stats.ok} answered, ${stats.matched} matched a symbol, ${stats.failed} failed. Result fields: ${[...stats.keys].sort().join(", ") || "none"}.`,
     `Image hosts: ${hosts.join(", ") || "none"}.`,
     ...SPOT.map((s) => `${s}: ${next[s] ? "logo" : "no logo"}`),
   ];
