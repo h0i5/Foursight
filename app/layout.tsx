@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { TASA_Orbiter, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -26,10 +26,56 @@ import { ThemeProvider } from "./components/theme/ThemeProvider";
 import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/Footer";
 import TabBar from "./components/navbar/TabBar";
+import { AUTHOR_URL, DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "./lib/site";
+
+// Search Console and Bing Webmaster verification codes, set in Vercel's environment settings.
+const googleCode = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+const bingCode = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
+const verification: Metadata["verification"] = {
+  ...(googleCode ? { google: googleCode } : {}),
+  ...(bingCode ? { other: { "msvalidate.01": bingCode } } : {}),
+};
+
+const DEFAULT_TITLE = `${SITE_NAME}: ${TAGLINE}`;
 
 export const metadata: Metadata = {
-  title: "Foursight",
-  description: "Practice trading Indian stocks with live NSE prices and ₹2.5L of virtual money.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: DEFAULT_TITLE,
+    // Other pages read "Page name · Foursight", so the brand ends every title.
+    template: `%s · ${SITE_NAME}`,
+  },
+  description: DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: "Harsh Iyer", url: AUTHOR_URL }],
+  creator: "Harsh Iyer",
+  publisher: SITE_NAME,
+  category: "finance",
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_IN",
+    title: DEFAULT_TITLE,
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
+  verification,
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0b0d" },
+  ],
 };
 
 export default function RootLayout({
