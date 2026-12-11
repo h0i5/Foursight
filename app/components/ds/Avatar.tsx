@@ -1,42 +1,53 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/app/lib/utils";
-import { isLogoUrl, seenLogo, subscribeLogos } from "@/app/lib/logos";
 
 /**
- * Round stock icon: the company logo when we have one, otherwise its first
- * letter on a plain neutral circle. Fixed size either way, so rows never shift.
+ * Round stock icon. Shows the company's first letter on a plain neutral circle, and fades the
+ * logo in over it once /logo/<SYMBOL> loads. A stock with no logo keeps the letter. Fixed size
+ * either way, so rows never shift.
  */
-export function Avatar({ symbol, logoUrl, size = 40, className }: { symbol: string; logoUrl?: string; size?: number; className?: string }) {
-  const seen = useSyncExternalStore(subscribeLogos, () => seenLogo(symbol), () => undefined);
-  const url = isLogoUrl(logoUrl) ? logoUrl : seen;
-  // A logo that fails to load falls back to the letter, not an empty circle.
-  const [broken, setBroken] = useState<string | null>(null);
-  const showLogo = url && broken !== url;
+export function Avatar({ symbol, size = 40, className }: { symbol: string; size?: number; className?: string }) {
+  return <AvatarInner key={symbol} symbol={symbol} size={size} className={className} />;
+}
+
+function AvatarInner({ symbol, size, className }: { symbol: string; size: number; className?: string }) {
+  const [state, setState] = useState<"loading" | "ok" | "none">("loading");
+  const img = useRef<HTMLImageElement>(null);
+  // A cached image can finish loading before React attaches onLoad, so check once on mount.
+  useEffect(() => {
+    const el = img.current;
+    if (el?.complete) setState(el.naturalWidth > 0 ? "ok" : "none");
+  }, []);
+  const letter = symbol.replace(/[^A-Z0-9]/gi, "").charAt(0).toUpperCase() || "?";
   return (
     <span
       aria-hidden
       className={cn(
-        "relative inline-grid place-items-center rounded-full bg-muted overflow-hidden shrink-0 font-display font-semibold text-muted-foreground",
+        "relative inline-grid place-items-center rounded-full overflow-hidden shrink-0 font-display font-semibold transition-colors",
+        state === "ok" ? "bg-white ring-1 ring-inset ring-black/5" : "bg-muted text-muted-foreground",
         className,
       )}
       style={{ width: size, height: size, fontSize: size * 0.4 }}
     >
-      {showLogo ? (
+      {state !== "ok" && letter}
+      {state !== "none" && (
         <img
-          key={url}
-          src={url}
+          ref={img}
+          src={`/logo/${encodeURIComponent(symbol)}`}
           alt=""
-          width={Math.round(size * 0.62)}
-          height={Math.round(size * 0.62)}
-          className="w-[62%] h-[62%] object-contain"
+          width={size}
+          height={size}
           loading="lazy"
           decoding="async"
-          onError={() => setBroken(url)}
+          className={cn(
+            "absolute inset-0 h-full w-full object-contain p-[12%] transition-opacity duration-200",
+            state === "ok" ? "opacity-100" : "opacity-0",
+          )}
+          onLoad={() => setState("ok")}
+          onError={() => setState("none")}
         />
-      ) : (
-        symbol.replace(/[^A-Z0-9]/gi, "").charAt(0).toUpperCase() || "?"
       )}
     </span>
   );

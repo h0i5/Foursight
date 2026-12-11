@@ -9,7 +9,6 @@ import { titleCase } from "@/app/lib/text";
 export function StockRow({
   symbol,
   name,
-  logoUrl,
   ltp,
   change,
   changePct,
@@ -18,7 +17,6 @@ export function StockRow({
 }: {
   symbol: string;
   name?: string;
-  logoUrl?: string;
   ltp?: number;
   change?: number;
   changePct?: number;
@@ -30,7 +28,7 @@ export function StockRow({
       href={`/stocks/${encodeURIComponent(symbol)}`}
       className={cn("flex items-center gap-3 py-3 -mx-3 px-3 hover:bg-muted/70 transition-colors", className)}
     >
-      <Avatar symbol={symbol} logoUrl={logoUrl} />
+      <Avatar symbol={symbol} />
       <div className="min-w-0 flex-1">
         <div className="font-semibold truncate">{symbol}</div>
         {name && <div className="text-sm text-muted-foreground truncate">{titleCase(name)}</div>}

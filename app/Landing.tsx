@@ -304,7 +304,7 @@ function Portfolio({ live }: { live: Live }) {
                   const pnl = h.ltp * h.qty - h.cost;
                   return (
                     <div key={h.symbol} className="flex items-center gap-2.5 py-2.5">
-                      <Avatar symbol={h.symbol} logoUrl={h.logoUrl} size={30} />
+                      <Avatar symbol={h.symbol} size={30} />
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-semibold truncate">{h.symbol}</div>
                         <div className="text-xs text-muted-foreground">{h.qty} shares</div>
@@ -512,7 +512,7 @@ function Market({ live }: { live: Live }) {
                 className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 hover:bg-muted/50 -mx-4 px-4 transition-colors"
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <Avatar symbol={m.symbol} logoUrl={m.logoUrl} />
+                  <Avatar symbol={m.symbol} />
                   <span className="min-w-0">
                     <span className="block font-semibold truncate">{titleCase(m.name)}</span>
                     <span className="block text-sm text-muted-foreground">{m.symbol}</span>

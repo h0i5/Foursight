@@ -61,8 +61,8 @@ export default function SignUpPage() {
 
   return (
     <AuthShell
-      title="Start with ₹2.5 lakh"
-      sub="Practice money to buy and sell NSE stocks. Free, and nothing real at stake."
+      title="Create your account"
+      sub="You start with ₹2.5 lakh of practice money to trade NSE stocks."
       footer={<>Already have an account? <AuthLink href="/login">Sign in</AuthLink></>}
     >
       <GoogleButton onClick={handleGoogleLogin} label="Continue with Google" />

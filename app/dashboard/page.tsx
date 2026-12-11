@@ -155,7 +155,6 @@ export default function DashboardPage() {
                     key={r.symbol}
                     symbol={r.symbol}
                     name={r.name}
-                    logoUrl={r.logoUrl}
                     right={
                       <div className="grid grid-cols-1 md:grid-cols-[120px_120px_110px] gap-x-4 text-right shrink-0">
                         <span className="num font-semibold">₹{price(r.ltp)}</span>

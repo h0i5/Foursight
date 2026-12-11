@@ -71,8 +71,7 @@ function LoginContent() {
 
   return (
     <AuthShell
-      title="Welcome back"
-      sub="Sign in to pick up where you left off."
+      title="Sign in to Foursight"
       footer={<>New to Foursight? <AuthLink href="/signup">Create an account</AuthLink></>}
     >
       <GoogleButton onClick={handleGoogleLogin} label="Continue with Google" />
