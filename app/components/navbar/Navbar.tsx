@@ -137,9 +137,22 @@ export default function Navbar(_props: { logStatus?: boolean }) {
   const loggedIn = useLoggedIn();
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => setSearchOpen(false), [pathname]);
+  // At the very top the bar sits on the page with no line; once the page scrolls under it, a hairline fades in.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-40 bg-background/85 backdrop-blur-xl border-b border-border">
+    <header
+      className={cn(
+        "sticky top-0 z-40 bg-background/85 backdrop-blur-xl border-b transition-colors duration-200",
+        scrolled || searchOpen ? "border-border" : "border-transparent"
+      )}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-3 md:gap-6">
         <Logo />
 

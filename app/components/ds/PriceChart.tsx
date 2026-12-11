@@ -1,9 +1,23 @@
 "use client";
 import { useId, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, YAxis } from "recharts";
+import { ChartCandlestick, ChartSpline } from "lucide-react";
 import type { Point, Range } from "@/app/lib/api";
 import { cn } from "@/app/lib/utils";
 import { Segmented } from "./Segmented";
+import { toCandles } from "./candles";
+
+// The candle library only loads once someone opens the candles view.
+const CandleChart = dynamic(() => import("./CandleChart"), { ssr: false, loading: () => <Spinner /> });
+
+function Spinner() {
+  return (
+    <div className="absolute inset-0 grid place-items-center">
+      <span className="h-5 w-5 rounded-full border-2 border-muted border-t-brand animate-spin" />
+    </div>
+  );
+}
 
 const RANGES: { value: Range; label: string }[] = [
   { value: "1D", label: "1D" },
@@ -35,6 +49,7 @@ export function PriceChart({
   prevClose,
   height = 320,
   onHover,
+  allowCandles,
   className,
 }: {
   data: Record<Range, Point[]> | null;
@@ -43,11 +58,19 @@ export function PriceChart({
   prevClose?: number;
   height?: number;
   onHover?: (h: Hover) => void;
+  /** Offer a Line/Candles switch above the chart. */
+  allowCandles?: boolean;
   className?: string;
 }) {
-  const id = useId().replace(/:/g, "");
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [hover, setHover] = useState<Hover>(null);
+  const [view, setView] = useState<"line" | "candles">("line");
   const pts = useMemo(() => (data?.[range] ?? []).map(([t, v]) => ({ t, v })), [data, range]);
+  const candles = useMemo(
+    () => (allowCandles && view === "candles" ? toCandles(data?.[range] ?? []) : []),
+    [allowCandles, view, data, range]
+  );
+  const showCandles = allowCandles && view === "candles";
 
   const base = range === "1D" && prevClose ? prevClose : pts[0]?.v;
   const last = pts[pts.length - 1]?.v;
@@ -71,6 +94,8 @@ export function PriceChart({
   // Scrubbing: a mouse hovers, a finger presses and slides. touch-action
   // pan-y leaves vertical swipes to the page, so scrolling past still works.
   const [idx, setIdx] = useState<number | null>(null);
+  // Pixel x of the scrub point, for the highlight that dims the chart after it.
+  const [cut, setCut] = useState(0);
   const pressed = useRef(false);
   const frame = useRef(0);
   const scrubAt = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -81,6 +106,7 @@ export function PriceChart({
       const w = r.width - M.left - M.right;
       const i = Math.max(0, Math.min(pts.length - 1, Math.round(((x - r.left - M.left) / w) * (pts.length - 1))));
       setIdx(i);
+      setCut(M.left + (w * i) / Math.max(1, pts.length - 1));
       set(pts[i]);
     });
   };
@@ -94,17 +120,48 @@ export function PriceChart({
   const xPct = idx != null && pts.length > 1 ? idx / (pts.length - 1) : 0;
   const yPct = at ? 1 - (at.v - min) / (max - min) : 0;
 
+  const scrubbing = at != null;
+
   return (
     <div className={cn("w-full", className)}>
+      {allowCandles && (
+        <div className="flex justify-end mb-2">
+          <div role="group" aria-label="Chart type" className="inline-flex items-center gap-0.5 rounded-full bg-muted p-0.5">
+            {(
+              [
+                ["line", "Line chart", ChartSpline],
+                ["candles", "Candlestick chart", ChartCandlestick],
+              ] as const
+            ).map(([v, label, Icon]) => (
+              <button
+                key={v}
+                type="button"
+                aria-label={label}
+                aria-pressed={view === v}
+                onClick={() => {
+                  setView(v);
+                  stop();
+                }}
+                className={cn(
+                  "hit grid place-items-center h-7 w-8 rounded-full transition-colors",
+                  view === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Icon className="h-4 w-4" strokeWidth={2} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="relative" style={{ height }}>
         {data == null ? (
-          <div className="absolute inset-0 grid place-items-center">
-            <span className="h-5 w-5 rounded-full border-2 border-muted border-t-brand animate-spin" />
-          </div>
+          <Spinner />
         ) : pts.length < 2 ? (
           <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
             No chart data for this range yet
           </div>
+        ) : showCandles ? (
+          <CandleChart candles={candles} height={height} onHover={set} />
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={pts} margin={M}>
@@ -113,6 +170,15 @@ export function PriceChart({
                   <stop offset="0%" stopColor={color} stopOpacity="var(--chart-fade)" />
                   <stop offset="100%" stopColor={color} stopOpacity={0} />
                 </linearGradient>
+                {/* While scrubbing: the line turns grey after the point and the fill dims. */}
+                <linearGradient id={`line-${id}`} gradientUnits="userSpaceOnUse" x1={cut} x2={cut + 0.5} y1="0" y2="0">
+                  <stop offset="0" stopColor={color} />
+                  <stop offset="1" stopColor="rgb(var(--muted-foreground))" stopOpacity={0.45} />
+                </linearGradient>
+                <mask id={`dim-${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+                  <rect x="0" y="0" width={cut} height="100%" fill="white" />
+                  <rect x={cut} y="0" width="100%" height="100%" fill="white" fillOpacity={0.3} />
+                </mask>
               </defs>
               <YAxis hide domain={[min, max]} />
               {range === "1D" && prevClose ? (
@@ -121,9 +187,10 @@ export function PriceChart({
               <Area
                 type="monotone"
                 dataKey="v"
-                stroke={color}
+                stroke={scrubbing ? `url(#line-${id})` : color}
                 strokeWidth={2}
                 fill={`url(#fade-${id})`}
+                className={scrubbing ? `dim-${id}` : undefined}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 activeDot={false}
@@ -133,7 +200,8 @@ export function PriceChart({
             </AreaChart>
           </ResponsiveContainer>
         )}
-        {pts.length > 1 && (
+        {scrubbing && !showCandles && <style>{`.dim-${id} .recharts-area-area{mask:url(#dim-${id})}`}</style>}
+        {pts.length > 1 && !showCandles && (
           <div
             className="absolute inset-0 touch-pan-y select-none"
             onPointerDown={(e) => {
@@ -167,7 +235,7 @@ export function PriceChart({
             )}
           </div>
         )}
-        {range === "1D" && pts.length > 1 && !hover && (
+        {range === "1D" && pts.length > 1 && !hover && !showCandles && (
           <LiveDot pts={pts} min={min} max={max} color={color} />
         )}
         {hover && (
@@ -177,7 +245,7 @@ export function PriceChart({
         )}
       </div>
       <div className="mt-4">
-        <Segmented options={RANGES} value={range} onChange={onRange} label="Chart range" />
+        <Segmented options={RANGES} value={range} onChange={onRange} label="Chart range" fill="phone" />
       </div>
     </div>
   );

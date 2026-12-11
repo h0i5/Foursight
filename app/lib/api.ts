@@ -10,7 +10,6 @@ import axios, { AxiosError } from "axios";
 import { getCookie } from "cookies-next";
 
 import { API_URL } from "./config";
-import { rememberLogos } from "./logos";
 export { API_URL };
 
 /* ─── Types the UI works with ─────────────────────────────────────────── */
@@ -40,7 +39,6 @@ export type Candles = Record<Range, Point[]>;
 export type Mover = {
   symbol: string;
   name: string;
-  logoUrl?: string;
   ltp: number;
   change: number;
   changePct: number;
@@ -109,7 +107,6 @@ function toMover(item: any): Mover | null {
   return {
     symbol: item.company.nseScriptCode,
     name: item.company.companyName ?? item.company.nseScriptCode,
-    logoUrl: item.company.logoUrl || undefined,
     ltp: num(item.stats.ltp),
     change: num(item.stats.dayChange),
     changePct: num(item.stats.dayChangePerc),
@@ -163,13 +160,11 @@ export async function getCandles(symbol: string): Promise<Candles> {
 
 export async function getMovers(size = 10): Promise<Movers> {
   const d = await post("/topmovers", { size });
-  const out = {
+  return {
     gainers: movers(d?.TOP_GAINERS?.items),
     losers: movers(d?.TOP_LOSERS?.items),
     volume: movers(d?.TOP_VOLUME?.items),
   };
-  rememberLogos([...out.gainers, ...out.losers, ...out.volume]);
-  return out;
 }
 
 export async function getMoversByCap(): Promise<MoversByCap> {
@@ -179,9 +174,7 @@ export async function getMoversByCap(): Promise<MoversByCap> {
     mid: movers(g?.MIDCAP?.items),
     small: movers(g?.SMALLCAP?.items),
   });
-  const out = { gainers: bucket(d?.TOP_GAINERS), losers: bucket(d?.TOP_LOSERS) };
-  for (const side of [out.gainers, out.losers]) rememberLogos([...side.large, ...side.mid, ...side.small]);
-  return out;
+  return { gainers: bucket(d?.TOP_GAINERS), losers: bucket(d?.TOP_LOSERS) };
 }
 
 export async function getIndices(): Promise<IndexQuote[]> {
@@ -200,12 +193,11 @@ export async function getIndices(): Promise<IndexQuote[]> {
 
 export async function getMarketCapLeaders(): Promise<MarketCapRow[]> {
   const d = await post("/getMarketCap");
-  const rows: MarketCapRow[] = (d?.data?.records ?? [])
+  return (d?.data?.records ?? [])
     .filter((r: any) => r?.nseScriptCode)
     .map((r: any) => ({
       symbol: r.nseScriptCode,
       name: r.companyName ?? r.nseScriptCode,
-      logoUrl: r.logoUrl || undefined,
       ltp: num(r.livePriceDto?.ltp),
       change: num(r.livePriceDto?.dayChange),
       changePct: num(r.livePriceDto?.dayChangePerc),
@@ -213,8 +205,6 @@ export async function getMarketCapLeaders(): Promise<MarketCapRow[]> {
       high52: numOrNull(r.yearlyHighPrice),
       low52: numOrNull(r.yearlyLowPrice),
     }));
-  rememberLogos(rows);
-  return rows;
 }
 
 export async function getDepth(symbol: string): Promise<Depth> {

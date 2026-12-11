@@ -1,15 +1,14 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { cn } from "@/app/lib/utils";
-import { LogoMark } from "@/app/components/ds/Logo";
 
-export function AuthShell({ title, sub, children, footer }: { title: string; sub: string; children: React.ReactNode; footer: React.ReactNode }) {
+/** Sign-in and sign-up layout. The nav bar already shows the logo, so the form leads with its heading. */
+export function AuthShell({ title, sub, children, footer }: { title: string; sub?: string; children: React.ReactNode; footer: React.ReactNode }) {
   return (
     <div className="px-4 py-12 md:py-20 grid place-items-center">
       <div className="w-full max-w-sm">
-        <LogoMark size={48} className="mb-6" />
         <h1 className="font-display text-3xl font-semibold tracking-tight">{title}</h1>
-        <p className="text-muted-foreground mt-2">{sub}</p>
+        {sub && <p className="text-muted-foreground mt-2">{sub}</p>}
         <div className="mt-8">{children}</div>
         <p className="mt-8 text-sm text-muted-foreground text-center">{footer}</p>
       </div>

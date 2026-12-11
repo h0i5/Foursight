@@ -1,0 +1,52 @@
+# Keeps app/lib/logo-map.json (NSE symbol → company logo) in step with Groww's company data.
+# Runs every morning after the stock list refresh and commits the map when it changed, which
+# redeploys the site on Vercel. On a pull request that changes the script, it builds the map
+# and commits it to that pull request's branch, so the preview shows real logos.
+# The script refuses to write a map that came back empty or shrank by more than half.
+name: Refresh company logos
+
+on:
+  schedule:
+    - cron: "45 2 * * *" # 08:15 IST, after the stock list refresh
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/update-logos.mjs
+      - .github/workflows/refresh-logos.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-logos-${{ github.head_ref || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    # A pull request from a fork can't be written to; only build the map for this repo's branches.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Rebuild the logo map
+        run: node scripts/update-logos.mjs
+
+      - name: Commit if it changed
+        run: |
+          git add app/lib/logo-map.json
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh company logos"
+          git push

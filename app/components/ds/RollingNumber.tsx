@@ -23,8 +23,9 @@ export function RollingNumber({ value, className }: { value: string; className?:
   );
 }
 
-const SLOW = 180;
-const FAST = 90;
+// A settled change fades over ~360ms; during a scrub each new value interrupts the last.
+const SLOW = 360;
+const FAST = 160;
 
 function Digit({ d }: { d: string }) {
   const cell = useRef<HTMLSpanElement>(null);
@@ -50,11 +51,11 @@ function Digit({ d }: { d: string }) {
     out.textContent = old;
     out.style.cssText = "position:absolute;inset:0;pointer-events:none";
     el.appendChild(out);
-    const ease = "cubic-bezier(.2,.8,.2,1)";
+    const ease = "cubic-bezier(.16,1,.3,1)"; // ease-out
     out
-      .animate([{ opacity: 1, filter: "blur(0)" }, { opacity: 0, filter: "blur(3px)" }], { duration: ms, easing: ease, fill: "forwards" })
+      .animate([{ opacity: 1, filter: "blur(0)" }, { opacity: 0, filter: "blur(4px)" }], { duration: ms, easing: ease, fill: "forwards" })
       .finished.then(() => out.remove(), () => out.remove());
-    el.firstElementChild?.animate([{ opacity: 0, filter: "blur(3px)" }, { opacity: 1, filter: "blur(0)" }], { duration: ms, easing: ease });
+    el.firstElementChild?.animate([{ opacity: 0, filter: "blur(4px)" }, { opacity: 1, filter: "blur(0)" }], { duration: ms, easing: ease });
   }, [d]);
 
   return (

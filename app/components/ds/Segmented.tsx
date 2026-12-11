@@ -11,6 +11,7 @@ export function Segmented<T extends string>({
   look = "soft",
   className,
   label,
+  fill,
 }: {
   options: Option<T>[];
   value: T;
@@ -18,12 +19,19 @@ export function Segmented<T extends string>({
   look?: "soft" | "solid";
   className?: string;
   label?: string;
+  /** "phone": the row spans its container's full width on phones, each option an equal share. */
+  fill?: "phone";
 }) {
   return (
     <div
       role="tablist"
       aria-label={label}
-      className={cn("inline-flex items-center gap-1", look === "solid" && "bg-muted rounded-full p-1", className)}
+      className={cn(
+        "inline-flex items-center gap-1",
+        fill === "phone" && "flex w-full md:inline-flex md:w-auto",
+        look === "solid" && "bg-muted rounded-full p-1",
+        className
+      )}
     >
       {options.map((o) => {
         const on = o.value === value;
@@ -39,7 +47,8 @@ export function Segmented<T extends string>({
                 (on ? "bg-brand/10 text-brand" : "text-muted-foreground hover:text-foreground hover:bg-muted"),
               look === "solid" &&
                 (on ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"),
-              look === "solid" && "flex-1"
+              look === "solid" && "flex-1",
+              fill === "phone" && "flex-1 md:flex-none"
             )}
           >
             {o.label}

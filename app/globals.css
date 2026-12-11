@@ -60,7 +60,8 @@ body {
     background-color: rgb(var(--background));
     color: rgb(var(--foreground));
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    /* clip, not hidden: hidden would make body a scroll container and stop the sticky nav bar sticking. */
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
 }
 
