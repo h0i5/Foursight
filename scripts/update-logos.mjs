@@ -2,10 +2,13 @@
 /**
  * Rebuilds app/lib/logo-map.json: NSE symbol → company logo URL, from Groww's own company data.
  *
- * Sources, both the ones the backend already reads:
- *   - Groww's stock screener (all_stocks), walked page by page. Each record carries the company's logo.
- *   - Groww's top-movers lists for the Nifty 100, Midcap 100 and Smallcap 100, whose items carry
- *     company.logoUrl. These fill gaps the screener leaves.
+ * Groww's stock screener carries no logos (its records have no logo field), so they come from:
+ *   1. Groww's top-movers lists for the Nifty 100, Midcap 100 and Smallcap 100, whose items carry
+ *      company.logoUrl. This is also where Groww's naming shows (an old symbol, an "X" suffix).
+ *   2. For every other listed symbol, Groww's logo files at their usual address,
+ *      https://assets-netstorage.groww.in/stock-assets/logos2/<SYMBOL>.webp (or <SYMBOL>X.png).
+ *      Each one is requested and kept only when it answers 200 with an image.
+ *   3. Logos already in the map, which stay while the symbol is listed and the file still loads.
  * Only https URLs are kept, and only for symbols in app/components/symbols.tsx.
  *
  * The site serves every logo through its own /logo/<SYMBOL> route, which reads this map, so the
@@ -27,7 +30,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "app/lib/logo-map.json");
 const SYMBOLS = path.join(ROOT, "app/components/symbols.tsx");
-const SPOT = ["RELIANCE", "TCS", "HDFCBANK", "INFY", "ADANIPOWER"];
+const SPOT = ["RELIANCE", "TCS", "HDFCBANK", "INFY", "ADANIPOWER", "SUZLON"];
 
 const HEADERS = {
   "User-Agent":
@@ -37,10 +40,6 @@ const HEADERS = {
   Referer: "https://groww.in/",
   Origin: "https://groww.in",
 };
-const SCREENER = "https://groww.in/v1/api/stocks_data/v1/all_stocks";
-// Groww's own site asks for small pages; try big ones first and step down if it refuses.
-const PAGE_SIZES = [500, 100, 15];
-const MAX_ROWS = 6000;
 const TRENDS = (index, type) =>
   `https://groww.in/v1/api/stocks_data/explore/v2/indices/${index}/market_trends?discovery_filter_types=${type}&size=50`;
 const INDICES = ["GIDXNIFTY100", "GIDXNIFMDCP100", "GIDXNIFSMCP100"];
@@ -69,59 +68,43 @@ async function json(url, init = {}) {
   return res.json();
 }
 
-async function screenerPage(page, size) {
-  return json(SCREENER, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      listFilters: { INDUSTRY: [], INDEX: [] },
-      objFilters: { CLOSE_PRICE: { max: 100000, min: 0 }, MARKET_CAP: { min: 0, max: 3e15 } },
-      page,
-      size,
-      sortBy: "NA",
-      sortType: "ASC",
-    }),
-  });
+const LOGO_BASE = "https://assets-netstorage.groww.in/stock-assets/logos2/";
+const PROBE_CONCURRENCY = 12;
+
+/** true when the URL answers 200 with an image. HEAD first; GET when HEAD isn't allowed. */
+async function isImage(url) {
+  for (const method of ["HEAD", "GET"]) {
+    try {
+      const res = await fetch(url, { method, signal: AbortSignal.timeout(10_000) });
+      if (method === "GET") await res.arrayBuffer().catch(() => {});
+      if (res.status === 405 && method === "HEAD") continue;
+      return res.ok && /^image\//.test(res.headers.get("content-type") ?? "");
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function fromScreener(map) {
-  let size = 0;
-  let first;
-  for (const s of PAGE_SIZES) {
-    try {
-      first = await screenerPage(0, s);
-      size = s;
-      break;
-    } catch (err) {
-      warn(`screener at ${s} a page: ${err.message}`);
+/** Tries Groww's usual logo address for each symbol, a few at a time. */
+async function probe(symbols, map) {
+  let found = 0;
+  let next = 0;
+  async function worker() {
+    while (next < symbols.length) {
+      const s = symbols[next++];
+      const enc = encodeURIComponent(s);
+      for (const url of [`${LOGO_BASE}${enc}.webp`, `${LOGO_BASE}${enc}X.png`]) {
+        if (await isImage(url)) {
+          map[s] = url;
+          found++;
+          break;
+        }
+      }
     }
   }
-  if (!size) throw new Error("screener refused every page size");
-  let seen = 0;
-  let shown = false;
-  for (let page = 0; page * size < MAX_ROWS; page++) {
-    const data = page === 0 ? first : await screenerPage(page, size);
-    const records = Array.isArray(data?.records) ? data.records : [];
-    if (!shown && records[0]) {
-      // Field names only, so a change in Groww's shape is easy to spot in the log.
-      console.log(`screener record fields: ${Object.keys(records[0]).sort().join(", ")}`);
-      shown = true;
-    }
-    if (records.length === 0) break;
-    for (const r of records) {
-      const s = sym(r?.nseScriptCode);
-      if (s && httpsUrl(r?.logoUrl) && !map[s]) map[s] = r.logoUrl;
-    }
-    seen += records.length;
-    const total = Number(data?.totalRecords);
-    if (page % 10 === 0) console.log(`screener page ${page} (${size} a page): ${seen} rows so far`);
-    if (Number.isFinite(total) && seen >= total) break;
-    if (records.length < size) break;
-    await sleep(150);
-  }
-  return seen;
+  await Promise.all(Array.from({ length: PROBE_CONCURRENCY }, worker));
+  return found;
 }
 
 async function fromMovers(map) {
@@ -150,15 +133,28 @@ async function main() {
   const listed = new Set([...symbolsText.matchAll(/Scrip:\s*"([^"]+)"/g)].map((m) => m[1].toUpperCase()));
   if (listed.size < 1000) fail(`only ${listed.size} symbols in symbols.tsx; refusing to build a map against it`);
 
-  const found = {};
-  let screenerRows = 0;
+  let prev = {};
   try {
-    screenerRows = await fromScreener(found);
-  } catch (err) {
-    warn(`screener: ${err.message}`);
-  }
-  const fromScreenerCount = Object.keys(found).length;
+    prev = JSON.parse(await readFile(OUT, "utf8"));
+  } catch {}
+  const prevCount = Object.keys(prev).length;
+
+  const found = {};
   const moverAdds = await fromMovers(found);
+  // Keep last run's logos for symbols the movers didn't cover, if the file still loads.
+  const carried = Object.keys(prev).filter((s) => listed.has(s) && !found[s] && httpsUrl(prev[s]));
+  const kept = {};
+  await Promise.all(
+    Array.from({ length: PROBE_CONCURRENCY }, async (_, w) => {
+      for (let i = w; i < carried.length; i += PROBE_CONCURRENCY) {
+        const s = carried[i];
+        if (await isImage(prev[s])) kept[s] = prev[s];
+      }
+    }),
+  );
+  Object.assign(found, kept);
+  const rest = [...listed].filter((s) => !found[s]).sort();
+  const probed = await probe(rest, found);
 
   const next = Object.fromEntries(
     Object.keys(found)
@@ -167,16 +163,10 @@ async function main() {
       .map((s) => [s, found[s]]),
   );
   const count = Object.keys(next).length;
-  let prev = {};
-  try {
-    prev = JSON.parse(await readFile(OUT, "utf8"));
-  } catch {}
-  const prevCount = Object.keys(prev).length;
-
   const hosts = [...new Set(Object.values(next).map((u) => new URL(u).hostname))];
   const pct = ((count / listed.size) * 100).toFixed(1);
   const lines = [
-    `Logos for ${count} of ${listed.size} listed symbols (${pct}%). Screener rows read: ${screenerRows}; logos from the screener: ${fromScreenerCount}, added from movers lists: ${moverAdds}. Previous map: ${prevCount}.`,
+    `Logos for ${count} of ${listed.size} listed symbols (${pct}%): ${moverAdds} from movers lists, ${Object.keys(kept).length} kept from the last map, ${probed} found at Groww's usual address. Previous map: ${prevCount}.`,
     `Image hosts: ${hosts.join(", ") || "none"}.`,
     ...SPOT.map((s) => `${s}: ${next[s] ? "logo" : "no logo"}`),
   ];
