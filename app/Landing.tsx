@@ -470,21 +470,28 @@ function Market({ live }: { live: Live }) {
           </span>
         </div>
 
-        <div className="mt-10 flex flex-wrap gap-x-14 gap-y-6">
+        {/* Phones: one line per index. Wider screens: side by side, large. */}
+        <div className="mt-10 md:flex md:gap-x-14">
           {(ix.length ? ix : [null, null]).map((i, k) => (
-            <div key={i?.name ?? k}>
+            <div key={i?.name ?? k} className="py-3 md:py-0">
               {i ? (
-                <>
-                  <div className="text-muted-foreground">{i.name}</div>
-                  <div className="num text-3xl font-semibold mt-1">{price(i.value)}</div>
-                  <Change change={i.change} changePct={i.changePct} unit="points" className="mt-1 block" />
-                </>
-              ) : (
-                <div className="space-y-2.5">
-                  <Skeleton className="h-4 w-20" />
-                  <Skeleton className="h-8 w-40" />
-                  <Skeleton className="h-4 w-28" />
+                <div className="flex items-baseline gap-3 md:block">
+                  <div className="text-muted-foreground truncate min-w-0">{i.name}</div>
+                  <div className="ml-auto md:ml-0 flex items-baseline gap-3 md:block whitespace-nowrap">
+                    <div className="num text-lg md:text-3xl font-semibold md:mt-1">{price(i.value)}</div>
+                    <Change change={i.change} changePct={i.changePct} mode="pct" className="md:hidden" />
+                    <Change change={i.change} changePct={i.changePct} unit="points" className="hidden md:block mt-1" />
+                  </div>
                 </div>
+              ) : (
+                <>
+                  <Skeleton className="h-6 w-full md:hidden" />
+                  <div className="hidden md:block space-y-2.5">
+                    <Skeleton className="h-4 w-20" />
+                    <Skeleton className="h-8 w-40" />
+                    <Skeleton className="h-4 w-28" />
+                  </div>
+                </>
               )}
             </div>
           ))}
