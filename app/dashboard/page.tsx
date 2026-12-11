@@ -45,7 +45,7 @@ export default function DashboardPage() {
   useEffect(() => {
     setName(username());
     setHello(greeting());
-    Promise.all([getAccount(), getProfit().catch(() => null)])
+    Promise.all([getAccount(0), getProfit().catch(() => null)])
       .then(([a, p]) => setSum(summarize(a, p)))
       .catch(() => {});
     getIndices().then(setIndices).catch(() => setIndices([]));
