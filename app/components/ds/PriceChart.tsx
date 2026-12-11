@@ -44,6 +44,7 @@ export function PriceChart({
   height = 320,
   onHover,
   allowCandles,
+  bleed,
   className,
 }: {
   data: Record<Range, Point[]> | null;
@@ -54,6 +55,8 @@ export function PriceChart({
   onHover?: (h: Hover) => void;
   /** Offer a Line/Candles switch above the chart. */
   allowCandles?: boolean;
+  /** On phones, run the chart itself to the screen's edges (the controls keep the page margin). */
+  bleed?: boolean;
   className?: string;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -161,7 +164,7 @@ export function PriceChart({
           />
         </div>
       )}
-      <div className="relative" style={{ height }}>
+      <div className={cn("relative", bleed && "-mx-4 sm:mx-0")} style={{ height }}>
         {data == null ? (
           <ChartSkeleton kind={showCandles ? "candles" : "line"} inset={M} />
         ) : pts.length < 2 ? (

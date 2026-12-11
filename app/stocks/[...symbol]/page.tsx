@@ -2,7 +2,7 @@
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { sileo } from "sileo";
-import { Star } from "lucide-react";
+import { RotateCw, Star } from "lucide-react";
 import { Avatar } from "@/app/components/ds/Avatar";
 import { Change } from "@/app/components/ds/Change";
 import { PriceChart } from "@/app/components/ds/PriceChart";
@@ -36,6 +36,7 @@ import { cachedWatchlist, rememberFollow, saveWatchlist } from "@/app/lib/watch-
 import { companyName, retiredSymbol } from "@/app/lib/names";
 import { OrderTicket, type Side } from "./parts/OrderTicket";
 import { Depth } from "./parts/Depth";
+import { AppBar } from "./parts/AppBar";
 
 export const runtime = "edge";
 
@@ -57,13 +58,20 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const [loginPrompt, setLoginPrompt] = useState(false);
   const [following, setFollowing] = useState<boolean | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [updated, setUpdated] = useState<number | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const loggedIn = useLoggedIn();
   const market = useMarketStatus();
 
   useEffect(() => {
     if (!symbol) return;
     setFailed(false);
-    getQuote(symbol).then(setQuote).catch(() => setFailed(true));
+    getQuote(symbol)
+      .then((q) => {
+        setQuote(q);
+        setUpdated(Date.now());
+      })
+      .catch(() => setFailed(true));
     getCandles(symbol).then(setCandles).catch(() => setCandles({ "1D": [], "1W": [], "1M": [], "1Y": [] }));
     getMovers(6).then(setMovers).catch(() => {});
   }, [symbol, attempt]);
@@ -178,6 +186,20 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
     );
   }
 
+  // Fetch the price again on request. A failure keeps the last price on screen.
+  const refreshQuote = () => {
+    if (refreshing) return;
+    haptic("select");
+    setRefreshing(true);
+    getQuote(symbol)
+      .then((q) => {
+        setQuote(q);
+        setUpdated(Date.now());
+      })
+      .catch(() => sileo.error({ title: "Couldn't refresh the price" }))
+      .finally(() => setRefreshing(false));
+  };
+
   // While scrubbing the chart, the big number follows the finger.
   const shown = hover?.v ?? quote?.ltp ?? 0;
   const pts = candles?.[range] ?? [];
@@ -190,10 +212,30 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const dayPos = quote && quote.high > quote.low ? ((quote.ltp - quote.low) / (quote.high - quote.low)) * 100 : 50;
 
   return (
-    <div className={cn(wrap, "pt-6 md:pt-10 lg:pb-12")}>
+    <div className={cn(wrap, "md:pt-10 lg:pb-12")}>
+      <AppBar symbol={symbol} name={name} following={following} onFollow={watch} />
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
         <div className="min-w-0">
-          <div className="flex items-center gap-3">
+          {/* Phones: ticker, exchange and market status, then the name, as in a broker's app. */}
+          <div className="md:hidden pt-2">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-semibold">{symbol}</span>
+              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">NSE</span>
+              {market && (
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                    market.open ? "bg-positive/10 text-positive" : "bg-muted text-muted-foreground"
+                  )}
+                >
+                  {market.open ? "Market open" : "Market closed"}
+                </span>
+              )}
+            </div>
+            <h1 className="mt-3 text-xl font-semibold leading-tight">{name}</h1>
+          </div>
+
+          <div className="hidden md:flex items-center gap-3">
             <Avatar symbol={symbol} size={44} />
             <div className="min-w-0 flex-1">
               <h1 className="font-semibold text-lg leading-tight truncate">{name}</h1>
@@ -210,12 +252,22 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
             </button>
           </div>
 
-          <div className="mt-5 min-h-[88px]">
+          <div className="mt-1 md:mt-5 min-h-[88px]">
             {quote ? (
               <>
                 <RollingNumber value={`₹${price(shown)}`} className="num big-num block" />
                 <Change change={delta} changePct={deltaPct} suffix={label} className="mt-3 block text-base" />
                 {closed && <p className="mt-1.5 text-sm text-muted-foreground">{market?.label}</p>}
+                {updated && (
+                  <button
+                    onClick={refreshQuote}
+                    aria-label="Refresh the price"
+                    className="hit mt-1.5 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                  >
+                    <RotateCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} strokeWidth={2} />
+                    Updated {new Date(updated).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
+                  </button>
+                )}
               </>
             ) : (
               // The same line boxes as the price and change, so nothing moves when they load.
@@ -241,6 +293,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
             prevClose={quote?.prevClose}
             onHover={setHover}
             allowCandles
+            bleed
           />
 
           <div className="mt-14 space-y-14">
@@ -310,9 +363,8 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
       <div
         className={cn(
           "trade-bar lg:hidden fixed inset-x-0 z-30 px-4 pt-3 bg-background/90 backdrop-blur-xl border-t border-border flex gap-3",
-          loggedIn
-            ? "bottom-[calc(4rem+env(safe-area-inset-bottom))] pb-3 md:bottom-0 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
-            : "bottom-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+          // On phones this page hides the tab bar (see .app-bar in globals.css), so the bar sits at the bottom.
+          "bottom-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
         )}
       >
         <Button variant="danger" size="lg" className="flex-1" onClick={() => openTicket("SELL")}>
