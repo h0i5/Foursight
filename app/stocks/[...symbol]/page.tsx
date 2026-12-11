@@ -26,26 +26,6 @@ export default function Page({
       : resolvedParams.symbol
     : undefined;
 
-  // Only show error if params exists but symbol is invalid
-  if (resolvedParams && !symbol) {
-    return (
-      <div className="px-4 sm:px-6 lg:px-8 py-20">
-        <div className="max-w-7xl mx-auto text-center">
-          <p className="text-lg font-mono text-foreground/70">Invalid stock symbol</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!resolvedParams || !symbol) {
-    return (
-      <div className="px-4 sm:px-6 lg:px-8 py-20">
-        <div className="max-w-7xl mx-auto flex justify-center">
-          <Loading />
-        </div>
-      </div>
-    );
-  }
   const [stockData, setStockData] = useState({
     type: "stock",
     symbol: symbol,
@@ -93,34 +73,59 @@ export default function Page({
     // Store symbol in a const after guard check so TypeScript knows it's defined
     const symbolValue = symbol;
 
+    // A late answer for a symbol the user has already left is ignored.
+    let current = true;
     async function getStockData() {
-      let data;
       try {
-        data = await axios.post(`${apiURL}/getStockQuote`, {
+        const data = await axios.post(`${apiURL}/getStockQuote`, {
           symbol: btoa(decodeURIComponent(symbolValue)),
         });
-        setLoading(false);
+        // Keep the last good quote rather than replacing it with undefined.
+        if (current && data?.data?.stockQuote) setStockData(data.data.stockQuote);
       } catch (err) {
         console.error(err);
+      } finally {
+        if (current) setLoading(false);
       }
-      setStockData(data?.data.stockQuote);
-      return data?.data;
     }
     async function getTopMoverData() {
-      let data;
       try {
-        data = await axios.post(`${apiURL}/topmovers`, {
+        const data = await axios.post(`${apiURL}/topmovers`, {
           size: 10,
         });
+        if (current && data?.data?.TOP_GAINERS) setTopMovers(data.data);
       } catch (err) {
         console.error(err);
       }
-      setTopMovers(data?.data);
-      return data?.data.stockQuote;
     }
+    setLoading(true);
     getStockData();
     getTopMoverData();
+    return () => {
+      current = false;
+    };
   }, [symbol]);
+  // Hooks above, early returns below: React needs the same hooks on every render.
+  // Only show error if params exists but symbol is invalid
+  if (resolvedParams && !symbol) {
+    return (
+      <div className="px-4 sm:px-6 lg:px-8 py-20">
+        <div className="max-w-7xl mx-auto text-center">
+          <p className="text-lg font-mono text-foreground/70">Invalid stock symbol</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!resolvedParams || !symbol) {
+    return (
+      <div className="px-4 sm:px-6 lg:px-8 py-20">
+        <div className="max-w-7xl mx-auto flex justify-center">
+          <Loading />
+        </div>
+      </div>
+    );
+  }
   function getCompanyName(symbol: string) {
     if (!symbol) return "";
     let companyName = "";
@@ -188,13 +193,7 @@ export default function Page({
                 />
 
                 <div className="mt-8">
-                  <HighChart
-                    symbol={
-                      Array.isArray(resolvedParams.symbol)
-                        ? resolvedParams.symbol
-                        : [resolvedParams.symbol]
-                    }
-                  />
+                  <HighChart symbol={symbol} />
                 </div>
 
                 <div className="mt-8 xl:hidden">

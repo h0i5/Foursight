@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import DailyChart from "./charts/DailyChart";
-import axios from "axios";
-import { apiURL } from "@/app/components/apiURL";
+import { getCharts, isAbort, type ChartPoint } from "@/app/lib/api";
 import WeeklyChart from "./charts/WeeklyChart";
 import MonthlyChart from "./charts/MonthlyChart";
 import YearlyChart from "./charts/YearlyChart";
@@ -14,33 +13,43 @@ const TABS = [
 ];
 
 export default function HighChart(props: any) {
-  const symbol = props.symbol;
+  // A plain string, so the effect below runs once per symbol rather than on
+  // every render (an array prop is a new object each time).
+  const raw = Array.isArray(props.symbol) ? props.symbol[0] : props.symbol;
+  const symbol: string = raw ? decodeURIComponent(String(raw)) : "";
   const [display, setDisplay] = useState("DAILY");
-  const [dailyCandlesData, setDailyCandlesData] = useState([]);
-  const [weeklyCandlesData, setWeeklyCandlesData] = useState([]);
-  const [monthlyCandlesData, setMonthlyCandlesData] = useState([]);
-  const [yearlyCandlesData, setYearlyCandlesData] = useState([]);
+  const [dailyCandlesData, setDailyCandlesData] = useState<[number, number][]>([]);
+  const [weeklyCandlesData, setWeeklyCandlesData] = useState<[number, number][]>([]);
+  const [monthlyCandlesData, setMonthlyCandlesData] = useState<[number, number][]>([]);
+  const [yearlyCandlesData, setYearlyCandlesData] = useState<[number, number][]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // The chart components take [seconds, price] rows.
+    const rows = (points: ChartPoint[]) => points.map((p): [number, number] => [p.time / 1000, p.price]);
+    if (!symbol) return;
+    const controller = new AbortController();
     setLoading(true);
-    async function getDailyCandlesData() {
-      let data;
-      try {
-        data = await axios.post(`${apiURL}/getCandles`, {
-          symbol: btoa(symbol),
-        });
-      } catch (err) {
+    getCharts(symbol, { signal: controller.signal })
+      .then((charts) => {
+        setDailyCandlesData(rows(charts["1D"]));
+        setWeeklyCandlesData(rows(charts["1W"]));
+        setMonthlyCandlesData(rows(charts["1M"]));
+        setYearlyCandlesData(rows(charts["1Y"]));
+      })
+      .catch((err) => {
+        if (isAbort(err)) return;
         console.error(err);
-      } finally {
-        setLoading(false);
-      }
-      setDailyCandlesData(data?.data.dailyCandles.data.candles);
-      setWeeklyCandlesData(data?.data.weeklyCandles.data.candles);
-      setMonthlyCandlesData(data?.data.monthlyCandles.data.candles);
-      setYearlyCandlesData(data?.data.yearlyCandles.data.candles);
-    }
-    getDailyCandlesData();
+        setDailyCandlesData([]);
+        setWeeklyCandlesData([]);
+        setMonthlyCandlesData([]);
+        setYearlyCandlesData([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    // A newer symbol's request replaces this one, so old data can't land late.
+    return () => controller.abort();
   }, [symbol]);
 
   return (

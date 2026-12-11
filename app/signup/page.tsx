@@ -1,9 +1,7 @@
 "use client";
 import { useState } from "react";
 import { usernameRegex, emailRegex } from "../components/regexHandlers";
-import axios from "axios";
-import { apiURL } from "../components/apiURL";
-var crypto = require("crypto");
+import { AccountError, googleSignInUrl, register } from "@/app/lib/api";
 import { NavTransition } from "../components/navbar/NavTransition";
 import Loading from "../components/Loading";
 import { sileo } from "sileo";
@@ -17,12 +15,12 @@ export default function SignUpPage() {
   const router = useRouter();
 
   function handleGoogleLogin() {
-    // Redirect to backend OAuth endpoint
-    window.location.href = `${apiURL}/auth/oauth/google`;
+    window.location.href = googleSignInUrl();
   }
 
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     if (username === "" || email === "" || password === "") {
       sileo.error({ title: "Please fill all the fields" });
       return;
@@ -33,30 +31,15 @@ export default function SignUpPage() {
       sileo.error({ title: "Please enter a valid email" });
       return;
     }
-    var hashedPassword = crypto
-      .createHash("sha256")
-      .update(password)
-      .digest("hex");
-    let results;
+    setLoading(true);
     try {
-      setLoading(true);
-      results = await axios.post(`${apiURL}/register`, {
-        username: username,
-        email: email,
-        password: hashedPassword,
-      });
-      setLoading(false);
-    } catch (err: any) {
-      results = err.response;
-      setLoading(false);
-    }
-    if (results?.status === 200) {
+      await register(username, email, password);
       sileo.success({ title: "Registration successful. Please login to continue" });
       router.push("/login");
-    } else if (results?.status === 409) {
-      sileo.error({ title: "Username or email already exists" });
-    } else {
-      sileo.error({ title: "Server error" });
+    } catch (err) {
+      sileo.error({ title: err instanceof AccountError ? err.message : "Server error" });
+    } finally {
+      setLoading(false);
     }
   }
 

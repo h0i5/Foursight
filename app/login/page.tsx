@@ -1,11 +1,8 @@
 "use client";
 import { usernameRegex } from "../components/regexHandlers";
 import { useState, useEffect, Suspense } from "react";
-import axios from "axios";
-import { apiURL } from "../components/apiURL";
 import { useRouter, useSearchParams } from "next/navigation";
-var crypto = require("crypto");
-import { setCookie } from "cookies-next";
+import { AccountError, googleSignInUrl, login } from "@/app/lib/api";
 import { NavTransition } from "../components/navbar/NavTransition";
 import Loading from "../components/Loading";
 import { sileo } from "sileo";
@@ -24,30 +21,17 @@ function LoginContent() {
     }
   }, [searchParams, router]);
   
-  function parseJwt(token: string) {
-    if (!token) {
-      return;
-    }
-    const base64Url = token.split(".")[1];
-    const base64 = base64Url.replace("-", "+").replace("_", "/");
-    return JSON.parse(window.atob(base64));
-  }
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
   function handleGoogleLogin() {
-    // Redirect to backend OAuth endpoint
-    window.location.href = `${apiURL}/auth/oauth/google`;
+    window.location.href = googleSignInUrl();
   }
 
   async function loginHandler(e: React.FormEvent) {
     e.preventDefault();
-    let hashedPassword = crypto
-      .createHash("sha256")
-      .update(password)
-      .digest("hex");
-
+    if (loading) return;
     if (username === "" || password === "") {
       sileo.error({ title: "Please fill all the fields" });
       return;
@@ -55,26 +39,16 @@ function LoginContent() {
       sileo.error({ title: "Enter a valid username!" });
       return;
     }
-    let results;
+    setLoading(true);
     try {
-      results = await axios.post(`${apiURL}/login`, {
-        username: username,
-        password: hashedPassword,
-      });
-      setLoading(true);
-    } catch (err: any) {
-      results = err.response;
-    }
-    if (results?.status === 200) {
+      await login(username, password);
       sileo.success({ title: "Logged in successfully" });
-      setCookie("token", results.data.token, {
-        expires: new Date(parseJwt(results.data.token).exp * 1000),
-      });
       router.push("/dashboard");
-    } else if (results?.status === 401) {
-      sileo.error({ title: "Incorrect Credentials" });
-    } else {
-      sileo.error({ title: "Something went wrong. Please try again later." });
+    } catch (err) {
+      sileo.error({
+        title: err instanceof AccountError ? err.message : "Something went wrong. Please try again later.",
+      });
+      setLoading(false);
     }
   }
 

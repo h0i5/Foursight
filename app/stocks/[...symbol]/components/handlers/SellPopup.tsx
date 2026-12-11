@@ -1,60 +1,35 @@
 "use client";
-import { apiURL } from "@/app/components/apiURL";
 import Loading from "@/app/components/Loading";
-import axios from "axios";
-import { getCookie } from "cookies-next";
+import { AccountError, MAX_ORDER_QUANTITY, parseQuantity, sell } from "@/app/lib/api";
 import { useState } from "react";
 import { sileo } from "sileo";
 
 export default function SellPopup(props: any) {
-  const [quantity, setQuantity] = useState(0);
-  let symbol = props.symbol || "";
-  let token = getCookie("token") as string | undefined;
+  const symbol = decodeURIComponent(props.symbol || "");
   const onClose = props.onClose || (() => {});
-  function updateQuantity(e: any) {
-    const value = parseFloat(e.target.value) || 0;
-    if (value < 0) {
-      setQuantity(0);
-    } else {
-      setQuantity(value);
-    }
-  }
+
+  // Shares are whole numbers; the raw text is kept so the box can be cleared.
+  const [input, setInput] = useState("");
+  const quantity = parseQuantity(input) ?? 0;
   const [loading, setLoading] = useState(false);
 
   async function handleSell(e: any) {
     e.preventDefault();
-    if (quantity <= 0) return;
-
+    if (loading) return;
+    if (quantity <= 0) {
+      sileo.error({ title: `Enter a whole number of shares, up to ${MAX_ORDER_QUANTITY.toLocaleString("en-IN")}` });
+      return;
+    }
     setLoading(true);
-    const data = {
-      symbol: decodeURIComponent(props.symbol),
-      quantity: quantity,
-    };
-    let results;
     try {
-      results = await axios({
-        method: "post",
-        url: apiURL + "/transaction/sellScrip",
-        headers: { Authorization: "Bearer " + token },
-        data: {
-          scrip: decodeURIComponent(symbol),
-          quantity: quantity,
-        },
-      });
-    } catch (err: any) {
-      results = err.response;
+      await sell(symbol, quantity);
+      sileo.success({ title: `Successfully sold ${quantity} ${symbol}` });
+      setInput("");
+      setTimeout(onClose, 500);
+    } catch (err) {
+      sileo.error({ title: err instanceof AccountError ? err.message : "Failed to sell the stock" });
     } finally {
       setLoading(false);
-    }
-
-    if (results?.status === 200) {
-      sileo.success({ title: `Successfully sold ${quantity} ${props.symbol}` });
-      setQuantity(0);
-      setTimeout(onClose, 500);
-    } else if (results?.status === 401) {
-      sileo.error({ title: "Insufficient stocks!" });
-    } else {
-      sileo.error({ title: "Failed to sell the stock" });
     }
   }
 
@@ -80,9 +55,12 @@ export default function SellPopup(props: any) {
             <input
               type="number"
               className="w-full border border-border px-3 py-2 text-sm font-mono text-foreground focus:outline-none focus:border-foreground transition-colors"
-              value={quantity}
-              onChange={updateQuantity}
-              min="0"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              min="1"
+              max={MAX_ORDER_QUANTITY}
+              step="1"
+              inputMode="numeric"
             />
           </div>
           <div className="text-sm font-mono text-foreground">
