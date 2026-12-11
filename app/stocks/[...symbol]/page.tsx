@@ -257,7 +257,13 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               <>
                 <RollingNumber value={`₹${price(shown)}`} className="num big-num block" />
                 <Change change={delta} changePct={deltaPct} suffix={label} className="mt-3 block text-base" />
-                {closed && <p className="mt-1.5 text-sm text-muted-foreground">{market?.label}</p>}
+                {closed && (
+                  <p className="mt-1.5 text-sm text-muted-foreground">
+                    {/* Phones already show "Market closed" in a pill above, so only when it opens. */}
+                    <span className="hidden md:inline">{market?.label}</span>
+                    <span className="md:hidden">{opensLine(market?.label)}</span>
+                  </p>
+                )}
                 {updated && (
                   <button
                     onClick={refreshQuote}
@@ -384,6 +390,15 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
       </Sheet>
     </div>
   );
+}
+
+/** "Market closed · opens Mon at 9:15 AM" → "Opens Mon at 9:15 AM", keeping a holiday's name. */
+function opensLine(label?: string) {
+  if (!label) return "";
+  const m = label.match(/^Market closed(?: for (.+?))? · (.+)$/);
+  if (!m) return label;
+  const opens = m[2].charAt(0).toUpperCase() + m[2].slice(1);
+  return m[1] ? `${m[1]} · ${opens}` : opens;
 }
 
 function SignInNudge() {
