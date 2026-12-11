@@ -47,8 +47,12 @@ export default function Footer() {
           <span>© {year}</span>
         </div>
       </div>
-      <p className="md:hidden pt-4 pb-6 text-center text-xs whitespace-nowrap overflow-hidden text-ellipsis">
-        © {year} Foursight · Built by <Me />
+      {/* One line on phones; with very large text it breaks between the two halves. */}
+      <p className="md:hidden pt-4 pb-6 text-center text-xs">
+        <span className="whitespace-nowrap">© {year} Foursight ·</span>{" "}
+        <span className="whitespace-nowrap">
+          Built by <Me />
+        </span>
       </p>
     </footer>
   );

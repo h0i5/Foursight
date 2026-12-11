@@ -1,4 +1,5 @@
-// Foursight screen-size check. Usage: node matrix.mjs [baseUrl] [outDir]
+// Foursight screen-size check. Usage: node ui-matrix.mjs [baseUrl] [outDir]
+// Elements with the "hit" class get a 44px tap area from a pseudo-element, so they count as big enough.
 import { chromium } from "playwright";
 import fs from "node:fs";
 const BASE = process.argv[2] || "https://foursight.harshiyer.in";
@@ -15,7 +16,7 @@ const check = () => {
     if (!r.width || cs.visibility === "hidden" || cs.display === "none") continue;
     if (r.right > innerWidth + 1 && cs.position !== "fixed" && !el.closest("[aria-hidden=true],.ticker,svg")) out.overflow.push(name(el) + ` right=${Math.round(r.right)}`);
     if ((cs.overflowX === "hidden" || cs.textOverflow === "ellipsis") && el.scrollWidth > el.clientWidth + 1 && el.children.length === 0 && cs.textOverflow !== "ellipsis" && r.width > 1) out.clipped.push(name(el));
-    if (el.matches("a,button,[role=button],input,select,[role=tab]") && (r.height < 44 || r.width < 44) && !el.closest("footer")) out.small.push(name(el) + ` ${Math.round(r.width)}x${Math.round(r.height)}`);
+    if (el.matches("a,button,[role=button],input,select,[role=tab]") && !el.classList.contains("hit") && (r.height < 44 || r.width < 44) && !el.closest("footer")) out.small.push(name(el) + ` ${Math.round(r.width)}x${Math.round(r.height)}`);
   }
   out.overflow = out.overflow.slice(0, 15); out.clipped = out.clipped.slice(0, 15); out.small = out.small.slice(0, 25);
   return out;

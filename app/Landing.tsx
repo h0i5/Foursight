@@ -365,7 +365,7 @@ function Steps() {
           {steps.map((s, i) => (
             <li key={s} className="flex items-baseline gap-6 py-4 first:pt-0">
               <span className="num text-brand text-2xl font-semibold w-8 shrink-0">{i + 1}</span>
-              <span className="text-2xl md:text-3xl font-medium tracking-tight">{s}</span>
+              <span className="min-w-0 text-2xl md:text-3xl font-medium tracking-tight">{s}</span>
             </li>
           ))}
         </ol>
@@ -444,7 +444,7 @@ function HeroStock({ live }: { live: Live }) {
   const label = hover ? "" : range === "1D" ? (live.open ? "today" : "at close") : { "1W": "past week", "1M": "past month", "1Y": "past year" }[range];
   return (
     <div className="w-full max-w-md md:justify-self-end min-w-0">
-      <Link href={`/stocks/${encodeURIComponent(q.symbol)}`} className="inline-flex items-center gap-2.5 group">
+      <Link href={`/stocks/${encodeURIComponent(q.symbol)}`} className="hit inline-flex items-center gap-2.5 group">
         <Avatar symbol={q.symbol} size={36} />
         <span className="min-w-0">
           <span className="block text-sm font-semibold truncate group-hover:text-brand">{name}</span>
@@ -489,7 +489,7 @@ function Market({ live }: { live: Live }) {
           {(ix.length ? ix : [null, null]).map((i, k) => (
             <div key={i?.name ?? k} className="py-3 md:py-0">
               {i ? (
-                <div className="flex items-baseline gap-3 md:block">
+                <div className="flex flex-wrap items-baseline gap-x-3 md:block">
                   <div className="text-muted-foreground truncate min-w-0">{i.name}</div>
                   <div className="ml-auto md:ml-0 flex items-baseline gap-3 md:block whitespace-nowrap">
                     <div className="num text-lg md:text-3xl font-semibold md:mt-1">{price(i.value)}</div>
