@@ -8,6 +8,7 @@ import { StockRow } from "@/app/components/ds/StockRow";
 import { RowSkeleton } from "@/app/components/ds/Skeleton";
 import { Empty } from "@/app/components/ds/Empty";
 import { Change } from "@/app/components/ds/Change";
+import { haptic } from "@/app/lib/haptics";
 import { getWatchlist, removeFromWatchlist, type WatchItem } from "@/app/lib/api";
 import { price } from "@/app/lib/format";
 import { companyName } from "@/app/lib/names";
@@ -20,11 +21,13 @@ function WatchlistPageInner() {
 
   async function remove(symbol: string) {
     const before = items;
+    haptic("select");
     setItems((xs) => xs?.filter((x) => x.symbol !== symbol) ?? null);
     try {
       await removeFromWatchlist(symbol);
       sileo.success({ title: `Removed ${symbol}` });
     } catch {
+      haptic("error");
       setItems(before);
       sileo.error({ title: `Couldn't remove ${symbol}. Try again.` });
     }

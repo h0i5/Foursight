@@ -7,6 +7,7 @@ import { RowSkeleton } from "@/app/components/ds/Skeleton";
 import { getMovers, type Mover } from "@/app/lib/api";
 import { clearRecentSearches, rememberSearch, recentSearches, searchStocks } from "@/app/lib/search";
 import { cn } from "@/app/lib/utils";
+import { haptic } from "@/app/lib/haptics";
 
 // Top movers for the empty state, kept for a minute so reopening search doesn't refetch.
 let moversCache: { at: number; list: Mover[] } | null = null;
@@ -199,6 +200,7 @@ export function SearchOverlay({ initial }: { initial?: string }) {
   useEffect(() => {
     let b = 0;
     const a = requestAnimationFrame(() => (b = requestAnimationFrame(() => setShown(true))));
+    if (phone()) haptic("snap");
     const html = document.documentElement;
     const prev = [document.body.style.overflow, html.style.overflow];
     document.body.style.overflow = html.style.overflow = "hidden";
@@ -243,9 +245,11 @@ export function SearchOverlay({ initial }: { initial?: string }) {
     const p = panel.current!;
     p.style.transition = "";
     if (e.type === "pointerup" && (dy > p.offsetHeight * 0.25 || (d.v > 0.5 && dy > 24))) {
+      haptic("snap");
       p.style.transform = "translateY(100%)";
       close();
     } else {
+      haptic("tick");
       p.style.transform = "";
     }
   };

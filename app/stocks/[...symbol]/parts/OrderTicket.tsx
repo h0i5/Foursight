@@ -4,6 +4,7 @@ import { sileo } from "sileo";
 import { Minus, Plus } from "lucide-react";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Button } from "@/app/components/ds/Button";
+import { haptic } from "@/app/lib/haptics";
 import { getAccount, placeOrder, MAX_ORDER_QUANTITY, type Account } from "@/app/lib/api";
 import { rupees, price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
@@ -44,8 +45,11 @@ export function OrderTicket({
     e.preventDefault();
     if (qty <= 0 || busy) return;
     setBusy(true);
+    // A light tap as the order goes, while the finger is still on the button.
+    haptic("select");
     const res = await placeOrder(side, symbol, qty);
     setBusy(false);
+    haptic(res === "ok" ? "success" : "error");
     if (res === "ok") {
       sileo.success({ title: `${buy ? "Bought" : "Sold"} ${qty} ${symbol}` });
       refresh();
