@@ -8,12 +8,24 @@ import { Empty } from "@/app/components/ds/Empty";
 import { getOrders, type Order } from "@/app/lib/api";
 import { Button } from "@/app/components/ds/Button";
 import { OrderRow } from "../OrderRow";
+import { sileo } from "sileo";
+import { Download } from "lucide-react";
+import { downloadOrders } from "@/app/lib/orders-csv";
 
 function OrdersPageInner() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [next, setNext] = useState<number | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [side, setSide] = useState<"ALL" | "BUY" | "SELL">("ALL");
+  const [exporting, setExporting] = useState(false);
+  const exportCsv = () => {
+    if (exporting) return;
+    setExporting(true);
+    downloadOrders()
+      .then((n) => sileo.success({ title: `Saved ${n} ${n === 1 ? "order" : "orders"}` }))
+      .catch(() => sileo.error({ title: "The download didn't work. Try again." }))
+      .finally(() => setExporting(false));
+  };
   useEffect(() => {
     getOrders()
       .then((p) => {
@@ -54,17 +66,24 @@ function OrdersPageInner() {
   return (
     <Page className="max-w-3xl">
       <PageTitle>Order history</PageTitle>
-      <Segmented
-        className="mb-6"
-        label="Filter orders"
-        value={side}
-        onChange={setSide}
-        options={[
-          { value: "ALL", label: "All" },
-          { value: "BUY", label: "Bought" },
-          { value: "SELL", label: "Sold" },
-        ]}
-      />
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <Segmented
+          label="Filter orders"
+          value={side}
+          onChange={setSide}
+          options={[
+            { value: "ALL", label: "All" },
+            { value: "BUY", label: "Bought" },
+            { value: "SELL", label: "Sold" },
+          ]}
+        />
+        {!!orders?.length && (
+          <Button variant="secondary" size="sm" onClick={exportCsv} disabled={exporting} aria-label="Download CSV of your orders">
+            <Download className="h-4 w-4" />
+            {exporting ? "Saving…" : "CSV"}
+          </Button>
+        )}
+      </div>
       {!orders ? (
         <RowSkeleton rows={8} />
       ) : days.length ? (
