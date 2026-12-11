@@ -49,3 +49,8 @@ console.log(`${report.length} screens, ${bad.length} with overflow or clipping`)
 for (const r of bad) console.log(r.tag, "pageOverflowX=" + r.pageOverflowX, "\n  overflow:", r.overflow.join("\n    "), "\n  clipped:", r.clipped.join("\n    "));
 // A page that shows every screenshot side by side, to open in a browser.
 fs.writeFileSync(`${OUT}/index.html`, `<!doctype html><meta charset=utf-8><title>Foursight screens</title><style>body{font:13px system-ui;margin:16px;background:#111;color:#ddd}div{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}figure{margin:0}img{width:240px;display:block;border:1px solid #333}figcaption{margin:4px 0}</style><div>${report.map((r) => `<figure><a href="${r.tag}.png"><img loading=lazy src="${r.tag}.png"></a><figcaption>${r.tag}${r.pageOverflowX > 0 ? " · overflow " + r.pageOverflowX + "px" : ""}</figcaption></figure>`).join("")}</div>`);
+// Tap targets under 44px, each listed once with the screens it shows on.
+const small = new Map();
+for (const r of report) for (const s of r.small) { const k = s.replace(/ \d+x\d+$/, ""); if (!small.has(k)) small.set(k, []); small.get(k).push(r.tag.replace(/^.*?-(\d+x\d+.*)$/, "$1") + " " + s.match(/\d+x\d+$/)[0]); }
+console.log(`\n${small.size} tap targets under 44px:`);
+for (const [k, v] of small) console.log(" ", k, "\n    on:", [...new Set(v)].slice(0, 6).join(", "));
