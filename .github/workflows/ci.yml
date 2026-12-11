@@ -1,0 +1,94 @@
+# Checks every pull request before it merges (a merge to main deploys to production):
+#   check:     type check, lint and a production build of the branch.
+#   same-look: builds main and the branch, opens the same pages at a phone and a desktop
+#              width on both, with the same fixed market data, and compares the screenshots
+#              pixel by pixel (scripts/same-look.mjs). A pull request that shouldn't change
+#              the UI should come back "0 differ". Diff images are uploaded when it doesn't.
+# Neither job needs secrets or touches the live site.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
+
+  same-look:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v4
+        with:
+          path: branch
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build main and the branch
+        run: |
+          for d in main branch; do
+            (cd "$d" && npm ci --no-audit --no-fund && npm run build) || exit 1
+          done
+      - name: Serve both
+        run: |
+          (cd main && npm run start -- -p 3001 > "$RUNNER_TEMP/main.log" 2>&1 &)
+          (cd branch && npm run start -- -p 3000 > "$RUNNER_TEMP/branch.log" 2>&1 &)
+          for port in 3000 3001; do
+            for i in $(seq 1 60); do curl -sf "http://localhost:$port/login" >/dev/null && break; sleep 1; done
+          done
+      - name: Install Playwright and Chromium
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir look && cd look
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1 pixelmatch@7 pngjs@7
+          npx playwright install --with-deps chromium
+      - name: Compare
+        working-directory: ${{ runner.temp }}/look
+        run: |
+          cp "$GITHUB_WORKSPACE/branch/scripts/same-look.mjs" .
+          set -o pipefail
+          node same-look.mjs http://localhost:3001 http://localhost:3000 out | tee report.txt
+      - name: Summary
+        if: always()
+        working-directory: ${{ runner.temp }}/look
+        run: '{ echo "### Same-look check (main vs this branch)"; echo "\`\`\`"; cat report.txt 2>/dev/null; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: same-look-diffs
+          path: ${{ runner.temp }}/look/out
+          retention-days: 14
