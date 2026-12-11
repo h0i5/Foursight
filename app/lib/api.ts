@@ -10,6 +10,7 @@ import axios, { AxiosError } from "axios";
 import { getCookie } from "cookies-next";
 
 import { API_URL } from "./config";
+import { rememberLogos } from "./logos";
 export { API_URL };
 
 /* ─── Types the UI works with ─────────────────────────────────────────── */
@@ -162,11 +163,13 @@ export async function getCandles(symbol: string): Promise<Candles> {
 
 export async function getMovers(size = 10): Promise<Movers> {
   const d = await post("/topmovers", { size });
-  return {
+  const out = {
     gainers: movers(d?.TOP_GAINERS?.items),
     losers: movers(d?.TOP_LOSERS?.items),
     volume: movers(d?.TOP_VOLUME?.items),
   };
+  rememberLogos([...out.gainers, ...out.losers, ...out.volume]);
+  return out;
 }
 
 export async function getMoversByCap(): Promise<MoversByCap> {
@@ -176,7 +179,9 @@ export async function getMoversByCap(): Promise<MoversByCap> {
     mid: movers(g?.MIDCAP?.items),
     small: movers(g?.SMALLCAP?.items),
   });
-  return { gainers: bucket(d?.TOP_GAINERS), losers: bucket(d?.TOP_LOSERS) };
+  const out = { gainers: bucket(d?.TOP_GAINERS), losers: bucket(d?.TOP_LOSERS) };
+  for (const side of [out.gainers, out.losers]) rememberLogos([...side.large, ...side.mid, ...side.small]);
+  return out;
 }
 
 export async function getIndices(): Promise<IndexQuote[]> {
@@ -195,7 +200,7 @@ export async function getIndices(): Promise<IndexQuote[]> {
 
 export async function getMarketCapLeaders(): Promise<MarketCapRow[]> {
   const d = await post("/getMarketCap");
-  return (d?.data?.records ?? [])
+  const rows: MarketCapRow[] = (d?.data?.records ?? [])
     .filter((r: any) => r?.nseScriptCode)
     .map((r: any) => ({
       symbol: r.nseScriptCode,
@@ -208,6 +213,8 @@ export async function getMarketCapLeaders(): Promise<MarketCapRow[]> {
       high52: numOrNull(r.yearlyHighPrice),
       low52: numOrNull(r.yearlyLowPrice),
     }));
+  rememberLogos(rows);
+  return rows;
 }
 
 export async function getDepth(symbol: string): Promise<Depth> {

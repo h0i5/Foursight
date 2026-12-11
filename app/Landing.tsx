@@ -184,7 +184,7 @@ function Scene({ live }: { live: Live }) {
     <section>
       <PixelHills points={live.hills} awake={live.open} className="h-[180px] sm:h-[240px] md:h-[300px]" />
       <Wrap className="py-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <span className={cn("h-2 w-2 rounded-full shrink-0", live.open ? "bg-positive live-pulse text-positive" : "bg-muted-foreground")} />
+        <span className={cn("h-2 w-2 rounded-full shrink-0", live.open ? "bg-positive" : "bg-muted-foreground")} />
         {live.open
           ? "the market's open, so the little guy's up. the hills are today's NIFTYBEES chart, the etf that tracks the nifty 50."
           : "the market's shut till 9:15, so he's asleep. the hills are NIFTYBEES's last session, the etf that tracks the nifty 50."}
@@ -465,7 +465,7 @@ function Market({ live }: { live: Live }) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">the market right now.</h2>
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span className={cn("h-2 w-2 rounded-full", live.open ? "bg-positive live-pulse text-positive" : "bg-muted-foreground")} />
+            <span className={cn("h-2 w-2 rounded-full", live.open ? "bg-positive" : "bg-muted-foreground")} />
             {live.open ? "live, updates every minute" : "market's closed, showing the last prices"}
           </span>
         </div>

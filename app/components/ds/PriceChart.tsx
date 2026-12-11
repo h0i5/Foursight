@@ -113,13 +113,6 @@ export function PriceChart({
                   <stop offset="0%" stopColor={color} stopOpacity="var(--chart-fade)" />
                   <stop offset="100%" stopColor={color} stopOpacity={0} />
                 </linearGradient>
-                <filter id={`glow-${id}`} x="-5%" y="-20%" width="110%" height="140%">
-                  <feGaussianBlur stdDeviation="3" result="b" />
-                  <feMerge>
-                    <feMergeNode in="b" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
               </defs>
               <YAxis hide domain={[min, max]} />
               {range === "1D" && prevClose ? (
@@ -131,8 +124,8 @@ export function PriceChart({
                 stroke={color}
                 strokeWidth={2}
                 fill={`url(#fade-${id})`}
-                className="chart-line"
-                style={{ filter: `var(--chart-glow, none)` }}
+                strokeLinecap="round"
+                strokeLinejoin="round"
                 activeDot={false}
                 dot={false}
                 isAnimationActive={false}
@@ -190,7 +183,7 @@ export function PriceChart({
   );
 }
 
-/** Pulsing dot on the latest price. Placed with CSS percentages over the chart. */
+/** Plain dot on the latest price. Placed with CSS percentages over the chart. */
 function LiveDot({ pts, min, max, color }: { pts: { v: number }[]; min: number; max: number; color: string }) {
   const v = pts[pts.length - 1].v;
   const yPct = (1 - (v - min) / (max - min)) * 100;
@@ -200,7 +193,7 @@ function LiveDot({ pts, min, max, color }: { pts: { v: number }[]; min: number; 
       className="absolute right-[6px] pointer-events-none"
       style={{ top: `calc(12px + (100% - 16px) * ${yPct / 100})`, transform: "translate(50%, -50%)", color }}
     >
-      <span className="live-pulse block h-2.5 w-2.5 rounded-full" style={{ background: color }} />
+      <span className="block h-2 w-2 rounded-full" style={{ background: color }} />
     </span>
   );
 }
