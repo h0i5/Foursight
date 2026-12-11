@@ -59,14 +59,14 @@ Foursight already looks like a real broker. What it doesn't yet do is **teach li
 
 | # | Item | Impact | Effort | Risk |
 |---|---|---|---|---|
-| A1 | **Honest portfolio header**: today's change (from the day change the server already sends) and the return on holdings, labelled correctly, on Portfolio and Home; today's change per holding | High | S | L |
+| A1 | **Honest portfolio header**: today's change (from the day change the server already sends) and the return on holdings, labelled correctly, on Portfolio and Home (per-holding day change left for later) | High | S | L |
 | A2 | **Market status everywhere it matters**: one `market.ts` with NSE hours and the 2026 holiday list as data; a quiet "Market closed · opens Mon 9:15 AM" line on the stock page, and an honest note in the order ticket that after-hours orders fill at the last price | High | S | L |
-| A3 | **Order ticket upgrades**: buy by amount or shares, a Max button (all your cash or all your shares), and an "If this were a real trade" charges estimate (STT, exchange, SEBI, stamp, GST) with a one-line explanation. Display only; no ledger change | High | S–M | L |
+| A3 | **Order ticket upgrades**: a Max button (all your cash or all your shares), and an "If this were a real trade" charges estimate (STT, exchange, SEBI, stamp, GST) with a one-line explanation. Display only; no ledger change. Buy by amount moved to later (C14) | High | S–M | L |
 | A4 | **Watchlist star that knows**: filled when followed, tap again to unfollow | Med | S | L |
 | A5 | **Landing page polling**: pause when hidden, no candle refetch while the market is closed | Med | S | L |
-| A6 | **Order history export**: download what's loaded as CSV | Low–Med | S | L |
+| A6 | **Order history export**: download the whole history (up to 2,000 orders, 50 per request) as CSV | Low–Med | S | L |
 | A7 | **Stock page retry** instead of "couldn't find" on a network error | Low | S | L |
-| A8 | **Glossary hints** on the stock page stats (circuit limits, buyers to sellers, volume, previous close) as small tap-to-open notes | Med | S | L |
+| A8 | **Glossary hints** (held back: it adds text to a page you want clean; revisit with C5) on the stock page stats (circuit limits, buyers to sellers, volume, previous close) as small tap-to-open notes | Med | S | L |
 
 ### B. On branches for your review (risky or radical)
 
@@ -82,6 +82,31 @@ Each has a PR and, for the frontend, a Vercel preview. None is merged.
 | B6 | **Limit and stop-loss orders**: pending orders checked by the same cron as B1 against live quotes, with cancel | Money logic, provider load | Very high | L | M–H |
 | B7 | **Trade journal**: an optional "why" note on each order, a reflection prompt a week later | New table | High | M | L–M |
 | B8 | **Benchmark against the Nifty 50**: daily net-worth snapshots (cron, one row per active account per day) and a chart vs the index | New table, write volume | High | M | M |
+
+### P. An app-like phone view (from the Paasa screenshot, Dec 11)
+
+What makes Paasa's stock screen feel like an app, and what Foursight takes from it, in Foursight's own look:
+
+| Paasa pattern | Foursight version | Status |
+|---|---|---|
+| Stock page is a pushed screen: no site header, no tab bar, a back arrow | On phones the stock page hides the site header and tab bar and shows its own bar: back, search, follow (star), share. Back goes to the previous page, or to Stocks when opened from a link | Branch `improve/app-stock-page` |
+| Ticker, exchange pill, green "Market open" pill | `RELIANCE` · `NSE` pill · "Market open" (green tint) or "Market closed" (grey) | Branch |
+| Name, then a very large price | Name under the pills, the big rolling price under it | Branch |
+| "Last updated 12:16 AM" with a refresh icon | "Updated 12:16 am" with a refresh icon that fetches the price again | Branch (all sizes) |
+| Edge-to-edge chart, dashed previous-close line | Chart runs to the screen edges on phones; the dashed previous-close line was already there | Branch |
+| Range pills, selected one filled | Already the sliding Segmented control | Done |
+| Sticky full-width Buy at the bottom | Buy and Sell pinned to the very bottom (no tab bar under them now) | Branch |
+| Pure black dark mode | Check that dark mode's background is true black on OLED phones | Later (P1) |
+| About with "Read more" | Needs a company-description source; none today | Later (P2) |
+| Share | Native share sheet, or copy link where there is none | Branch |
+
+More app-like touches for later, in order of value:
+- **P3 Pull to refresh** on Home, Portfolio and Watchlist.
+- **P4 Swipe back** gesture feel: the pushed-screen transition (slide in from the right) on stock pages.
+- **P5 Tab bar memory**: each tab keeps its scroll position when you come back to it.
+- **P6 Install as an app (PWA)** with a proper icon and splash (C12).
+- **P7 Bottom-sheet search** that opens from the app bar's search icon in place of a new page.
+- **P8 Sell button only when you hold the stock**, single full-width Buy otherwise, like Paasa.
 
 ### C. Later (worth doing, not tonight)
 
@@ -100,6 +125,7 @@ Each has a PR and, for the frontend, a Vercel preview. None is merged.
 | C11 | Move the site from the v1 shims to `/api/v2/me/*` (paise, one portfolio call) | Coordinate with the cleanup thread |
 | C12 | PWA install | Small, after the design settles |
 | C13 | Shareable season card | Opt-in only |
+| C14 | Buy by amount (₹) as well as shares in the order ticket | Small, after A3 is seen |
 
 ---
 
