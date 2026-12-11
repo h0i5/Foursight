@@ -56,16 +56,21 @@ jobs:
         run: |
           cat > shrink.mjs <<'JS'
           import { chromium } from "playwright";
-          import fs from "node:fs";
           const b = await chromium.launch();
-          for (const [f, w] of [["stock-side-390x844", 390], ["stock-side-1440x900", 720], ["landing-390x844", 390]]) {
-            const src = `shots/${f}.png`;
-            if (!fs.existsSync(src)) continue;
-            const p = await b.newPage({ viewport: { width: w, height: 1400 }, deviceScaleFactor: 1 });
-            await p.setContent(`<body style="margin:0"><img src="data:image/png;base64,${fs.readFileSync(src).toString("base64")}" style="width:${w}px;display:block">`);
-            await p.waitForTimeout(300);
-            const jpg = await p.screenshot({ type: "jpeg", quality: 55, clip: { x: 0, y: 0, width: w, height: 1400 } });
-            console.log(`BEGIN-SHOT ${f}\n${jpg.toString("base64")}\nEND-SHOT ${f}`);
+          const shots = [
+            ["phone-top", "/stocks/RELIANCE", 390, 844, 0],
+            ["phone-scrolled", "/stocks/RELIANCE", 390, 844, 700],
+            ["phone-orders", "/portfolio/orders", 390, 844, 0],
+          ];
+          for (const [name, path, w, h, y] of shots) {
+            const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+            const p = await ctx.newPage();
+            await p.goto("http://localhost:3000" + path, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
+            await p.waitForTimeout(1500);
+            if (y) { await p.mouse.wheel(0, y); await p.waitForTimeout(800); }
+            const jpg = await p.screenshot({ type: "jpeg", quality: 60 });
+            console.log(`BEGIN-SHOT ${name}\n${jpg.toString("base64")}\nEND-SHOT ${name}`);
+            await ctx.close();
           }
           await b.close();
           JS
