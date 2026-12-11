@@ -1,0 +1,56 @@
+# Screen-size check: opens the live site in Chromium at 13 screen sizes (320px phones to
+# 1920px desktops, plus 200% text on a 390px phone) and reports sideways overflow, clipped
+# text and small tap targets. Full-page screenshots are uploaded as an artifact, with an
+# index.html that shows them side by side. It only reads the site, so it needs no secrets.
+name: Screen-size check
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Site to check
+        default: https://foursight.harshiyer.in
+  # After each successful production deploy on Vercel.
+  deployment_status:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screen-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ui-matrix.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir pw && cd pw
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - name: Check the site
+        working-directory: ${{ runner.temp }}/pw
+        env:
+          URL: ${{ github.event.inputs.url || 'https://foursight.harshiyer.in' }}
+        run: |
+          cp "$GITHUB_WORKSPACE/scripts/ui-matrix.mjs" .
+          node ui-matrix.mjs "$URL" shots | tee report.txt
+          { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: ${{ runner.temp }}/pw/shots
+          retention-days: 14
