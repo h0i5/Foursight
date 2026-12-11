@@ -492,7 +492,7 @@ function Market({ live }: { live: Live }) {
                 <>
                   <div className="text-muted-foreground">{i.name}</div>
                   <div className="num text-3xl font-semibold mt-1">{price(i.value)}</div>
-                  <Change change={i.change} changePct={i.changePct} className="mt-1 block" />
+                  <Change change={i.change} changePct={i.changePct} unit="points" className="mt-1 block" />
                 </>
               ) : (
                 <div className="space-y-2.5">

@@ -176,10 +176,12 @@ export default function Navbar(_props: { logStatus?: boolean }) {
             </div>
           ) : (
             <div className="flex items-center gap-1.5 ml-1">
-              <LinkButton href="/login" variant="ghost" size="sm" className="hidden sm:inline-flex">
+              {/* Phones have room for one button. Returning users need Sign in here;
+                  new users meet Get started on the landing page and every stock page. */}
+              <LinkButton href="/login" variant="ghost" size="sm">
                 Sign in
               </LinkButton>
-              <LinkButton href="/signup" size="sm">
+              <LinkButton href="/signup" size="sm" className="hidden sm:inline-flex">
                 Get started
               </LinkButton>
             </div>
