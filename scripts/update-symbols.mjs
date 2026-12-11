@@ -39,9 +39,10 @@ const NSE = [
   ["eq_etfseclist.csv", "https://nsearchives.nseindia.com/content/equities/eq_etfseclist.csv", 50],
 ];
 // Equity series: EQ and BE/BZ (trade-for-trade) on the main board, SM/ST/SZ on NSE Emerge (SME).
-// RR and IV are REITs and InvITs, which the list has always had. Bonds, gold bonds and
+// RR and IV are REITs and InvITs, which the list has always had; IT is NSE's institutional
+// trading platform for small companies. Bonds, gold bonds and
 // government securities have other series and stay out.
-const SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST", "SZ", "RR", "IV"]);
+const SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST", "SZ", "RR", "IV", "IT"]);
 // Guard rails: past these the download is probably broken, so the last good list stays.
 const MIN_TOTAL = 2500;
 const MAX_SHRINK = 0.05; // the list may shrink by at most 5% in one run
@@ -104,7 +105,8 @@ function parseGroww(text) {
     }
     if (c[iEx] !== "NSE" || c[iSeg] !== "CASH" || c[iType] !== "EQ") continue;
     const s = clean(c[iSer]);
-    const symbol = clean(c[iSym]);
+    // Groww writes some symbols with their series on the end ("BLUECHIP-BE"); NSE's symbol has none.
+    const symbol = clean(c[iSym]).replace(new RegExp(`-${s}$`), "");
     (series[s] ??= []).push(symbol);
     if (!SERIES.has(s)) continue;
     if (symbol) rows.push({ symbol, name: clean(c[iName]), isin: clean(c[iIsin]) });
