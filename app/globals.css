@@ -95,17 +95,7 @@ body {
 }
 .live-pulse { animation: livePulse 2s ease-out infinite; }
 
-@keyframes sheetUp {
-    from { transform: translateY(100%); }
-    to   { transform: translateY(0); }
-}
 
-.sheet-up { animation: sheetUp .28s cubic-bezier(.2,.8,.2,1); }
-.fade-bg { animation: fadeBg .2s ease-out; }
-@keyframes fadeBg { from { opacity: 0; } to { opacity: 1; } }
-@media (min-width: 640px) {
-    .sheet-up { animation: fadeBg .2s ease-out; }
-}
 
 
 /* Landing page: pixel critter and the scrolling price strip. */
@@ -276,3 +266,7 @@ form > label {
 .dark { --chart-glow: drop-shadow(0 0 6px currentColor); }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Rolling digits (RollingNumber). */
+.roll-col { transition: transform .26s cubic-bezier(.2,.8,.2,1); will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .roll-col { transition: none; } }

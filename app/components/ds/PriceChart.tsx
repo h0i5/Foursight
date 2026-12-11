@@ -1,6 +1,6 @@
 "use client";
-import { useId, useMemo, useState } from "react";
-import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, YAxis } from "recharts";
+import { useId, useMemo, useRef, useState } from "react";
+import { Area, AreaChart, ReferenceLine, ResponsiveContainer, YAxis } from "recharts";
 import type { Point, Range } from "@/app/lib/api";
 import { cn } from "@/app/lib/utils";
 import { Segmented } from "./Segmented";
@@ -20,6 +20,9 @@ function stamp(t: number, range: Range) {
 }
 
 type Hover = { t: number; v: number } | null;
+
+// Plot margins, shared by the chart and the scrub overlay so they line up.
+const M = { top: 12, right: 6, bottom: 4, left: 6 };
 
 /**
  * Coinbase-style price chart: one line coloured by direction, a fade under it,
@@ -65,6 +68,32 @@ export function PriceChart({
     onHover?.(h);
   };
 
+  // Scrubbing: a mouse hovers, a finger presses and slides. touch-action
+  // pan-y leaves vertical swipes to the page, so scrolling past still works.
+  const [idx, setIdx] = useState<number | null>(null);
+  const pressed = useRef(false);
+  const frame = useRef(0);
+  const scrubAt = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX;
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      const w = r.width - M.left - M.right;
+      const i = Math.max(0, Math.min(pts.length - 1, Math.round(((x - r.left - M.left) / w) * (pts.length - 1))));
+      setIdx(i);
+      set(pts[i]);
+    });
+  };
+  const stop = () => {
+    pressed.current = false;
+    cancelAnimationFrame(frame.current);
+    setIdx(null);
+    set(null);
+  };
+  const at = idx != null ? pts[idx] : null;
+  const xPct = idx != null && pts.length > 1 ? idx / (pts.length - 1) : 0;
+  const yPct = at ? 1 - (at.v - min) / (max - min) : 0;
+
   return (
     <div className={cn("w-full", className)}>
       <div className="relative" style={{ height }}>
@@ -78,16 +107,7 @@ export function PriceChart({
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
-              data={pts}
-              margin={{ top: 12, right: 6, bottom: 4, left: 6 }}
-              onMouseMove={(s: any) => {
-                const p = s?.activePayload?.[0]?.payload;
-                if (p) set({ t: p.t, v: p.v });
-              }}
-              onMouseLeave={() => set(null)}
-              onTouchEnd={() => set(null)}
-            >
+            <AreaChart data={pts} margin={M}>
               <defs>
                 <linearGradient id={`fade-${id}`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={color} stopOpacity="var(--chart-fade)" />
@@ -105,11 +125,6 @@ export function PriceChart({
               {range === "1D" && prevClose ? (
                 <ReferenceLine y={prevClose} stroke="rgb(var(--muted-foreground))" strokeOpacity={0.55} strokeDasharray="2 5" />
               ) : null}
-              <Tooltip
-                cursor={{ stroke: "rgb(var(--muted-foreground))", strokeOpacity: 0.35, strokeWidth: 1 }}
-                content={() => null}
-                isAnimationActive={false}
-              />
               <Area
                 type="monotone"
                 dataKey="v"
@@ -118,12 +133,46 @@ export function PriceChart({
                 fill={`url(#fade-${id})`}
                 className="chart-line"
                 style={{ filter: `var(--chart-glow, none)` }}
-                activeDot={{ r: 5, fill: color, stroke: "rgb(var(--background))", strokeWidth: 2 }}
+                activeDot={false}
                 dot={false}
                 isAnimationActive={false}
               />
             </AreaChart>
           </ResponsiveContainer>
+        )}
+        {pts.length > 1 && (
+          <div
+            className="absolute inset-0 touch-pan-y select-none"
+            onPointerDown={(e) => {
+              pressed.current = true;
+              if (e.pointerType !== "mouse") e.currentTarget.setPointerCapture(e.pointerId);
+              scrubAt(e);
+            }}
+            onPointerMove={(e) => (e.pointerType === "mouse" || pressed.current) && scrubAt(e)}
+            onPointerUp={(e) => e.pointerType !== "mouse" && stop()}
+            onPointerCancel={stop}
+            onPointerLeave={(e) => e.pointerType === "mouse" && stop()}
+          >
+            {at && (
+              <>
+                <span
+                  aria-hidden
+                  className="absolute w-px bg-muted-foreground/35 pointer-events-none"
+                  style={{ left: `calc(${M.left}px + (100% - ${M.left + M.right}px) * ${xPct})`, top: M.top, bottom: M.bottom }}
+                />
+                <span
+                  aria-hidden
+                  className="absolute h-2.5 w-2.5 rounded-full ring-2 ring-background pointer-events-none"
+                  style={{
+                    left: `calc(${M.left}px + (100% - ${M.left + M.right}px) * ${xPct})`,
+                    top: `calc(${M.top}px + (100% - ${M.top + M.bottom}px) * ${yPct})`,
+                    transform: "translate(-50%, -50%)",
+                    background: color,
+                  }}
+                />
+              </>
+            )}
+          </div>
         )}
         {range === "1D" && pts.length > 1 && !hover && (
           <LiveDot pts={pts} min={min} max={max} color={color} />

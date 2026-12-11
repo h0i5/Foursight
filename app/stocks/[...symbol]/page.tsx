@@ -6,6 +6,7 @@ import { ChevronLeft, Star } from "lucide-react";
 import { Avatar } from "@/app/components/ds/Avatar";
 import { Change } from "@/app/components/ds/Change";
 import { PriceChart } from "@/app/components/ds/PriceChart";
+import { RollingNumber } from "@/app/components/ds/RollingNumber";
 import { StatGrid } from "@/app/components/ds/StatGrid";
 import { Section } from "@/app/components/ds/Section";
 import { StockRow, titleCase } from "@/app/components/ds/StockRow";
@@ -159,7 +160,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
           <div className="mt-5 min-h-[88px]">
             {quote ? (
               <>
-                <div className="num big-num">₹{price(shown)}</div>
+                <RollingNumber value={`₹${price(shown)}`} className="num big-num block" />
                 <Change change={delta} changePct={deltaPct} suffix={label} className="mt-3 block text-base" />
               </>
             ) : (
