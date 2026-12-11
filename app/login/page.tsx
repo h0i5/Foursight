@@ -2,6 +2,7 @@
 import { usernameRegex } from "../components/regexHandlers";
 import { useState, useEffect, Suspense } from "react";
 import { googleAuthURL, login } from "@/app/lib/api";
+import { tokenExpiry } from "@/app/lib/session";
 import { AuthShell, AuthLink, Field, GoogleButton, Or } from "@/app/components/ds/Auth";
 import { Button } from "@/app/components/ds/Button";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -24,14 +25,6 @@ function LoginContent() {
     }
   }, [searchParams, router]);
   
-  function parseJwt(token: string) {
-    if (!token) {
-      return;
-    }
-    const base64Url = token.split(".")[1];
-    const base64 = base64Url.replace("-", "+").replace("_", "/");
-    return JSON.parse(window.atob(base64));
-  }
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -66,7 +59,7 @@ function LoginContent() {
     if (results?.status === 200) {
       sileo.success({ title: "Signed in" });
       setCookie("token", results.data.token, {
-        expires: new Date(parseJwt(results.data.token).exp * 1000),
+        expires: tokenExpiry(results.data.token),
       });
       router.push("/dashboard");
     } else if (results?.status === 401) {

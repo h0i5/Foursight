@@ -274,15 +274,25 @@ export async function removeFromWatchlist(symbol: string): Promise<void> {
   await post("/transaction/removeWatchList", { scrip: symbol }, true);
 }
 
-export type OrderResult = "ok" | "insufficient" | "error";
+export type OrderResult = "ok" | "insufficient" | "signedOut" | "error";
 
-/** The backend answers 401 when the account can't cover the order. */
+/** Largest order the backend accepts, in whole shares. */
+export const MAX_ORDER_QUANTITY = 100_000;
+
+/**
+ * The backend answers 401 both when the account can't cover the order
+ * ("Insufficient Funds" / "Insufficient stocks!") and when the sign-in has
+ * expired, so the message tells the two apart.
+ */
 export async function placeOrder(side: "BUY" | "SELL", symbol: string, quantity: number): Promise<OrderResult> {
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_ORDER_QUANTITY) return "error";
   try {
     await post(side === "BUY" ? "/transaction/buyScrip" : "/transaction/sellScrip", { scrip: symbol, quantity }, true);
     return "ok";
   } catch (err) {
-    return statusOf(err) === 401 ? "insufficient" : "error";
+    if (statusOf(err) !== 401) return "error";
+    const msg = String((err as AxiosError<{ message?: string }>)?.response?.data?.message ?? "");
+    return /insufficient/i.test(msg) ? "insufficient" : "signedOut";
   }
 }
 

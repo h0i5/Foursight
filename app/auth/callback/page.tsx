@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { setCookie } from "cookies-next";
+import { tokenExpiry } from "@/app/lib/session";
 import Loading from "@/app/components/Loading";
 import { Suspense } from "react";
 
@@ -23,21 +24,7 @@ function AuthCallbackContent() {
     }
 
     if (token && clientID && username) {
-      // Parse JWT to get expiration
-      function parseJwt(token: string) {
-        try {
-          const base64Url = token.split(".")[1];
-          const base64 = base64Url.replace("-", "+").replace("_", "/");
-          return JSON.parse(window.atob(base64));
-        } catch (e) {
-          return null;
-        }
-      }
-
-      const tokenData = parseJwt(token);
-      const expires = tokenData?.exp 
-        ? new Date(tokenData.exp * 1000)
-        : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // Default 7 days
+      const expires = tokenExpiry(token);
 
       // Store token in cookie (same way as traditional login)
       setCookie("token", token, {
