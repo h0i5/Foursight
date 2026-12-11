@@ -1,0 +1,57 @@
+# Keeps app/components/symbols.tsx in step with what Groww can quote on the NSE.
+# Every morning it rebuilds the list from Groww's instrument file (NSE's lists as a fallback)
+# and commits it to main when something changed, which redeploys the site on Vercel.
+# The script refuses to write a list that looks broken, so a bad day keeps the last good list
+# and the run fails, which GitHub emails about.
+name: Refresh stock list
+
+on:
+  schedule:
+    - cron: "30 2 * * *" # 08:00 IST, before the market opens
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/update-symbols.mjs
+      - .github/workflows/refresh-symbols.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-symbols
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # On a pull request, only show what would change.
+      - name: Preview the new list
+        if: github.event_name == 'pull_request'
+        run: node scripts/update-symbols.mjs --dry
+
+      - name: Rebuild the list
+        if: github.event_name != 'pull_request'
+        env:
+          SYMBOLS_COMMIT_MSG: ${{ runner.temp }}/symbols-commit.txt
+        run: node scripts/update-symbols.mjs
+
+      - name: Commit if it changed
+        if: github.event_name != 'pull_request'
+        run: |
+          git add app/components/symbols.tsx scripts/symbols-isin.json
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -F "$RUNNER_TEMP/symbols-commit.txt"
+          git push
