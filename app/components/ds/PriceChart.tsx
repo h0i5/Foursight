@@ -6,19 +6,12 @@ import { ChartCandlestick, ChartSpline } from "lucide-react";
 import type { Point, Range } from "@/app/lib/api";
 import { cn } from "@/app/lib/utils";
 import { Segmented } from "./Segmented";
+import { ChartSkeleton } from "./ChartSkeleton";
 import { toCandles } from "./candles";
 import { haptic } from "@/app/lib/haptics";
 
 // The candle library only loads once someone opens the candles view.
-const CandleChart = dynamic(() => import("./CandleChart"), { ssr: false, loading: () => <Spinner /> });
-
-function Spinner() {
-  return (
-    <div className="absolute inset-0 grid place-items-center">
-      <span className="h-5 w-5 rounded-full border-2 border-muted border-t-brand animate-spin" />
-    </div>
-  );
-}
+const CandleChart = dynamic(() => import("./CandleChart"), { ssr: false, loading: () => <ChartSkeleton kind="candles" /> });
 
 const RANGES: { value: Range; label: string }[] = [
   { value: "1D", label: "1D" },
@@ -170,12 +163,13 @@ export function PriceChart({
       )}
       <div className="relative" style={{ height }}>
         {data == null ? (
-          <Spinner />
+          <ChartSkeleton kind={showCandles ? "candles" : "line"} inset={M} />
         ) : pts.length < 2 ? (
           <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
             No chart data for this range yet
           </div>
         ) : showCandles ? (
+          <div className="chart-in absolute inset-0">
           <CandleChart
             candles={candles}
             height={height}
@@ -185,7 +179,9 @@ export function PriceChart({
               set(h);
             }}
           />
+          </div>
         ) : (
+          <div className="chart-in absolute inset-0">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={pts} margin={M}>
               <defs>
@@ -222,6 +218,7 @@ export function PriceChart({
               />
             </AreaChart>
           </ResponsiveContainer>
+          </div>
         )}
         {scrubbing && !showCandles && <style>{`.dim-${id} .recharts-area-area{mask:url(#dim-${id})}`}</style>}
         {pts.length > 1 && !showCandles && (

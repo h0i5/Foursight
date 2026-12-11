@@ -276,3 +276,25 @@ form > label {
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
+
+/* Chart skeletons: a soft highlight passes left to right over the muted outline. */
+@keyframes chart-shimmer {
+  from { -webkit-mask-position: -70% 0; mask-position: -70% 0; }
+  to { -webkit-mask-position: 170% 0; mask-position: 170% 0; }
+}
+.chart-shimmer {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 50%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 50%, transparent);
+  -webkit-mask-size: 40% 100%;
+  mask-size: 40% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: chart-shimmer 2.2s ease-in-out infinite;
+}
+/* Real charts fade in over where the skeleton was. */
+@keyframes chart-in { from { opacity: 0; } to { opacity: 1; } }
+.chart-in { animation: chart-in 320ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .chart-shimmer { animation: none; opacity: 0; }
+  .chart-in { animation: none; }
+}
