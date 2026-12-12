@@ -4,6 +4,7 @@
 // Usage:
 //   node load-check.mjs serve                 # fake backend on :4010 (start it before `next build`)
 //   node load-check.mjs <siteUrl> <outDir>    # run the check against a built site
+//   node load-check.mjs motion <siteUrl> <outDir>  # the phone tab bar's motion, frame by frame
 //
 // The site must be built with NEXT_PUBLIC_API_URL=http://127.0.0.1:4010/api/v1, so the
 // Next.js proxy's server-side token check reaches the fake backend and accepts the test
@@ -209,6 +210,8 @@ if (process.argv[2] === "serve") {
       res.end(JSON.stringify(make ? make() : { message: "not in the load-check fixtures" }));
     })
     .listen(4010, "127.0.0.1", () => console.log("fake backend on http://127.0.0.1:4010"));
+} else if (process.argv[2] === "motion") {
+  await motion();
 } else {
   await run();
 }
@@ -425,4 +428,350 @@ async function run() {
   for (const r of rows) lines.push(`${r.failed ? "FAIL" : "ok  "} ${r.tag.padEnd(34)} CLS ${r.cls.toFixed(4)}${r.wrong.length ? `  wrong state: ${r.wrong.map((x) => x.el).join("; ")}` : ""}`);
   console.log(lines.join("\n"));
   if (bad.length && process.env.REPORT_ONLY !== "1") process.exit(1);
+}
+
+/* ─── Tab bar motion ────────────────────────────────────────────────── */
+//
+// Steps the phone tab bar through each of its movements one frame (1/60 s) at a time:
+// sliding to another tab, shrinking on scroll down and growing back on scroll up. Every
+// transition is paused and moved by hand, so each frame is exactly what a 60 Hz phone draws.
+// It fails when:
+//   - anything but transform, opacity or colour animates (those make the browser lay the page
+//     out or redraw the blur on every frame, which is where stutter comes from),
+//   - the pill or the capsule jumps, goes back on itself or overshoots between two frames,
+//   - the page's height changes when the bar shrinks (the content would move),
+//   - the glass blur is missing on any frame,
+//   - at any phone width the bar leaves the screen, a label is cut off, a tab is under 44px,
+//     or the end of the page sits under the bar.
+// It also plays each movement in real time with the CPU slowed 4x and reports the longest
+// frame (report only: shared CI machines vary).
+// Writes every frame, a strip per movement and index.html to <outDir>. Exits 1 on failure.
+async function motion() {
+  const { chromium } = await import("playwright");
+  const BASE = process.argv[3] || "http://localhost:3000";
+  const OUT = process.argv[4] || "tab-bar-motion";
+  fs.mkdirSync(OUT, { recursive: true });
+  const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const TOKEN = `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ username: "tester", clientID: "c-test", email: "tester@example.com", exp: 4102444800 })}.sig`;
+  const host = new URL(BASE).hostname;
+  const SESSION = ["token", "clientID", "username", "email"].map((name, i) => ({
+    name,
+    value: [TOKEN, "c-test", "tester", "tester@example.com"][i],
+    domain: host,
+    path: "/",
+    sameSite: "Lax",
+  }));
+  const FRAME = 1000 / 60;
+  const ALLOWED = new Set(["transform", "opacity", "color"]);
+  const fails = [];
+  const notes = [];
+  const strips = [];
+  const fail = (m) => fails.push(m);
+
+  const browser = await chromium.launch();
+  const open = async (w, h, theme) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "en-IN" });
+    await ctx.addCookies(SESSION);
+    await ctx.addInitScript((t) => {
+      try {
+        localStorage.setItem("theme", t);
+      } catch {}
+      // Waits for the tab bar's next transitions, pauses them at their start, and keeps them.
+      window.__catchBar = () =>
+        new Promise((done) => {
+          const t0 = performance.now();
+          const tick = () => {
+            const nav = document.querySelector("nav.tab-bar");
+            const list = nav ? nav.getAnimations({ subtree: true }) : [];
+            if (list.length) {
+              list.forEach((a) => a.pause());
+              list.forEach((a) => (a.currentTime = 0));
+              window.__bar = list;
+              done(
+                list.map((a) => ({
+                  prop: a.transitionProperty ?? "(not a transition)",
+                  on: String(a.effect.target.className?.baseVal ?? a.effect.target.className ?? a.effect.target.tagName).slice(0, 40),
+                  ms: a.effect.getComputedTiming().endTime,
+                }))
+              );
+            } else if (performance.now() - t0 > 4000) done(null);
+            else requestAnimationFrame(tick);
+          };
+          tick();
+        });
+    }, theme);
+    const page = await ctx.newPage();
+    await page.clock.setFixedTime(NOW);
+    await page.route(/\/api\/v[12]\//, async (route) => {
+      const url = new URL(route.request().url());
+      const make = lookup(url.pathname, url.search);
+      if (!make) return route.fulfill({ status: 404, contentType: "application/json", body: "{}" }).catch(() => {});
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(make()) }).catch(() => {});
+    });
+    await page.route(/\/logo\//, (route) => route.fulfill({ status: 200, contentType: "image/png", body: TINY_PNG }).catch(() => {}));
+    await page.route(/\/_vercel\/|google\.com|gstatic\.com|challenges\.cloudflare\.com/, (r) => r.abort());
+    return { ctx, page };
+  };
+  const TINY_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+  const settle = async (page) => {
+    await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(600);
+  };
+  // What each frame is measured by.
+  const measure = () => {
+    const nav = document.querySelector("nav.tab-bar");
+    const pill = nav.querySelector(".tab-bar-pill span");
+    const r = nav.getBoundingClientRect();
+    const p = pill ? pill.getBoundingClientRect() : null;
+    const cs = getComputedStyle(nav);
+    const label = nav.querySelector(".tab-bar-label");
+    return {
+      nav: { x: r.x, y: r.y, w: r.width, h: r.height },
+      pill: p ? { x: p.x, w: p.width } : null,
+      blur: cs.backdropFilter || cs.webkitBackdropFilter || "none",
+      label: Number(getComputedStyle(label).opacity),
+      docH: document.documentElement.scrollHeight,
+    };
+  };
+
+  // Steps the caught transitions frame by frame, screenshotting the bottom of the screen.
+  const film = async (page, name, w, h, before) => {
+    const anims = await page.evaluate(() => window.__p);
+    if (!anims) {
+      fail(`${name}: nothing moved (no transition started within 4s)`);
+      return null;
+    }
+    for (const a of anims) if (!ALLOWED.has(a.prop)) fail(`${name}: "${a.prop}" animates on ${a.on}; only transform, opacity and colour may`);
+    const total = Math.max(...anims.map((a) => a.ms));
+    const frames = [];
+    const n = Math.ceil(total / FRAME);
+    for (let i = 0; i <= n; i++) {
+      const t = Math.min(i * FRAME, total);
+      await page.evaluate((t) => {
+        for (const a of window.__bar) a.currentTime = Math.min(t, a.effect.getComputedTiming().endTime);
+      }, t);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const m = await page.evaluate(measure);
+      const file = `${name}-${String(i).padStart(2, "0")}.png`;
+      await page.screenshot({ path: `${OUT}/${file}`, clip: { x: 0, y: h - 120, width: w, height: 120 } });
+      frames.push({ i, t: Math.round(t), file, ...m });
+    }
+    await page.evaluate(() => window.__bar.forEach((a) => a.finish()));
+    for (const f of frames) if (!f.blur || f.blur === "none") fail(`${name}: no blur behind the glass at frame ${f.i}`);
+    if (before.docH != null) for (const f of frames) if (f.docH !== before.docH) fail(`${name}: page height changed ${before.docH} → ${f.docH} at frame ${f.i}, so the content moved`);
+    strips.push({ name, total: Math.round(total), frames });
+    return frames;
+  };
+  // A value that should move one way only and stop at `end`, never past it.
+  const oneWay = (name, what, vals, end) => {
+    const dir = Math.sign(end - vals[0]);
+    if (!dir) return;
+    for (let i = 1; i < vals.length; i++) {
+      const d = (vals[i] - vals[i - 1]) * dir;
+      if (d < -0.25) fail(`${name}: ${what} went back ${Math.abs(d).toFixed(2)}px at frame ${i}`);
+      if ((vals[i] - end) * dir > 0.5) fail(`${name}: ${what} overshot its end by ${((vals[i] - end) * dir).toFixed(2)}px at frame ${i}`);
+    }
+    if (Math.abs(vals.at(-1) - end) > 0.5) fail(`${name}: ${what} ended at ${vals.at(-1).toFixed(2)}, not ${end.toFixed(2)}`);
+    // The biggest step should be no more than ~4x the average one: a smooth ease, not a jump.
+    const steps = vals.slice(1).map((v, i) => Math.abs(v - vals[i]));
+    const avg = Math.abs(end - vals[0]) / steps.length;
+    const big = Math.max(...steps);
+    if (big > avg * 4.5) fail(`${name}: ${what} jumped ${big.toFixed(1)}px in one frame (average ${avg.toFixed(1)}px)`);
+  };
+  // Plays a movement in real time with the CPU slowed, timing every frame.
+  const realTime = async (page, name, act) => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    await page.evaluate(() => {
+      window.__gaps = [];
+      let last = performance.now();
+      const end = last + 700;
+      const tick = (now) => {
+        window.__gaps.push(now - last);
+        last = now;
+        if (now < end) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await act();
+    await page.waitForTimeout(900);
+    const gaps = await page.evaluate(() => window.__gaps.slice(1));
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    const worst = Math.max(...gaps);
+    const dropped = gaps.filter((g) => g > FRAME * 1.5).length;
+    notes.push(`${name}: real time, CPU 4x slower: longest frame ${worst.toFixed(1)}ms, ${dropped} of ${gaps.length} frames over 25ms`);
+  };
+
+  for (const theme of ["light", "dark"]) {
+    const [w, h] = [390, 844];
+    const { ctx, page } = await open(w, h, theme);
+    await page.goto(BASE + "/dashboard", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await settle(page);
+    if (!(await page.locator("nav.tab-bar").isVisible())) {
+      fail(`${theme}: the tab bar isn't showing on /dashboard at ${w}px`);
+      await ctx.close();
+      continue;
+    }
+    // Room to scroll, in case the page is short.
+    await page.evaluate(() => {
+      if (document.documentElement.scrollHeight < innerHeight + 900) {
+        const d = document.createElement("div");
+        d.style.height = "900px";
+        document.querySelector("main").append(d);
+      }
+    });
+    const full = await page.evaluate(measure);
+
+    // Is the glass really blurring? Put hard black-and-white stripes behind the bar, and a
+    // second plain glass square beside it as a control, and measure how much the stripes
+    // still show through each (0 = fully smoothed, 1 = as sharp as without glass).
+    const sharp = await page.evaluate(async () => {
+      const nav = document.querySelector("nav.tab-bar");
+      const r = nav.getBoundingClientRect();
+      const stripes = document.createElement("div");
+      stripes.style.cssText = `position:fixed;left:0;right:0;top:${r.top - 30}px;height:${r.height + 60}px;z-index:39;background:repeating-linear-gradient(90deg,#000 0 3px,#fff 3px 6px)`;
+      const control = document.createElement("div");
+      control.style.cssText = `position:fixed;left:8px;top:${r.top - 26}px;width:40px;height:20px;z-index:41;background:rgb(128 128 128/.2);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)`;
+      document.body.append(stripes, control);
+      await new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d)));
+      window.__stripes = [stripes, control];
+      return { bar: { x: r.left + r.width * 0.5 + 4, y: r.top + 3, w: 30, h: 8 }, control: { x: 16, y: r.top - 22, w: 24, h: 10 }, open: { x: 16, y: r.top - 29, w: 24, h: 2 } };
+    });
+    const spread = async (box) => {
+      const png = await page.screenshot({ clip: { x: box.x, y: box.y, width: box.w, height: box.h } });
+      return page.evaluate(async (b64) => {
+        const img = new Image();
+        img.src = "data:image/png;base64," + b64;
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        const g = c.getContext("2d");
+        g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let lo = 255, hi = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const v = (d[i] + d[i + 1] + d[i + 2]) / 3;
+          lo = Math.min(lo, v);
+          hi = Math.max(hi, v);
+        }
+        return hi - lo;
+      }, png.toString("base64"));
+    };
+    const ref = await spread(sharp.open);
+    const through = (await spread(sharp.bar)) / ref;
+    const ctrl = (await spread(sharp.control)) / ref;
+    await page.evaluate(() => window.__stripes.forEach((e) => e.remove()));
+    notes.push(`${theme}: stripes showing through the glass ${through.toFixed(2)} (control glass ${ctrl.toFixed(2)}; 0 = fully blurred, 1 = no blur)`);
+    if (ctrl < 0.2 && through > 0.2) fail(`${theme}: the bar's glass isn't blurring (stripes show through at ${through.toFixed(2)}, a plain glass square at ${ctrl.toFixed(2)})`);
+
+    // Shrink on scroll down.
+    await page.evaluate(() => {
+      window.__p = window.__catchBar();
+    });
+    await page.evaluate(() => window.scrollTo(0, 600));
+    const down = await film(page, `${theme}-shrink`, w, h, await page.evaluate(measure));
+    if (down) {
+      const last = down.at(-1);
+      if (Math.abs(last.nav.w / full.nav.w - 0.86) > 0.01) fail(`${theme}-shrink: small bar is ${(last.nav.w / full.nav.w).toFixed(3)} of full width, wanted 0.86`);
+      oneWay(`${theme}-shrink`, "capsule width", down.map((f) => f.nav.w), last.nav.w);
+      oneWay(`${theme}-shrink`, "capsule top", down.map((f) => f.nav.y), last.nav.y);
+      if (last.label > 0.01) fail(`${theme}-shrink: labels still showing on the small bar`);
+    }
+    // Grow back on scroll up.
+    await page.evaluate(() => {
+      window.__p = window.__catchBar();
+    });
+    await page.evaluate(() => window.scrollTo(0, 300));
+    const up = await film(page, `${theme}-grow`, w, h, await page.evaluate(measure));
+    if (up) {
+      oneWay(`${theme}-grow`, "capsule width", up.map((f) => f.nav.w), full.nav.w);
+      oneWay(`${theme}-grow`, "capsule top", up.map((f) => f.nav.y), full.nav.y);
+      if (up.at(-1).label < 0.99) fail(`${theme}-grow: labels didn't come back`);
+    }
+
+    // Slide to another tab.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(500);
+    const from = await page.evaluate(measure);
+    await page.evaluate(() => {
+      window.__p = window.__catchBar();
+    });
+    await page.locator('nav.tab-bar a[href="/portfolio"]').click();
+    const slide = await film(page, `${theme}-slide`, w, h, { docH: null });
+    // The new page has its own height, so only the bar is checked here: two tabs to the right.
+    if (slide) oneWay(`${theme}-slide`, "pill", slide.map((f) => f.pill.x), from.pill.x + from.pill.w * 2);
+
+    // The same movements in real time, slowed down.
+    await settle(page);
+    await realTime(page, `${theme}-slide`, () => page.locator('nav.tab-bar a[href="/watchlist"]').click());
+    await page.evaluate(() => {
+      const d = document.createElement("div");
+      d.style.height = "1200px";
+      document.querySelector("main").append(d);
+    });
+    await realTime(page, `${theme}-shrink`, () => page.evaluate(() => window.scrollTo(0, 700)));
+    await ctx.close();
+  }
+
+  // Every phone width, at rest.
+  for (const [w, h] of [[320, 640], [360, 780], [375, 812], [390, 844], [414, 896], [430, 932], [600, 960]]) {
+    const { ctx, page } = await open(w, h, "light");
+    await page.goto(BASE + "/dashboard", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await settle(page);
+    const r = await page.evaluate(() => {
+      const nav = document.querySelector("nav.tab-bar");
+      if (!nav || !nav.offsetParent && getComputedStyle(nav).position !== "fixed") return null;
+      const b = nav.getBoundingClientRect();
+      const links = [...nav.querySelectorAll("a")].map((a) => {
+        const lr = a.getBoundingClientRect();
+        const lab = a.querySelector(".tab-bar-label");
+        return { w: lr.width, h: lr.height, cut: lab.scrollWidth > lab.clientWidth + 1 || lab.getBoundingClientRect().width > lr.width };
+      });
+      const space = document.querySelector(".tab-bar-space").getBoundingClientRect().height;
+      return { left: b.left, right: innerWidth - b.right, bottom: innerHeight - b.bottom, h: b.height, links, space };
+    });
+    if (!r) {
+      fail(`${w}px: no tab bar`);
+      await ctx.close();
+      continue;
+    }
+    if (r.left < 10 || r.right < 10) fail(`${w}px: bar is ${r.left.toFixed(1)}px / ${r.right.toFixed(1)}px from the edges`);
+    if (Math.abs(r.left - r.right) > 0.5) fail(`${w}px: bar isn't centred (${r.left.toFixed(1)} vs ${r.right.toFixed(1)})`);
+    r.links.forEach((l, i) => {
+      if (l.h < 44 || l.w < 44) fail(`${w}px: tab ${i + 1} is ${l.w.toFixed(0)}x${l.h.toFixed(0)}, under 44px`);
+      if (l.cut) fail(`${w}px: tab ${i + 1}'s label is cut off`);
+    });
+    if (r.space < r.h + r.bottom) fail(`${w}px: the end of the page would sit under the bar (space ${r.space}px, bar takes ${r.h + r.bottom}px)`);
+    await page.screenshot({ path: `${OUT}/rest-${w}.png`, clip: { x: 0, y: h - 120, width: w, height: 120 } });
+    await ctx.close();
+  }
+  await browser.close();
+
+  // A strip per movement: every frame, top to bottom, with its time.
+  const page = await (await chromium.launch()).newPage({ viewport: { width: 420, height: 400 } });
+  for (const s of strips) {
+    const rows = s.frames
+      .map((f) => `<figure><img src="data:image/png;base64,${fs.readFileSync(`${OUT}/${f.file}`).toString("base64")}"><figcaption>${f.i} · ${f.t}ms</figcaption></figure>`)
+      .join("");
+    await page.setContent(`<style>body{margin:0;background:#222;font:12px system-ui;color:#aaa}figure{margin:0 0 4px;position:relative}img{width:390px;display:block}figcaption{position:absolute;left:6px;top:4px;background:#000a;color:#fff;padding:1px 5px;border-radius:9px}</style>${rows}`);
+    await page.screenshot({ path: `${OUT}/strip-${s.name}.png`, fullPage: true });
+    // MOTION_PRINT=1 also writes each strip into the log as a base64 JPEG, for reading the
+    // frames where the artifact can't be downloaded. Run the workflow by hand to turn it on.
+    if (process.env.MOTION_PRINT === "1") {
+      const jpg = await page.screenshot({ type: "jpeg", quality: 82, fullPage: true });
+      console.log(`strip-jpeg ${s.name} ${jpg.toString("base64")}`);
+    }
+  }
+  await page.context().browser().close();
+  fs.writeFileSync(
+    `${OUT}/index.html`,
+    `<!doctype html><meta charset=utf-8><title>Tab bar motion</title><style>body{font:13px system-ui;margin:16px;background:#111;color:#ddd}section{margin-bottom:24px}div{display:flex;flex-wrap:wrap;gap:6px}img{width:260px;display:block}</style>` +
+      strips.map((s) => `<section><h3>${s.name} (${s.total}ms, ${s.frames.length} frames)</h3><div>${s.frames.map((f) => `<figure style=margin:0><img src="${f.file}"><figcaption>${f.i} · ${f.t}ms</figcaption></figure>`).join("")}</div></section>`).join("")
+  );
+  fs.writeFileSync(`${OUT}/frames.json`, JSON.stringify(strips, null, 1));
+  const lines = [fails.length ? `${fails.length} problems` : "Tab bar motion: every frame ok", ...fails.map((f) => `FAIL ${f}`), "", ...notes];
+  lines.push("", ...strips.map((s) => `${s.name}: ${s.total}ms, ${s.frames.length} frames`));
+  console.log(lines.join("\n"));
+  if (fails.length) process.exit(1);
 }

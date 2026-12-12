@@ -10,6 +10,10 @@ name: Load check
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      print_frames:
+        description: "Also print the tab bar motion strips into the log (1 or 0)"
+        default: "0"
 
 permissions:
   contents: read
@@ -57,13 +61,32 @@ jobs:
           cp "$GITHUB_WORKSPACE/scripts/load-check.mjs" .
           set -o pipefail
           node load-check.mjs http://localhost:3000 out | tee report.txt
+      # The phone tab bar stepped through each movement one frame at a time (see motion() in
+      # scripts/load-check.mjs). Fails if anything jumps, overshoots or animates layout.
+      - name: Check the tab bar's motion frame by frame
+        if: always()
+        working-directory: ${{ runner.temp }}/load
+        env:
+          MOTION_PRINT: ${{ github.event.inputs.print_frames || '0' }}
+        run: |
+          code=0
+          node load-check.mjs motion http://localhost:3000 motion > motion-full.txt || code=$?
+          grep -v '^strip-jpeg ' motion-full.txt > motion.txt || true
+          if [ "$MOTION_PRINT" = 1 ]; then cat motion-full.txt; else cat motion.txt; fi
+          exit $code
       - name: Summary
         if: always()
         working-directory: ${{ runner.temp }}/load
-        run: '{ echo "### Load check"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
+        run: '{ echo "### Load check"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null; echo; echo; cat motion.txt 2>/dev/null; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: load-check
           path: ${{ runner.temp }}/load/out
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tab-bar-motion
+          path: ${{ runner.temp }}/load/motion
           retention-days: 14

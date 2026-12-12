@@ -75,7 +75,7 @@ html[data-auth="in"] .auth-out { display: none !important; }
     .toaster { left: auto; right: 24px; bottom: 24px; width: 380px; align-items: stretch; }
 }
 @media (max-width: 767px) {
-    body:has(.tab-bar):not(:has(.app-bar)) .toaster { bottom: calc(4rem + 8px + env(safe-area-inset-bottom)); }
+    body:has(.tab-bar):not(:has(.app-bar)) .toaster { bottom: calc(var(--tb-h) + var(--tb-gap) + 8px); }
 }
 @media (max-width: 1023px) {
     body:has(.trade-bar) .toaster { bottom: calc(4.5rem + 8px + env(safe-area-inset-bottom)); }
@@ -214,6 +214,119 @@ body {
     body:has(.app-bar) .site-header,
     body:has(.app-bar) .tab-bar,
     body:has(.app-bar) .tab-bar-space { display: none; }
+}
+
+/* The phone tab bar: a glass capsule floating above the bottom of the screen (TabBar.tsx).
+   Smoothness rules, kept by the tab-bar motion check in scripts/load-check.mjs:
+   - Only transform, opacity and colour ever animate, so no frame lays the page out again
+     and the blur behind the glass is never redrawn at a new size.
+   - Shrinking scales the whole capsule evenly, so its ends stay perfect half circles.
+   - Labels never change weight, so text never shifts sideways when a tab turns on. */
+:root {
+    --tb-h: 62px;
+    /* Clears the iPhone home bar, and sits 12px up where there is none. */
+    --tb-gap: max(12px, calc(env(safe-area-inset-bottom) - 10px));
+    --tb-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+.tab-bar-space { height: calc(var(--tb-h) + var(--tb-gap) + 16px); }
+.tab-bar {
+    position: fixed;
+    z-index: 40;
+    left: 0;
+    right: 0;
+    bottom: var(--tb-gap);
+    margin-inline: auto;
+    width: min(calc(100% - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)), 440px);
+    height: var(--tb-h);
+    padding: 5px;
+    border-radius: 9999px;
+    background: rgb(var(--background) / 0.94);
+    box-shadow:
+        inset 0 0 0 1px rgb(var(--foreground) / 0.07),
+        0 10px 28px -8px rgb(0 0 0 / 0.18),
+        0 2px 6px rgb(0 0 0 / 0.05);
+    transform-origin: 50% 100%;
+    transition: transform 340ms var(--tb-ease);
+    -webkit-tap-highlight-color: transparent;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .tab-bar {
+        background: rgb(var(--background) / 0.72);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        backdrop-filter: blur(24px) saturate(180%);
+    }
+}
+.dark .tab-bar {
+    box-shadow:
+        inset 0 0 0 1px rgb(255 255 255 / 0.09),
+        0 10px 32px -8px rgb(0 0 0 / 0.7);
+}
+.tab-bar[data-min] { transform: translate3d(0, 6px, 0) scale(0.86); }
+.tab-bar ul {
+    position: relative;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tab-bar li { position: relative; }
+.tab-bar .tab-bar-pill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 25%;
+    pointer-events: none;
+}
+.tab-bar[data-ready] .tab-bar-pill { transition: transform 300ms var(--tb-ease); }
+.tab-bar-pill span {
+    display: block;
+    height: 100%;
+    border-radius: 9999px;
+    background: rgb(var(--brand) / 0.12);
+}
+.dark .tab-bar-pill span { background: rgb(var(--brand) / 0.15); }
+.tab-bar a {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 9999px;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    color: rgb(var(--muted-foreground));
+    transition: color 300ms var(--tb-ease);
+    outline: none;
+}
+.tab-bar a[data-on] { color: rgb(var(--brand)); }
+.tab-bar a:focus-visible { box-shadow: inset 0 0 0 2px rgb(var(--ring)); }
+.tab-bar-icon {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    transition: transform 340ms var(--tb-ease);
+}
+.tab-bar-icon svg {
+    position: absolute;
+    inset: 0;
+    width: 24px;
+    height: 24px;
+    transition: opacity 200ms var(--tb-ease);
+}
+.tab-bar-icon svg + svg, .tab-bar a[data-on] .tab-bar-icon svg:first-child { opacity: 0; }
+.tab-bar a[data-on] .tab-bar-icon svg + svg { opacity: 1; }
+/* A press dips the icon a little; scale only, so it stays on the compositor. */
+.tab-bar a:active .tab-bar-icon svg { transform: scale(0.9); transition: transform 120ms var(--tb-ease), opacity 200ms var(--tb-ease); }
+.tab-bar-label { transition: opacity 200ms var(--tb-ease); }
+/* Small bar: labels fade and the icons settle into the middle, by half of label + gap. */
+.tab-bar[data-min] .tab-bar-label { opacity: 0; }
+.tab-bar[data-min] .tab-bar-icon { transform: translate3d(0, 8.5px, 0); }
+@media (prefers-reduced-motion: reduce) {
+    .tab-bar, .tab-bar * { transition: none !important; }
 }
 
 /* Shapes. Controls (buttons, tabs, inputs, tags) are pills and icons are
