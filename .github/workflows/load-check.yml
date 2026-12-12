@@ -1,0 +1,69 @@
+# Load check: every page, signed out and signed in, at a phone, 1440 and 1920 width, in
+# light and dark. Fails when a page moves while it loads (layout shift above the limit) or
+# when it shows the wrong sign-in state first (a signed-in visitor seeing "Sign in", or the
+# reverse). Backend answers, fonts and logos are delayed on purpose, so a skeleton that
+# doesn't match the real layout, a font swap or a logo popping in all show up.
+# Uses a fake backend and a made-up test token; no secrets, no live site.
+# See scripts/load-check.mjs and the "Loading without layout shift" section of CONTRIBUTING.md.
+name: Load check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Start the fake backend
+        run: (node scripts/load-check.mjs serve > "$RUNNER_TEMP/backend.log" 2>&1 &) && sleep 1
+      - name: Build and serve the branch against it
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:4010/api/v1
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          (npm run start -- -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/login >/dev/null && break; sleep 1; done
+      - name: Install Playwright and Chromium
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir load && cd load
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - name: Check every page loads still
+        working-directory: ${{ runner.temp }}/load
+        env:
+          # Reports without failing until today's pages pass; then this becomes '0'.
+          REPORT_ONLY: "1"
+        run: |
+          cp "$GITHUB_WORKSPACE/scripts/load-check.mjs" .
+          set -o pipefail
+          node load-check.mjs http://localhost:3000 out | tee report.txt
+      - name: Summary
+        if: always()
+        working-directory: ${{ runner.temp }}/load
+        run: '{ echo "### Load check"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: load-check
+          path: ${{ runner.temp }}/load/out
+          retention-days: 14
