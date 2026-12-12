@@ -1,0 +1,63 @@
+# Fresh README screenshots. Push a branch named readme-shots/<anything> and this builds it,
+# takes the screenshots in scripts/readme-shots.mjs (live market data, a made-up account,
+# light and dark, desktop and phone) and commits them to docs/screenshots on that branch.
+name: README screenshots
+
+on:
+  push:
+    branches: ["readme-shots/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  shots:
+    # The commit this job makes doesn't start it again (pushes by GITHUB_TOKEN never do).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Start the backend
+        run: (node scripts/readme-shots.mjs serve > "$RUNNER_TEMP/backend.log" 2>&1 &) && sleep 5 && cat "$RUNNER_TEMP/backend.log"
+      - name: Build and serve the branch against it
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:4010/api/v1
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          (npm run start -- -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/login >/dev/null && break; sleep 1; done
+      - name: Install Playwright, Chromium and sharp
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir shots && cd shots
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1 sharp
+          npx playwright install --with-deps chromium
+      - name: Take the screenshots
+        working-directory: ${{ runner.temp }}/shots
+        run: |
+          cp "$GITHUB_WORKSPACE/scripts/readme-shots.mjs" .
+          node readme-shots.mjs http://localhost:3000 "$GITHUB_WORKSPACE/docs/screenshots"
+      - name: Commit them
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots
+          git diff --cached --quiet && exit 0
+          git commit -m "Update README screenshots"
+          git push
+      - name: Logs
+        if: failure()
+        run: tail -n 80 "$RUNNER_TEMP/backend.log" "$RUNNER_TEMP/next.log"
