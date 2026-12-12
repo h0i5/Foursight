@@ -50,6 +50,25 @@ jobs:
           cp "$GITHUB_WORKSPACE/scripts/ui-matrix.mjs" .
           node ui-matrix.mjs http://localhost:3000 shots | tee report.txt
           { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Print a phone screenshot (temporary, for review)
+        working-directory: ${{ runner.temp }}/pw
+        run: |
+          f=$(ls shots/stock-side-390x844.png shots/stock-390x844.png 2>/dev/null | head -1)
+          python3 - "$f" <<'PY'
+          import sys, struct, zlib, base64
+          # Crop the top 1500 rows of a PNG without extra libraries.
+          d=open(sys.argv[1],'rb').read(); pos=8; chunks=[]
+          while pos<len(d):
+              n=struct.unpack('>I',d[pos:pos+4])[0]; t=d[pos+4:pos+8]; chunks.append((t,d[pos+8:pos+8+n])); pos+=12+n
+          ih=dict(chunks)[b'IHDR']; w,h,bd,ct=struct.unpack('>IIBB',ih[:10])
+          raw=zlib.decompress(b''.join(c for t,c in chunks if t==b'IDAT'))
+          bpp={2:3,6:4}[ct]; stride=w*bpp+1; H=min(h,1500)
+          out=raw[:stride*H]
+          def ch(t,c): return struct.pack('>I',len(c))+t+c+struct.pack('>I',zlib.crc32(t+c)&0xffffffff)
+          png=b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',w,H,bd,ct,0,0,0))+ch(b'IDAT',zlib.compress(out,9))+ch(b'IEND',b'')
+          b=base64.b64encode(png).decode()
+          print('SHOT-BEGIN'); [print('SHOT:'+b[i:i+4000]) for i in range(0,len(b),4000)]; print('SHOT-END')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
