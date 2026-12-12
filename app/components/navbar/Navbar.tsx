@@ -115,20 +115,21 @@ function AccountMenu() {
   useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
 
   // Rows run edge to edge, the first and last included, so the hover fills the menu's full
-  // width and height and the rounded corners clip it. Each icon circle sits the same
-  // distance from the row's top, bottom and left (10px on phones, 12px on desktop), and the
-  // menu's corner radius is the circle's radius plus that distance, so the corner curves
-  // around the first and last circles evenly.
-  const item = "group flex w-full items-center gap-3 min-h-[52px] md:min-h-[60px] px-2.5 md:px-3 py-2.5 md:py-3 text-left text-foreground hover:bg-muted transition-colors";
+  // width and height and the rounded corners clip it. Each icon circle is as tall as the
+  // two lines of text beside it and sits the same distance from the row's top, bottom and
+  // left: 10px on phones (36px circle, 56px row), 12px on desktop (40px circle, 64px row).
+  // The menu's corner radius is the circle's radius plus that distance (18 + 10 = 28,
+  // 20 + 12 = 32), so the corner curves around the first and last circles evenly.
+  const item = "group flex w-full items-center gap-3 min-h-14 md:min-h-16 p-2.5 md:p-3 text-left text-foreground hover:bg-muted transition-colors";
   const icon = (I: typeof History, tone = "bg-muted group-hover:bg-background") => (
-    <span className={cn("h-8 w-8 md:h-9 md:w-9 shrink-0 grid place-items-center rounded-full transition-colors", tone)}>
-      <I className="h-4 w-4 md:h-[18px] md:w-[18px]" strokeWidth={1.75} />
+    <span className={cn("h-9 w-9 md:h-10 md:w-10 shrink-0 grid place-items-center rounded-full transition-colors", tone)}>
+      <I className="h-[18px] w-[18px] md:h-5 md:w-5" strokeWidth={1.75} />
     </span>
   );
   const text = (title: string, sub?: string) => (
     <span className="min-w-0">
-      <span className="block text-sm md:text-[15px] font-medium">{title}</span>
-      {sub && <span className="block text-xs md:text-[13px] text-muted-foreground">{sub}</span>}
+      <span className="block text-sm leading-5 md:text-[15px] md:leading-[22px] font-medium">{title}</span>
+      {sub && <span className="block text-xs leading-4 md:text-[13px] md:leading-[18px] text-muted-foreground">{sub}</span>}
     </span>
   );
   return (
@@ -146,7 +147,7 @@ function AccountMenu() {
           role="menu"
           data-closed={open ? undefined : ""}
           aria-hidden={!open}
-          className="menu-pop absolute right-0 mt-2 w-[260px] md:w-[300px] max-w-[calc(100vw-2rem)] rounded-[26px] md:rounded-[30px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
+          className="menu-pop absolute right-0 mt-2 w-[260px] md:w-[300px] max-w-[calc(100vw-2rem)] rounded-[28px] md:rounded-[32px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
         >
           <Link role="menuitem" href="/portfolio/orders" className={item}>
             {icon(History)}
