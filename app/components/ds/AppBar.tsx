@@ -9,20 +9,20 @@ import { cn } from "@/app/lib/utils";
 const icon = "hit h-11 w-11 grid place-items-center rounded-full active:bg-muted";
 
 /**
- * The phone stock page's own top bar, in place of the site header: back on the left,
- * search, follow and share on the right, as in a broker's app. Hidden from 768px up,
- * where the site header and the star beside the name do these jobs.
+ * The phone stock and index pages' own top bar, in place of the site header: back on the
+ * left, search, follow (stocks only) and share on the right, as in a broker's app. Hidden
+ * from 768px up, where the site header and the star beside the name do these jobs.
  */
 export function AppBar({
-  symbol,
-  name,
+  shareTitle,
   following,
   onFollow,
 }: {
-  symbol: string;
-  name: string;
-  following: boolean | null;
-  onFollow: () => void;
+  /** What a shared link is called, e.g. "Infosys (INFY) on Foursight". */
+  shareTitle: string;
+  /** Leave out for pages that can't go on the watchlist; the star is then hidden. */
+  following?: boolean | null;
+  onFollow?: () => void;
 }) {
   const router = useRouter();
 
@@ -36,7 +36,7 @@ export function AppBar({
   const share = async () => {
     const url = window.location.href;
     try {
-      if (navigator.share) await navigator.share({ title: `${name} (${symbol}) on Foursight`, url });
+      if (navigator.share) await navigator.share({ title: shareTitle, url });
       else {
         await navigator.clipboard.writeText(url);
         toast.success({ title: "Link copied" });
@@ -55,14 +55,16 @@ export function AppBar({
         <Link href="/search" scroll={false} aria-label="Search stocks" className={icon}>
           <Search className="h-5 w-5" strokeWidth={1.75} />
         </Link>
-        <button
-          onClick={onFollow}
-          aria-label={following ? "Remove from watchlist" : "Add to watchlist"}
-          aria-pressed={!!following}
-          className={icon}
-        >
-          <Star className={cn("h-5 w-5 transition-colors", following && "fill-brand text-brand")} strokeWidth={1.75} />
-        </button>
+        {onFollow && (
+          <button
+            onClick={onFollow}
+            aria-label={following ? "Remove from watchlist" : "Add to watchlist"}
+            aria-pressed={!!following}
+            className={icon}
+          >
+            <Star className={cn("h-5 w-5 transition-colors", following && "fill-brand text-brand")} strokeWidth={1.75} />
+          </button>
+        )}
         <button onClick={share} aria-label="Share" className={icon}>
           <Share className="h-5 w-5" strokeWidth={1.75} />
         </button>
