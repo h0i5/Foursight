@@ -87,7 +87,7 @@ function AvatarInner({ symbol, name, size, className }: { symbol: string; name?:
       data-logo-tile={state === "ok" ? fit : state}
       className={cn(
         "relative inline-grid place-items-center overflow-hidden shrink-0 font-display font-semibold leading-none transition-colors",
-        state === "ok" && "bg-white ring-1 ring-inset ring-black/[0.06] dark:ring-white/10",
+        state === "ok" && "bg-white",
         state === "loading" && "bg-muted text-muted-foreground",
         state === "none" &&
           "bg-[hsl(var(--tint)_42%_92%)] text-[hsl(var(--tint)_38%_32%)] dark:bg-[hsl(var(--tint)_22%_22%)] dark:text-[hsl(var(--tint)_45%_80%)]",
@@ -121,6 +121,11 @@ function AvatarInner({ symbol, name, size, className }: { symbol: string; name?:
           onLoad={(e) => loaded(e.currentTarget)}
           onError={() => setState("none")}
         />
+      )}
+      {/* Hairline edge drawn over the logo, so a black or white logo that fills the tile still
+          shows its edge on a page of the same colour. */}
+      {state === "ok" && (
+        <span className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-black/[0.06] dark:ring-white/[0.14]" />
       )}
     </span>
   );

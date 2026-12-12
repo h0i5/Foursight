@@ -5,8 +5,13 @@
  * logo shows the company's initials on a soft tint, picked from the symbol so it never changes.
  */
 
-/** Corner rounding, as a share of the tile's width. Soft, like an app icon, never near-square. */
-export const TILE_RADIUS = 0.28;
+/**
+ * Corner rounding, as a share of the tile's width. Soft, like an app icon, never near-square,
+ * and round enough to sit well inside the site's pills: the row highlight (16px corners, 12px
+ * around a 40px tile) and fully round chips. Compared at 22%, 28% and 34% inside both; 34% was
+ * the one whose corners follow the pill's, while square logos still read as squares.
+ */
+export const TILE_RADIUS = 0.34;
 
 /** Words that say nothing about which company it is. */
 const FILLER = new Set(["LIMITED", "LTD", "THE", "OF", "AND", "CO", "COMPANY", "CORPORATION", "CORP", "PVT", "PRIVATE", "INC"]);
