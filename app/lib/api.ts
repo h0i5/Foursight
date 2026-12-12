@@ -367,6 +367,16 @@ export async function getPending(): Promise<PendingOrder[]> {
   }
 }
 
+/** Whether the server holds orders placed while NSE is closed for the next open. False when it can't say. */
+export async function ordersWaitForOpen(): Promise<boolean> {
+  try {
+    const res = await axios.get(v2() + "/me/pending", { headers: authHeaders() });
+    return res.data?.queueing === true;
+  } catch {
+    return false;
+  }
+}
+
 /** Cancels a waiting order. False when it had already filled or been cancelled. */
 export async function cancelPending(id: number): Promise<boolean> {
   try {
