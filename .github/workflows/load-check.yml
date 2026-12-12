@@ -99,7 +99,8 @@ jobs:
       - name: Summary
         if: always()
         working-directory: ${{ runner.temp }}/load
-        run: '{ echo "### Load check"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null; echo; echo; cat motion.txt 2>/dev/null; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
+        # motion.txt is missing when the motion check didn't run, which mustn't fail this step.
+        run: '{ echo "### Load check"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null; echo; echo; cat motion.txt 2>/dev/null || echo "Tab bar motion: not run (the change reaches no page it opens)"; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
