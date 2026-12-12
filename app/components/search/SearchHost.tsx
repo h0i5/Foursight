@@ -1,12 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { onOpenSearch } from "./open";
-
-// The overlay carries the list of every listed stock, so it loads on its own, in the
-// background once the page is idle, rather than with every page.
-const SearchOverlay = dynamic(() => import("./Search").then((m) => m.SearchOverlay), { ssr: false });
+// Loaded with the page, not on first use: the stock list it searches is already shared
+// with every page that shows a stock name, so the overlay itself is small, and loading it
+// on the first click held that first open back by most of a second.
+import { SearchOverlay } from "./Search";
 
 /**
  * Shows search over the current page the moment it's asked for. It used to open by going
@@ -20,14 +19,6 @@ export function SearchHost() {
   const open = useRef(false);
   const popped = useRef(false);
   const pathname = usePathname();
-
-  useEffect(() => {
-    const load = () => {
-      import("./Search").catch(() => {});
-    };
-    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(load, { timeout: 3000 });
-    else globalThis.setTimeout(load, 1500);
-  }, []);
 
   useEffect(
     () =>

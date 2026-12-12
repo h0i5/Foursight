@@ -25,7 +25,7 @@ async function ctxFor(w, h, theme) {
       const d = document.querySelector('[role="dialog"][aria-label="Search stocks"]');
       if (d && !window.__seen) { window.__seen = true; window.__t.push([window.__ev, Math.round(performance.now() - window.__t0)]); }
       if (!d) window.__seen = false;
-    }).observe(document.documentElement, { childList: true, subtree: true });
+    }).observe(document, { childList: true, subtree: true });
   });
   await ctx.route(FAKE + "/**", async (route) => {
     const url = route.request().url();
