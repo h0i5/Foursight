@@ -32,7 +32,8 @@ import {
 } from "@/app/lib/api";
 import { pct, price, rupees, signedRupees } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
-import { indexHref } from "@/app/lib/indices";
+import { indexByName, indexHref } from "@/app/lib/indices";
+import { IndexIcon } from "@/app/components/ds/IndexIcon";
 
 const REFRESH_MS = 60_000;
 const START_CASH = 250000;
@@ -504,19 +505,25 @@ function Market({ live }: { live: Live }) {
           {(ix.length ? ix : [null, null]).map((i, k) => (
             <div key={i?.name ?? k} className="py-1 md:py-0">
               {i ? (
-                <Link href={indexHref(i.name) ?? "/stocks"} className="flex flex-wrap items-baseline gap-x-3 md:block rounded-xl -mx-2 px-2 py-2 md:py-1 hover:bg-muted/50 transition-colors">
-                  <div className="text-muted-foreground truncate min-w-0">{i.name}</div>
+                <Link href={indexHref(i.name) ?? "/stocks"} className="flex flex-wrap items-center gap-x-3 md:block rounded-xl -mx-2 px-2 py-2 md:py-1 hover:bg-muted/50 transition-colors">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {indexByName(i.name) && <IndexIcon info={indexByName(i.name)!} size={32} />}
+                    <span className="text-muted-foreground truncate">{i.name}</span>
+                  </div>
                   <div className="ml-auto md:ml-0 flex items-baseline gap-3 md:block whitespace-nowrap">
-                    <div className="num text-lg md:text-3xl font-semibold md:mt-1">{price(i.value)}</div>
+                    <div className="num text-lg md:text-3xl font-semibold md:mt-3">{price(i.value)}</div>
                     <Change change={i.change} changePct={i.changePct} mode="pct" className="md:hidden" />
                     <Change change={i.change} changePct={i.changePct} unit="points" className="hidden md:block mt-1" />
                   </div>
                 </Link>
               ) : (
                 <>
-                  <Skeleton className="h-6 my-2.5 w-full md:hidden" />
+                  <Skeleton className="h-8 my-2 w-full md:hidden" />
                   <div className="hidden md:block space-y-2.5">
-                    <Skeleton className="h-4 w-20" />
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="h-8 w-8 rounded-full" />
+                      <Skeleton className="h-4 w-20" />
+                    </div>
                     <Skeleton className="h-8 w-40" />
                     <Skeleton className="h-4 w-28" />
                   </div>

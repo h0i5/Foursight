@@ -33,6 +33,8 @@ export const INDICES: IndexInfo[] = [
 
 export const indexBySlug = (slug: string) => INDICES.find((i) => i.slug === slug.toLowerCase());
 /** The index page for a name shown in the index strip ("Nifty 50", "Sensex"…). */
+export const indexByName = (name: string) => INDICES.find((x) => x.name === name);
+
 export const indexHref = (name: string) => {
   const i = INDICES.find((x) => x.name === name);
   return i ? `/indices/${i.slug}` : undefined;
