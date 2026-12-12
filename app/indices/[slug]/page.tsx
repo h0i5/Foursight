@@ -9,6 +9,7 @@ import { StatGrid } from "@/app/components/ds/StatGrid";
 import { Section, wrap } from "@/app/components/ds/Section";
 import { LinkButton } from "@/app/components/ds/Button";
 import { Skeleton } from "@/app/components/ds/Skeleton";
+import { IndexIcon } from "@/app/components/ds/IndexIcon";
 import { marketOpen } from "@/app/components/landing/market";
 import type { Candles, Range } from "@/app/lib/api";
 import {
@@ -17,7 +18,6 @@ import {
   getIndexQuotes,
   indexBySlug,
   type IndexId,
-  type IndexInfo,
   type IndexQuote,
 } from "@/app/lib/indices";
 import { price, signed } from "@/app/lib/format";
@@ -104,8 +104,8 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Badge info={info} size={44} />
+          <div className="flex items-center gap-4">
+            <IndexIcon info={info} size={44} />
             <div className="min-w-0">
               <h1 className="font-semibold text-lg leading-tight truncate">{info.name}</h1>
               <p className="text-sm text-muted-foreground">Index · {info.exchange}</p>
@@ -188,9 +188,9 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
                   <Link
                     key={o.id}
                     href={`/indices/${o.slug}`}
-                    className="flex items-center gap-3 py-3 -mx-3 px-3 rounded-2xl hover:bg-muted/60 transition-colors"
+                    className="flex items-center gap-4 py-3 -mx-3 px-3 rounded-2xl hover:bg-muted/60 transition-colors"
                   >
-                    <Badge info={o} size={40} />
+                    <IndexIcon info={o} size={40} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold truncate">{o.name}</span>
                       <span className="block text-sm text-muted-foreground">{o.exchange}</span>
@@ -218,18 +218,5 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
         </aside>
       </div>
     </div>
-  );
-}
-
-/** Round badge with a short label, in the same neutral style as a stock without a logo. */
-function Badge({ info, size }: { info: IndexInfo; size: number }) {
-  return (
-    <span
-      aria-hidden
-      className="inline-grid place-items-center rounded-full shrink-0 bg-muted text-muted-foreground font-display font-semibold"
-      style={{ width: size, height: size, fontSize: size * 0.34 }}
-    >
-      {info.badge}
-    </span>
   );
 }

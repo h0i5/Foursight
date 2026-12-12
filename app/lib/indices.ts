@@ -17,7 +17,7 @@ export type IndexInfo = {
   /** The index's full official name. */
   full: string;
   exchange: "NSE" | "BSE";
-  /** Short label for the round badge. */
+  /** Short tag on the index icon, beside the exchange mark. */
   badge: string;
   /** An ETF that tracks the index, for people who want to trade it. */
   etf?: string;
@@ -25,10 +25,10 @@ export type IndexInfo = {
 
 export const INDICES: IndexInfo[] = [
   { id: "NIFTY", slug: "nifty-50", name: "Nifty 50", full: "NIFTY 50", exchange: "NSE", badge: "50", etf: "NIFTYBEES" },
-  { id: "SENSEX", slug: "sensex", name: "Sensex", full: "BSE SENSEX", exchange: "BSE", badge: "SX", etf: "SENSEXIETF" },
-  { id: "BANKNIFTY", slug: "nifty-bank", name: "Bank Nifty", full: "NIFTY BANK", exchange: "NSE", badge: "BN", etf: "BANKBEES" },
-  { id: "FINNIFTY", slug: "nifty-financial-services", name: "Fin Nifty", full: "NIFTY FINANCIAL SERVICES", exchange: "NSE", badge: "FN" },
-  { id: "NIFTYMIDSELECT", slug: "nifty-midcap-select", name: "Midcap Select", full: "NIFTY MIDCAP SELECT", exchange: "NSE", badge: "MS", etf: "MIDSELIETF" },
+  { id: "SENSEX", slug: "sensex", name: "Sensex", full: "BSE SENSEX", exchange: "BSE", badge: "30", etf: "SENSEXIETF" },
+  { id: "BANKNIFTY", slug: "nifty-bank", name: "Bank Nifty", full: "NIFTY BANK", exchange: "NSE", badge: "BANK", etf: "BANKBEES" },
+  { id: "FINNIFTY", slug: "nifty-financial-services", name: "Fin Nifty", full: "NIFTY FINANCIAL SERVICES", exchange: "NSE", badge: "FIN" },
+  { id: "NIFTYMIDSELECT", slug: "nifty-midcap-select", name: "Midcap Select", full: "NIFTY MIDCAP SELECT", exchange: "NSE", badge: "MID", etf: "MIDSELIETF" },
 ];
 
 export const indexBySlug = (slug: string) => INDICES.find((i) => i.slug === slug.toLowerCase());
