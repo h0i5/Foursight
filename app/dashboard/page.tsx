@@ -31,6 +31,7 @@ import { INDICES, getIndexDay, indexByName, indexHref, type IndexId } from "@/ap
 import { Spark } from "@/app/components/landing/Spark";
 import { IndexIcon } from "@/app/components/ds/IndexIcon";
 import { cn } from "@/app/lib/utils";
+import { InstallPrompt } from "@/app/components/pwa/InstallPrompt";
 
 function greeting() {
   const h = new Date().getHours();
@@ -219,6 +220,7 @@ export default function DashboardPage() {
                 <Empty title="Nothing here yet" body="Tap the star on any stock to follow it here." action="Explore stocks" href="/stocks" />
               )}
             </Section>
+            <InstallPrompt className="mt-10" />
           </div>
         </aside>
       </div>

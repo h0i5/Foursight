@@ -26,6 +26,7 @@ import { ThemeProvider } from "./components/theme/ThemeProvider";
 import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/Footer";
 import TabBar from "./components/navbar/TabBar";
+import { PwaSetup } from "./components/pwa/PwaSetup";
 import { AUTHOR_URL, DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "./lib/site";
 
 // Search Console and Bing Webmaster verification codes, set in Vercel's environment settings.
@@ -35,6 +36,17 @@ const verification: Metadata["verification"] = {
   ...(googleCode ? { google: googleCode } : {}),
   ...(bingCode ? { other: { "msvalidate.01": bingCode } } : {}),
 };
+
+// iPhone launch screens (public/splash), in the default dark theme. iOS picks the one whose
+// screen size and pixel ratio match; others show a plain screen. CSS width, height, ratio.
+const SPLASH: [number, number, number][] = [
+  [440, 956, 3], [430, 932, 3], [428, 926, 3], [414, 896, 3], [402, 874, 3],
+  [393, 852, 3], [390, 844, 3], [375, 812, 3], [414, 896, 2], [375, 667, 2],
+];
+const startupImage = SPLASH.map(([w, h, r]) => ({
+  url: `/splash/iphone-${w}x${h}@${r}x.png`,
+  media: `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: portrait)`,
+}));
 
 const DEFAULT_TITLE = `${SITE_NAME}: ${TAGLINE}`;
 
@@ -69,6 +81,9 @@ export const metadata: Metadata = {
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
   },
   verification,
+  // Installed on an iPhone or iPad: opens full screen with Foursight's name and launch screen.
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default", startupImage },
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {
@@ -99,6 +114,7 @@ export default function RootLayout({
             {modal}
           </div>
           <Toaster />
+          <PwaSetup />
           <Analytics />
         </ThemeProvider>
       </body>

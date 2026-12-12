@@ -298,6 +298,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
             onHover={setHover}
             allowCandles
             bleed
+            rupees
           />
 
           <div className="mt-14 space-y-14">
