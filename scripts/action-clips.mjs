@@ -73,18 +73,24 @@ async function stock(page, sym = "RELIANCE") {
 
 async function orderFlow(name, side, opts) {
   const { page, done } = await session(name, opts);
+  try {
   await stock(page);
   await page.locator(".trade-bar button", { hasText: side }).click();
   await sleep(900);
-  await page.getByLabel("One more").click();
+  const sheet = page.locator('[role="dialog"]');
+  await sheet.getByLabel("One more").click();
   await sleep(250);
-  await page.getByLabel("One more").click();
+  await sheet.getByLabel("One more").click();
   await sleep(500);
   await page.locator('[role="dialog"] form button[type="submit"]').click();
   await sleep(4200);
   if (opts?.order < 400) {
-    await page.getByRole("button", { name: "Done" }).click();
+    await sheet.getByRole("button", { name: "Done" }).click();
     await sleep(1200);
+  }
+  } catch (e) {
+    console.log(`FAILED ${name}: ${e.message.split("\n")[0]}`);
+    await page.screenshot({ path: `${OUT}/${name}-failed.png` }).catch(() => {});
   }
   await done();
 }
