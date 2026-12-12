@@ -17,6 +17,7 @@ import {
   getWatchlist,
   type CapBucket,
   type IndexQuote,
+  type Point,
   type MarketCapRow,
   type MoversByCap,
   type WatchItem,
@@ -26,8 +27,10 @@ import { croreCap, price, rupees } from "@/app/lib/format";
 import { username } from "@/app/lib/session";
 import { companyName } from "@/app/lib/names";
 import { saveWatchlist } from "@/app/lib/watch-cache";
-import { indexByName, indexHref } from "@/app/lib/indices";
+import { INDICES, getIndexDay, indexByName, indexHref, type IndexId } from "@/app/lib/indices";
+import { Spark } from "@/app/components/landing/Spark";
 import { IndexIcon } from "@/app/components/ds/IndexIcon";
+import { cn } from "@/app/lib/utils";
 
 function greeting() {
   const h = new Date().getHours();
@@ -39,6 +42,7 @@ export default function DashboardPage() {
   const [hello, setHello] = useState("");
   const [sum, setSum] = useState<Summary | null>(null);
   const [indices, setIndices] = useState<IndexQuote[] | null>(null);
+  const [indexDays, setIndexDays] = useState<Partial<Record<IndexId, Point[]>>>({});
   const [movers, setMovers] = useState<MoversByCap | null>(null);
   const [caps, setCaps] = useState<MarketCapRow[] | null>(null);
   const [watch, setWatch] = useState<WatchItem[] | null>(null);
@@ -52,6 +56,8 @@ export default function DashboardPage() {
       .then(([a, p]) => setSum(summarize(a, p)))
       .catch(() => {});
     getIndices().then(setIndices).catch(() => setIndices([]));
+    // Today's line for each index card; no sign-in or database reads.
+    INDICES.forEach((x) => getIndexDay(x.id).then((pts) => setIndexDays((d) => ({ ...d, [x.id]: pts }))));
     getMoversByCap().then(setMovers).catch(() => {});
     getMarketCapLeaders().then(setCaps).catch(() => setCaps([]));
     getWatchlist()
@@ -91,33 +97,46 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* Indices */}
-          {/* Phones: one row that scrolls sideways. Wider screens: a grid that wraps, so every index shows. */}
-          <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 overflow-x-auto no-scrollbar md:mx-0 md:px-0 md:overflow-visible">
-            <div className="flex divide-x divide-border min-w-max md:min-w-0 md:divide-x-0 md:grid md:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] md:gap-x-6 md:gap-y-5">
-              {(indices ?? Array.from({ length: 5 }, () => null)).map((ix, i) => (
-                <div key={ix?.name ?? i} className="pr-8 pl-8 first:pl-0 md:px-0">
-                  {ix ? (
-                    <Link href={indexHref(ix.name) ?? "/stocks"} className="flex items-center gap-4 rounded-xl -mx-2 px-2 py-1 hover:bg-muted/50 transition-colors">
-                      {indexByName(ix.name) && <IndexIcon info={indexByName(ix.name)!} size={32} />}
-                      <span className="block">
-                        <span className="block text-sm text-muted-foreground">{ix.name}</span>
-                        <span className="block num text-lg font-semibold mt-1">{price(ix.value)}</span>
-                        <Change change={ix.change} changePct={ix.changePct} mode="pct" className="text-sm" />
-                      </span>
-                    </Link>
-                  ) : (
-                    <div className="flex items-center gap-4">
-                      <Skeleton className="h-8 w-8 shrink-0" />
-                      <div className="space-y-2 w-28">
-                        <Skeleton className="h-3 w-16" />
-                        <Skeleton className="h-4 w-24" />
-                        <Skeleton className="h-3 w-12" />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
+          {/* Indices: small cards. Phones scroll them sideways; wider screens show all of them in a grid. */}
+          <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-px-4 sm:scroll-px-6 md:mx-0 md:px-0 md:overflow-visible">
+            <div className="flex gap-3 w-max md:w-auto md:grid md:grid-cols-3">
+              {(indices ?? Array.from({ length: 5 }, () => null)).map((ix, i) => {
+                const info = ix ? indexByName(ix.name) : undefined;
+                const card = "w-[168px] shrink-0 snap-start md:w-auto rounded-[20px] border border-border p-4";
+                return ix ? (
+                  <Link
+                    key={ix.name}
+                    href={indexHref(ix.name) ?? "/stocks"}
+                    className={cn(card, "flex flex-col gap-3 hover:bg-muted/50 transition-colors")}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      {info && <IndexIcon info={info} size={28} />}
+                      <span className="text-sm text-muted-foreground truncate">{ix.name}</span>
+                    </span>
+                    <span className="block">
+                      <span className="block num text-lg font-semibold leading-tight">{price(ix.value)}</span>
+                      <Change change={ix.change} changePct={ix.changePct} mode="pct" className="text-sm" />
+                    </span>
+                    {info && !indexDays[info.id] ? (
+                      <Skeleton className="h-7 w-full" />
+                    ) : (
+                      <Spark points={info ? indexDays[info.id] : []} up={ix.change >= 0} height={28} fluid />
+                    )}
+                  </Link>
+                ) : (
+                  <div key={i} className={cn(card, "flex flex-col gap-3")}>
+                    <span className="flex items-center gap-2.5">
+                      <Skeleton className="h-7 w-7 rounded-full shrink-0" />
+                      <Skeleton className="h-3 w-16" />
+                    </span>
+                    <span className="space-y-2">
+                      <Skeleton className="h-5 w-24" />
+                      <Skeleton className="h-3 w-12" />
+                    </span>
+                    <Skeleton className="h-7 w-full" />
+                  </div>
+                );
+              })}
             </div>
           </div>
 
