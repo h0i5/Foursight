@@ -1,24 +1,34 @@
-import { ImageResponse } from "next/og";
-import { OgCard } from "@/app/components/OgCard";
-import { titleCase } from "@/app/lib/text";
 import { companyName } from "@/app/lib/names";
+import { titleCase } from "@/app/lib/text";
+import { QuoteCard } from "../../lib/cards";
+import { logoDataUrl, stockDay, stockQuote, type OgQuote } from "../../lib/data";
+import { asOf, changeText, ogImage, rupees } from "../../lib/render";
+import { DARK } from "../../lib/theme";
 
-// Link-preview card for a stock page. A route rather than an opengraph-image
-// file, because the stock page sits in a catch-all segment.
-export async function GET(_req: Request, { params }: { params: Promise<{ symbol: string }> }) {
+// Link-preview card for a stock page: logo, today's price and change, and the day's chart.
+// A route rather than an opengraph-image file, because the stock page sits in a catch-all segment.
+export async function GET(req: Request, { params }: { params: Promise<{ symbol: string }> }) {
   const { symbol: raw } = await params;
-  const symbol = decodeURIComponent(raw).toUpperCase().slice(0, 20);
-  const name = companyName(symbol);
-  return new ImageResponse(
-    <OgCard
-      eyebrow={`NSE: ${name ? symbol : "Stock"}`}
-      title={name ? titleCase(name) : symbol}
-      subtitle="Practice trading it with virtual money on Foursight."
+  const symbol = decodeURIComponent(raw).toUpperCase().replace(/[^A-Z0-9&_-]/g, "").slice(0, 20);
+  const full = companyName(symbol);
+  const known = !!full;
+  const [quote, series, logo]: [OgQuote | null, number[], string | null] = known
+    ? await Promise.all([stockQuote(symbol), stockDay(symbol), logoDataUrl(symbol, new URL(req.url).origin)])
+    : [null, [], null];
+  const letter = symbol.charAt(0) || "?";
+  return ogImage(
+    <QuoteCard
+      t={DARK}
+      icon={logo ? { kind: "logo", src: logo } : { kind: "letter", letter }}
+      name={known ? titleCase(full) : symbol || "Stock"}
+      sub={`${symbol} · NSE`}
+      value={quote ? rupees(quote.ltp) : null}
+      up={(quote?.change ?? 0) >= 0}
+      change={quote ? changeText(quote.change, quote.changePct) : null}
+      asOf={quote ? asOf(quote.time) : null}
+      series={series}
+      fallback="See the live chart and practice trading it with virtual money."
     />,
-    {
-      width: 1200,
-      height: 630,
-      headers: { "Cache-Control": "public, max-age=86400, s-maxage=604800" },
-    },
+    quote ? undefined : 300,
   );
 }

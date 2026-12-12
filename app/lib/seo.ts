@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { DESCRIPTION, SITE_NAME, absolute } from "./site";
 
+/** The link-preview card for the home page, which pages without their own card also use. */
+export const HOME_CARD = "/og/page/home";
+
 /**
  * Metadata for one page. Next merges metadata shallowly, so a page that sets
  * openGraph replaces the layout's whole openGraph object: this fills the
@@ -17,11 +20,11 @@ export function pageMeta({
   description?: string;
   /** Path on the site, starting with "/". Becomes the canonical URL. */
   path: string;
-  /** Path of a social card image. Defaults to the site-wide card. */
+  /** Path of the link-preview card, from app/og. Defaults to the home page's card. */
   image?: string;
   noindex?: boolean;
 }): Metadata {
-  const images = image ? [{ url: image, width: 1200, height: 630, alt: title }] : undefined;
+  const images = [{ url: image ?? HOME_CARD, width: 1200, height: 630, alt: title }];
   return {
     title,
     description,
@@ -33,13 +36,13 @@ export function pageMeta({
       url: path,
       title: `${title} · ${SITE_NAME}`,
       description,
-      ...(images && { images }),
+      images,
     },
     twitter: {
       card: "summary_large_image",
       title: `${title} · ${SITE_NAME}`,
       description,
-      ...(images && { images }),
+      images,
     },
     ...(noindex && { robots: { index: false, follow: false } }),
   };

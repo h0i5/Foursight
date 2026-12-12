@@ -28,6 +28,7 @@ import Footer from "./components/Footer";
 import TabBar from "./components/navbar/TabBar";
 import { PwaSetup } from "./components/pwa/PwaSetup";
 import { AUTHOR_URL, DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "./lib/site";
+import { HOME_CARD } from "./lib/seo";
 
 // Search Console and Bing Webmaster verification codes, set in Vercel's environment settings.
 const googleCode = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
@@ -69,11 +70,13 @@ export const metadata: Metadata = {
     locale: "en_IN",
     title: DEFAULT_TITLE,
     description: DESCRIPTION,
+    images: [{ url: HOME_CARD, width: 1200, height: 630, alt: DEFAULT_TITLE }],
   },
   twitter: {
     card: "summary_large_image",
     title: DEFAULT_TITLE,
     description: DESCRIPTION,
+    images: [{ url: HOME_CARD, width: 1200, height: 630, alt: DEFAULT_TITLE }],
   },
   robots: {
     index: true,

@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   allowedDevOrigins: ['127.0.0.1'],
+  // The link-preview cards read their font files at request time.
+  outputFileTracingIncludes: {
+    '/og/**': ['./app/og/fonts/*.ttf'],
+  },
   async headers() {
     return [
       {
