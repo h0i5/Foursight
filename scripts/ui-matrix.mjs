@@ -11,10 +11,18 @@ const report = [];
 const check = () => {
   const out = { pageOverflowX: document.documentElement.scrollWidth - innerWidth, overflow: [], clipped: [], small: [] };
   const name = (el) => (el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + "." + String(el.className).split(" ").slice(0, 4).join(".")).slice(0, 140) + " «" + (el.innerText || el.getAttribute("aria-label") || "").trim().slice(0, 40) + "»";
+  // Inside a sideways scroller (like the phone index cards) running past the edge is the point.
+  const inScroller = (el) => {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowX;
+      if (o === "auto" || o === "scroll") return true;
+    }
+    return false;
+  };
   for (const el of document.querySelectorAll("body *")) {
     const cs = getComputedStyle(el), r = el.getBoundingClientRect();
     if (!r.width || cs.visibility === "hidden" || cs.display === "none") continue;
-    if (r.right > innerWidth + 1 && cs.position !== "fixed" && !el.closest("[aria-hidden=true],.ticker,svg")) out.overflow.push(name(el) + ` right=${Math.round(r.right)}`);
+    if (r.right > innerWidth + 1 && cs.position !== "fixed" && !el.closest("[aria-hidden=true],.ticker,svg") && !inScroller(el)) out.overflow.push(name(el) + ` right=${Math.round(r.right)}`);
     if ((cs.overflowX === "hidden" || cs.textOverflow === "ellipsis") && el.scrollWidth > el.clientWidth + 1 && el.children.length === 0 && cs.textOverflow !== "ellipsis" && r.width > 1) out.clipped.push(name(el));
     if (el.matches("a,button,[role=button],input,select,[role=tab]") && !el.classList.contains("hit") && (r.height < 44 || r.width < 44) && !el.closest("footer")) out.small.push(name(el) + ` ${Math.round(r.width)}x${Math.round(r.height)}`);
   }
