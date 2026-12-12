@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Search, User } from "lucide-react";
+import { History, LogOut, Search, TrendingUp, User, Vibrate } from "lucide-react";
 import { ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
 import { useLoggedIn } from "@/app/hooks/useLoggedIn";
@@ -94,7 +94,19 @@ function AccountMenu() {
   const [buzz, setBuzz] = useState<boolean | null>(null);
   useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
 
-  const item = "block w-full text-left px-4 py-2.5 text-[15px] text-foreground hover:bg-muted transition-colors";
+  // Each row fills its whole height and the menu's full width on hover, icon in a circle, a short line under the label.
+  const item = "group flex w-full items-center gap-3.5 min-h-16 px-[18px] py-2.5 text-left text-foreground hover:bg-muted transition-colors";
+  const icon = (I: typeof History) => (
+    <span className="h-9 w-9 shrink-0 grid place-items-center rounded-full bg-muted group-hover:bg-background transition-colors">
+      <I className="h-[18px] w-[18px]" strokeWidth={1.75} />
+    </span>
+  );
+  const text = (title: string, sub?: string) => (
+    <span className="min-w-0">
+      <span className="block text-[15px] font-medium">{title}</span>
+      {sub && <span className="block text-[13px] text-muted-foreground">{sub}</span>}
+    </span>
+  );
   return (
     <div ref={box} className="relative">
       <button
@@ -109,13 +121,15 @@ function AccountMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-2rem)] py-2 rounded-2xl bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
+          className="absolute right-0 mt-2 w-[300px] max-w-[calc(100vw-2rem)] py-2 rounded-[22px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
         >
           <Link role="menuitem" href="/portfolio/orders" className={item}>
-            Order history
+            {icon(History)}
+            {text("Order history", "Every order you’ve placed")}
           </Link>
           <Link role="menuitem" href="/topmovers" className={item}>
-            Top movers
+            {icon(TrendingUp)}
+            {text("Top movers", "Today’s biggest moves")}
           </Link>
           {buzz != null && (
             <button
@@ -127,15 +141,16 @@ function AccountMenu() {
                 setBuzz(!buzz);
                 if (!buzz) haptic("select");
               }}
-              className={cn(item, "flex items-center justify-between")}
+              className={item}
             >
-              Vibration
-              <span className="text-muted-foreground">{buzz ? "On" : "Off"}</span>
+              {icon(Vibrate)}
+              {text("Vibration", buzz ? "On" : "Off")}
             </button>
           )}
-          <div className="h-px bg-border my-2" />
-          <Link role="menuitem" href="/logout" className={cn(item, "text-muted-foreground")}>
-            Log out
+          <div className="h-px bg-border my-2 mx-[18px]" />
+          <Link role="menuitem" href="/logout" className={item}>
+            {icon(LogOut)}
+            {text("Log out")}
           </Link>
         </div>
       )}
