@@ -5,7 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Button } from "@/app/components/ds/Button";
 import { haptic } from "@/app/lib/haptics";
-import { getAccount, ordersWaitForOpen, placeOrder, MAX_ORDER_QUANTITY, type Account } from "@/app/lib/api";
+import { ACCOUNT_CHANGED, getAccount, ordersWaitForOpen, placeOrder, MAX_ORDER_QUANTITY, type Account } from "@/app/lib/api";
 import { rupees, price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { deliveryCharges } from "@/app/lib/charges";
@@ -76,6 +76,7 @@ export function OrderTicket({
     } else if (res === "ok") {
       toast.success({ title: `${buy ? "Bought" : "Sold"} ${qty} ${symbol}`, action: { label: "View", href: "/portfolio" } });
       refresh();
+      window.dispatchEvent(new Event(ACCOUNT_CHANGED));
       onDone?.();
     } else if (res === "signedOut") {
       toast.error({ title: "Sign in again to place orders" });

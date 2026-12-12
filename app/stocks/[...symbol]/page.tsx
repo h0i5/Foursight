@@ -36,6 +36,8 @@ import { cachedWatchlist, rememberFollow, saveWatchlist } from "@/app/lib/watch-
 import { companyName, retiredSymbol } from "@/app/lib/names";
 import { OrderTicket, type Side } from "./parts/OrderTicket";
 import { Depth } from "./parts/Depth";
+import { YourPosition } from "./parts/YourPosition";
+import { PastYear } from "./parts/PastYear";
 import { AppBar } from "@/app/components/ds/AppBar";
 
 export const runtime = "edge";
@@ -282,6 +284,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
           />
 
           <div className="mt-14 space-y-14">
+            {loggedIn && <YourPosition symbol={symbol} quote={quote} />}
             <Section title="Today">
               {quote && (
                 <div className="mb-6">
@@ -310,6 +313,8 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 cols={3}
               />
             </Section>
+
+            <PastYear year={candles?.["1Y"]} quote={quote} loggedIn={loggedIn} />
 
             <Section title="Order book">
               <Depth symbol={symbol} />
