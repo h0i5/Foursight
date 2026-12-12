@@ -132,7 +132,7 @@ function PortfolioPageInner() {
               <RowSkeleton />
             ) : sum.positions.length ? (
               <div>
-                <div className="hidden md:grid grid-cols-[minmax(0,1fr)_110px_120px_150px] gap-4 text-xs text-muted-foreground py-2.5 border-b border-border">
+                <div className="hidden md:grid grid-cols-[minmax(0,1fr)_100px_120px_180px] gap-4 text-xs text-muted-foreground py-2.5 border-b border-border">
                   <span>Stock</span>
                   <span className="text-right">Avg price</span>
                   <span className="text-right">Value</span>
@@ -157,7 +157,7 @@ function PortfolioPageInner() {
                         </>
                       }
                       right={
-                        <div className="flex flex-col md:grid md:grid-cols-[110px_120px_150px] md:items-center gap-x-4 text-right shrink-0">
+                        <div className="flex flex-col md:grid md:grid-cols-[100px_120px_180px] md:items-center gap-x-4 text-right shrink-0">
                           <span className="num text-muted-foreground hidden md:block">₹{price(p.avgPrice)}</span>
                           <span className="num font-semibold">{rupees(p.value)}</span>
                           <span className={`num text-sm whitespace-nowrap ${tone}`}>
@@ -176,13 +176,13 @@ function PortfolioPageInner() {
         </div>
 
         <aside>
-          <div className="lg:sticky lg:top-24 space-y-12">
+          <div className="lg:sticky lg:top-24 space-y-10">
             {sum && <MarketToday sum={sum} />}
             <Section title="Recent orders" action="See all" href="/portfolio/orders">
               {!orders ? (
                 <RowSkeleton rows={4} />
               ) : orders.length ? (
-                orders.slice(0, 6).map((o, i) => <OrderRow key={i} order={o} compact />)
+                orders.slice(0, 4).map((o, i) => <OrderRow key={i} order={o} compact />)
               ) : (
                 <p className="text-muted-foreground py-4">Your trades will show up here.</p>
               )}
