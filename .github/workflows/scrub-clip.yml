@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [labeled]
 permissions:
-  contents: read
+  contents: write
 jobs:
   clip:
     if: github.event.label.name == 'scrub-clip'
@@ -45,10 +45,11 @@ jobs:
             rm "$v"
           done
           ls -la out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: scrub-clip
-          path: |
-            ${{ runner.temp }}/pw/out/*.mp4
-            ${{ runner.temp }}/pw/out/*-frames.png
-          retention-days: 3
+      - name: Push the clips to a review branch
+        working-directory: ${{ runner.temp }}/pw/out
+        run: |
+          mkdir r && cp *.mp4 *-frames.png r/ && cd r
+          git init -q -b review/scrub-clip
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Scrub clips for review"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" review/scrub-clip
