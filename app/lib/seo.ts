@@ -9,6 +9,11 @@ export const HOME_CARD = "/og/page/home";
  * openGraph replaces the layout's whole openGraph object: this fills the
  * shared fields back in, and sets the canonical address.
  */
+/** Public pages that agents can also read as Markdown (see next.config.mjs and app/md). */
+const MD_PATH = /^\/(stocks(\/[^/]+)?|indices\/[^/]+|topmovers|credits|signup|login)?$/;
+export const markdownAlternate = (path: string) =>
+  MD_PATH.test(path) ? { "text/markdown": path === "/" ? "/index.md" : `${path}.md` } : undefined;
+
 export function pageMeta({
   title,
   description = DESCRIPTION,
@@ -28,7 +33,7 @@ export function pageMeta({
   return {
     title,
     description,
-    alternates: { canonical: path },
+    alternates: { canonical: path, ...(noindex ? {} : { types: markdownAlternate(path) }) },
     openGraph: {
       type: "website",
       siteName: SITE_NAME,

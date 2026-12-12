@@ -1,3 +1,17 @@
+// Pages that also have a Markdown version for agents, served from app/md.
+const MD_PAGES = ['/stocks', '/stocks/:symbol', '/indices/:slug', '/topmovers', '/credits', '/signup', '/login'];
+const WANTS_MD = [{ type: 'header', key: 'accept', value: '(.*)text/markdown(.*)' }];
+
+// Tells agents where Foursight's API, MCP server and docs are (RFC 8288).
+const AGENT_LINKS = [
+  '</.well-known/api-catalog>; rel="api-catalog"',
+  '</.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json"',
+  '</llms.txt>; rel="service-doc"; type="text/markdown"',
+  '</llms.txt>; rel="describedby"; type="text/markdown"',
+  '</.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json"',
+  '</index.md>; rel="alternate"; type="text/markdown"',
+].join(', ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   allowedDevOrigins: ['127.0.0.1'],
@@ -5,8 +19,27 @@ const nextConfig = {
   outputFileTracingIncludes: {
     '/og/**': ['./app/og/fonts/*.ttf'],
   },
+  async rewrites() {
+    return {
+      // Before pages, so an agent asking for Markdown gets it instead of the HTML page.
+      beforeFiles: [
+        { source: '/', has: WANTS_MD, destination: '/md' },
+        ...MD_PAGES.map((source) => ({ source, has: WANTS_MD, destination: `/md${source}` })),
+        { source: '/index.md', destination: '/md' },
+        ...MD_PAGES.map((source) => ({ source: `${source}.md`, destination: `/md${source}` })),
+      ],
+    };
+  },
   async headers() {
     return [
+      {
+        source: '/',
+        headers: [
+          { key: 'Link', value: AGENT_LINKS },
+          { key: 'Vary', value: 'Accept' },
+        ],
+      },
+      ...MD_PAGES.map((source) => ({ source, headers: [{ key: 'Vary', value: 'Accept' }] })),
       {
         // The service worker must never be served stale, or a fix to it could take a day to land.
         source: '/sw.js',
