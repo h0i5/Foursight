@@ -11,23 +11,38 @@ import { Skeleton } from "./Skeleton";
 /**
  * The indices as small cards: logo and name, level and day change, and today's line, which runs
  * edge to edge along the card's foot with its glow down to the bottom edge.
- * Phones scroll them sideways; from 768px up they sit in a grid, `cols` columns wide.
+ * Phones scroll them sideways. From 768px up they never leave an empty cell: Nifty 50 and Sensex
+ * lead as two wide cards with a taller line, and the other three share the row under them.
+ * `layout="row"` (full-width pages) puts all five in one row from 1024px up instead.
  * `indices` null means still loading; `days` holds each index's line once it arrives.
  */
 export function IndexCards({
   indices,
   days,
-  cols = "md:grid-cols-3",
+  layout = "lead",
   className,
 }: {
   indices: IndexQuote[] | null;
   days: Partial<Record<IndexId, Point[]>>;
-  cols?: string;
+  layout?: "lead" | "row";
   className?: string;
 }) {
+  const row = layout === "row";
   const card =
     "relative overflow-hidden w-[168px] shrink-0 snap-start md:w-auto rounded-[20px] border border-border p-4 pb-0";
   const foot = "-mx-4 mt-auto";
+  // Six tracks: the lead pair spans three each, and the rest share the next row evenly, so a
+  // missing index never leaves an empty cell. Full-width pages put every card in one row from 1024px.
+  const n = indices?.length ?? 5;
+  const restSpan = ({ 1: "md:col-span-6", 2: "md:col-span-3", 3: "md:col-span-2" } as Record<number, string>)[n - 2] ?? "md:col-span-2";
+  const leadSpan = n === 1 ? "md:col-span-6" : "md:col-span-3";
+  const rowCols = (["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4", "lg:grid-cols-5"] as const)[Math.min(n, 5)];
+  const grid = cn("md:grid-cols-6", row && rowCols);
+  const span = (lead: boolean) => cn(lead ? leadSpan : restSpan, row && "lg:col-span-1");
+  // Classes that apply only while a card is one of the wide pair.
+  const wide = (lead: boolean, on: string, off: string) => (lead ? cn(on, row && off) : "");
+  const big = (lead: boolean) => wide(lead, "md:text-[22px]", "lg:text-lg");
+  const tall = (lead: boolean) => wide(lead, "md:h-16", "lg:h-11");
   return (
     <div
       className={cn(
@@ -35,33 +50,53 @@ export function IndexCards({
         className,
       )}
     >
-      <div className={cn("flex gap-3 w-max md:w-auto md:grid", cols)}>
+      <div className={cn("flex gap-3 w-max md:w-auto md:grid", grid)}>
         {(indices ?? Array.from({ length: 5 }, () => null)).map((ix, i) => {
           const info = ix ? indexByName(ix.name) : undefined;
+          const lead = i < 2;
           return ix ? (
             <Link
               key={ix.name}
               href={indexHref(ix.name) ?? "/stocks"}
-              className={cn(card, "flex flex-col gap-3 hover:bg-muted/50 transition-colors")}
+              className={cn(card, span(lead), "flex flex-col gap-3 hover:bg-muted/50 transition-colors")}
             >
               <span className="flex items-center gap-2.5 min-w-0">
-                {info && <IndexIcon info={info} size={28} />}
+                {info &&
+                  (lead ? (
+                    <>
+                      <span className={cn("inline-flex md:hidden", row && "lg:inline-flex")}>
+                        <IndexIcon info={info} size={28} />
+                      </span>
+                      <span className={cn("hidden md:inline-flex", row && "lg:hidden")}>
+                        <IndexIcon info={info} size={32} />
+                      </span>
+                    </>
+                  ) : (
+                    <IndexIcon info={info} size={28} />
+                  ))}
                 <span className="text-sm text-muted-foreground truncate">{ix.name}</span>
               </span>
               <span className="block">
-                <span className="block num text-lg font-semibold leading-tight">{price(ix.value)}</span>
+                <span className={cn("block num text-lg font-semibold leading-tight", big(lead))}>{price(ix.value)}</span>
                 <Change change={ix.change} changePct={ix.changePct} mode="pct" className="text-sm" />
               </span>
               <span className={cn(foot, "block")}>
                 {info && !days[info.id] ? (
-                  <Skeleton className="h-11 w-full rounded-none" />
+                  <Skeleton className={cn("h-11 w-full rounded-none", tall(lead))} />
                 ) : (
-                  <Spark points={info ? days[info.id] : []} up={ix.change >= 0} height={44} floor={10} fluid />
+                  <Spark
+                    points={info ? days[info.id] : []}
+                    up={ix.change >= 0}
+                    height={44}
+                    floor={10}
+                    fluid
+                    className={tall(lead)}
+                  />
                 )}
               </span>
             </Link>
           ) : (
-            <div key={i} className={cn(card, "flex flex-col gap-3")}>
+            <div key={i} className={cn(card, span(lead), "flex flex-col gap-3")}>
               <span className="flex items-center gap-2.5">
                 <Skeleton className="h-7 w-7 rounded-full shrink-0" />
                 <Skeleton className="h-3 w-16" />
@@ -70,7 +105,7 @@ export function IndexCards({
                 <Skeleton className="h-5 w-24" />
                 <Skeleton className="h-3 w-12" />
               </span>
-              <Skeleton className={cn(foot, "h-11 rounded-none")} />
+              <Skeleton className={cn(foot, "h-11 rounded-none", tall(lead))} />
             </div>
           );
         })}

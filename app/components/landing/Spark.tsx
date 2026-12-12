@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { Point } from "@/app/lib/api";
 import { SparkSkeleton } from "@/app/components/ds/ChartSkeleton";
+import { cn } from "@/app/lib/utils";
 
 /**
  * Tiny line chart for a row. Coloured by direction, with the same soft glow under the line as
@@ -15,6 +16,7 @@ export function Spark({
   height = 32,
   fluid,
   floor = 2,
+  className,
 }: {
   points?: Point[];
   up: boolean;
@@ -22,6 +24,8 @@ export function Spark({
   height?: number;
   fluid?: boolean;
   floor?: number;
+  /** Extra classes on the svg, e.g. a CSS height that overrides `height` at some widths (with `fluid`). */
+  className?: string;
 }) {
   const id = useId();
   if (!points) return <SparkSkeleton width={width} height={height} />;
@@ -39,7 +43,7 @@ export function Spark({
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio={fluid ? "none" : undefined}
       aria-hidden
-      className={fluid ? "block overflow-visible chart-in" : "overflow-visible chart-in"}
+      className={cn(fluid ? "block overflow-visible chart-in" : "overflow-visible chart-in", className)}
     >
       <defs>
         <linearGradient id={`spark-${id}`} x1="0" y1="0" x2="0" y2="1">
