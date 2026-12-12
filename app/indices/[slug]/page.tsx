@@ -121,7 +121,6 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
               <>
                 <RollingNumber
                   value={m ? m.big : price(shown)}
-                  snap={!!hover}
                   className={cn("num big-num block", m && (m.up ? "text-positive" : "text-negative"))}
                 />
                 {m ? (

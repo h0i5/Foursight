@@ -272,7 +272,6 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               <>
                 <RollingNumber
                   value={m ? m.big : `₹${price(shown)}`}
-                  snap={!!hover}
                   className={cn("num big-num block", m && (m.up ? "text-positive" : "text-negative"))}
                 />
                 {m ? (

@@ -2,15 +2,14 @@
 import { useEffect, useRef } from "react";
 
 /**
- * A number whose changed digits swap in place. While a chart is being scrubbed (snap), digits
- * change at once with no animation, the way X's stock chart does it: the number is always one
- * sharp value under the finger, never two overlapping ones. Other changes (a live tick, letting
- * go of the chart) get one short swap: the old digit blurs out while the new one sharpens in, and
- * a newer change cancels it outright, so two digits never stack. Digits are keyed from the
- * right, so the ones place stays the ones place as the number grows. Each digit sits in a
- * fixed-width cell, so the number keeps its width as digits change.
+ * A number whose changed digits swap in place: the old digit blurs out while
+ * the new one sharpens in, in the same cell, so nothing moves up or down and
+ * the blur is never cut off. Digits that didn't change stay still. Digits are
+ * keyed from the right, so the ones place stays the ones place as the number
+ * grows. Each digit sits in a fixed-width cell, so the number keeps its width
+ * as digits change even in fonts without tabular figures.
  */
-export function RollingNumber({ value, snap = false, className }: { value: string; snap?: boolean; className?: string }) {
+export function RollingNumber({ value, className }: { value: string; className?: string }) {
   const chars = value.split("");
   return (
     <span className={className}>
@@ -18,29 +17,35 @@ export function RollingNumber({ value, snap = false, className }: { value: strin
       <span aria-hidden>
         {chars.map((c, i) => {
           const key = chars.length - i;
-          return /\d/.test(c) ? <Digit key={key} d={c} snap={snap} /> : <span key={key + c}>{c}</span>;
+          return /\d/.test(c) ? <Digit key={key} d={c} /> : <span key={key + c}>{c}</span>;
         })}
       </span>
     </span>
   );
 }
 
-const MS = 240;
+// A settled change fades over ~360ms; during a scrub each new value interrupts the last.
+const SLOW = 360;
+const FAST = 160;
 
-function Digit({ d, snap }: { d: string; snap: boolean }) {
+function Digit({ d }: { d: string }) {
   const cell = useRef<HTMLSpanElement>(null);
   const prev = useRef(d);
+  const last = useRef(0);
 
   useEffect(() => {
     const old = prev.current;
     prev.current = d;
     const el = cell.current;
-    if (old === d || !el) return;
+    if (old === d || !el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    // Whatever was still fading goes now: only one digit ever shows in the cell.
-    el.querySelectorAll("[data-out]").forEach((g) => g.remove());
-    el.firstElementChild?.getAnimations().forEach((a) => a.cancel());
-    if (snap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // A fast scrub changes digits every frame: shorten the swap so it keeps
+    // up with the finger, and drop any swap still running.
+    const now = performance.now();
+    const ms = now - last.current < 120 ? FAST : SLOW;
+    last.current = now;
+    el.querySelectorAll("[data-out]").forEach((n) => n.remove());
+    el.getAnimations().forEach((a) => a.cancel());
 
     const out = document.createElement("span");
     out.dataset.out = "";
@@ -49,10 +54,10 @@ function Digit({ d, snap }: { d: string; snap: boolean }) {
     el.appendChild(out);
     const ease = "cubic-bezier(.16,1,.3,1)"; // ease-out
     out
-      .animate([{ opacity: 1, filter: "blur(0)" }, { opacity: 0, filter: "blur(3px)" }], { duration: MS, easing: ease, fill: "forwards" })
+      .animate([{ opacity: 1, filter: "blur(0)" }, { opacity: 0, filter: "blur(4px)" }], { duration: ms, easing: ease, fill: "forwards" })
       .finished.then(() => out.remove(), () => out.remove());
-    el.firstElementChild?.animate([{ opacity: 0, filter: "blur(3px)" }, { opacity: 1, filter: "blur(0)" }], { duration: MS, easing: ease });
-  }, [d, snap]);
+    el.firstElementChild?.animate([{ opacity: 0, filter: "blur(4px)" }, { opacity: 1, filter: "blur(0)" }], { duration: ms, easing: ease });
+  }, [d]);
 
   return (
     // A fixed-width cell: the display font's digits differ in width, so without it the
