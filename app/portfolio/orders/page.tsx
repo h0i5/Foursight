@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Page, PageTitle } from "@/app/components/ds/Section";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { RowSkeleton } from "@/app/components/ds/Skeleton";
+import { Hold } from "@/app/components/ds/Hold";
 import { Empty } from "@/app/components/ds/Empty";
 import { LoadError } from "@/app/components/ds/LoadError";
 import { getOrders, type Order } from "@/app/lib/api";
@@ -84,8 +85,9 @@ function OrdersPageInner() {
             { value: "SELL", label: "Sold" },
           ]}
         />
-        {!!orders?.length && (
-          <Button variant="secondary" size="sm" onClick={exportCsv} disabled={exporting} aria-label="Download CSV of your orders">
+        {/* Kept in place, unseen, while orders load, so the row's height doesn't change. */}
+        {(orders === null || orders.length > 0) && (
+          <Button variant="secondary" size="sm" onClick={exportCsv} disabled={exporting || !orders} aria-label="Download CSV of your orders" className={orders ? undefined : "invisible"}>
             <Download className="h-4 w-4" />
             {exporting ? "Saving…" : "CSV"}
           </Button>
@@ -93,11 +95,10 @@ function OrdersPageInner() {
       </div>
       <WaitingOrders side={side} />
       <AutoHeight>
+      <Hold id="orders-list" ready={!!orders || failed} fallback={<RowSkeleton rows={8} hold="orders-list" />}>
       {failed && !orders ? (
         <LoadError what="your orders" onRetry={() => setAttempt((n) => n + 1)} />
-      ) : !orders ? (
-        <RowSkeleton rows={8} />
-      ) : days.length ? (
+      ) : !orders ? null : days.length ? (
         <div className="space-y-8">
           {days.map((g) => (
             <section key={g.day}>
@@ -116,6 +117,7 @@ function OrdersPageInner() {
       ) : (
         <Empty title="No orders yet" body="When you buy or sell, each trade shows up here." action="Explore stocks" href="/stocks" />
       )}
+      </Hold>
       </AutoHeight>
     </Page>
   );

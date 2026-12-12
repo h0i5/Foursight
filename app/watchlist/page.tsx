@@ -8,6 +8,7 @@ import { X } from "lucide-react";
 import { Page, PageTitle } from "@/app/components/ds/Section";
 import { StockRow } from "@/app/components/ds/StockRow";
 import { RowSkeleton } from "@/app/components/ds/Skeleton";
+import { Hold } from "@/app/components/ds/Hold";
 import { Empty } from "@/app/components/ds/Empty";
 import { Change } from "@/app/components/ds/Change";
 import { haptic } from "@/app/lib/haptics";
@@ -79,10 +80,10 @@ function WatchlistPageInner() {
     <Page>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-x-16 gap-y-14">
         <div className="min-w-0">
-          <PageTitle sub={count && (today ? `${count} · ${today} today` : count)}>Watchlist</PageTitle>
-          {!items ? (
-            <RowSkeleton rows={6} />
-          ) : items.length ? (
+          {/* While loading, the line under the title is held with a space so the list doesn't move. */}
+          <PageTitle sub={items === null ? "\u00a0" : count && (today ? `${count} · ${today} today` : count)}>Watchlist</PageTitle>
+          <Hold id="watch-list" ready={!!items} fallback={<RowSkeleton rows={6} hold="watch-list" />}>
+          {items?.length ? (
             <div>
               {items.map((w, i) => (
                 <Reveal key={w.symbol} show={!leaving.has(w.symbol)} className={cn(i > 0 && "border-t border-border")}>
@@ -112,11 +113,13 @@ function WatchlistPageInner() {
           ) : (
             <Empty title="Nothing here yet" body="Tap the star on any stock, or press W on its page, to follow it here." action="Explore stocks" href="/stocks" />
           )}
+          </Hold>
         </div>
 
         {/* Laptops have room beside the list: how it did today, and what else is moving. */}
         <aside className="hidden lg:block">
-          <div className="sticky top-24 space-y-12">
+          <Hold id="watch-aside" ready={!!items && !!movers} fallback={<RowSkeleton rows={0} hold="watch-aside" />} className="sticky top-24">
+          <div className="space-y-12">
             {picks.length > 0 && (
               <Section title="Your list today">
                 {picks.map(({ label, w }) => (
@@ -142,6 +145,7 @@ function WatchlistPageInner() {
               </Section>
             )}
           </div>
+          </Hold>
         </aside>
       </div>
     </Page>

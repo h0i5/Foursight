@@ -7,7 +7,7 @@ import { RollingNumber } from "@/app/components/ds/RollingNumber";
 import { StatGrid } from "@/app/components/ds/StatGrid";
 import { Section, wrap } from "@/app/components/ds/Section";
 import { LinkButton } from "@/app/components/ds/Button";
-import { Skeleton } from "@/app/components/ds/Skeleton";
+import { Skeleton, SkeletonText } from "@/app/components/ds/Skeleton";
 import { IndexIcon } from "@/app/components/ds/IndexIcon";
 import { StockRow } from "@/app/components/ds/StockRow";
 import { AppBar } from "@/app/components/ds/AppBar";
@@ -130,9 +130,14 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
                 )}
               </>
             ) : (
+              // The same line boxes as the level and change, so nothing moves when they load.
               <>
-                <Skeleton className="h-11 w-56" />
-                <Skeleton className="h-5 w-40 mt-4" />
+                <span className="num big-num block">
+                  <Skeleton className="inline-block align-middle h-[0.8em] w-56" />
+                </span>
+                <span className="mt-3 block text-base">
+                  <Skeleton className="inline-block align-middle h-5 w-40" />
+                </span>
               </>
             )}
           </div>
@@ -162,6 +167,16 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
                     <div className="absolute inset-y-0 left-0 bg-brand/40" style={{ width: `${dayPos}%` }} />
                     <span className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 bg-brand" style={{ left: `${dayPos}%` }} />
                   </div>
+                </div>
+              )}
+              {!quote && (
+                // The day's range while the level loads: the same line and bar.
+                <div aria-hidden className="mb-6">
+                  <div className="flex justify-between text-sm mb-2">
+                    <SkeletonText bar="w-24" />
+                    <SkeletonText bar="w-24" />
+                  </div>
+                  <div className="h-1.5 bg-muted" />
                 </div>
               )}
               <StatGrid

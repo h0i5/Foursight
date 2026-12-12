@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Section } from "@/app/components/ds/Section";
 import { StockRow } from "@/app/components/ds/StockRow";
-import { Skeleton } from "@/app/components/ds/Skeleton";
+import { SkeletonText } from "@/app/components/ds/Skeleton";
 import { getIndices, type IndexQuote } from "@/app/lib/api";
 import { indexHref } from "@/app/lib/indices";
 import type { Summary } from "@/app/lib/portfolio";
@@ -46,7 +46,7 @@ export function MarketToday({ sum }: { sum: Summary }) {
       )}
       <div className={cn("flex flex-wrap gap-x-5 gap-y-1 text-sm", held && "mt-1.5")}>
         {!ix
-          ? [0, 1].map((i) => <Skeleton key={i} className="h-4 w-28" />)
+          ? [0, 1].map((i) => <SkeletonText key={i} className="text-sm" bar="w-28" />)
           : indices.map((i) => (
               <Link key={i.name} href={indexHref(i.name) ?? "/stocks"} className="text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap">
                 {i.name} <span className={cn("num font-medium", tone(i.changePct))}>{pct(i.changePct)}</span>

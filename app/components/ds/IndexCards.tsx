@@ -6,7 +6,7 @@ import { cn } from "@/app/lib/utils";
 import { Spark } from "@/app/components/landing/Spark";
 import { Change } from "./Change";
 import { IndexIcon } from "./IndexIcon";
-import { Skeleton } from "./Skeleton";
+import { Skeleton, SkeletonText } from "./Skeleton";
 
 /**
  * The indices as small cards: logo and name, level and day change, and today's line, which runs
@@ -61,16 +61,19 @@ export function IndexCards({
               </span>
             </Link>
           ) : (
-            <div key={i} className={cn(card, "flex flex-col gap-3")}>
-              <span className="flex items-center gap-2.5">
-                <Skeleton className="h-7 w-7 rounded-full shrink-0" />
-                <Skeleton className="h-3 w-16" />
+            // The same boxes and line heights as a loaded card, so nothing moves when data arrives.
+            <div key={i} aria-hidden className={cn(card, "flex flex-col gap-3")}>
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span className="h-7 w-7 shrink-0 rounded-full bg-muted animate-pulse" />
+                <SkeletonText className="text-sm flex-1" bar="w-16" />
               </span>
-              <span className="space-y-2">
-                <Skeleton className="h-5 w-24" />
-                <Skeleton className="h-3 w-12" />
+              <span className="block">
+                <SkeletonText className="num text-lg font-semibold leading-tight" bar="w-24" />
+                <SkeletonText className="text-sm" bar="w-12" />
               </span>
-              <Skeleton className={cn(foot, "h-11 rounded-none")} />
+              <span className={cn(foot, "block")}>
+                <Skeleton className="h-11 w-full rounded-none" />
+              </span>
             </div>
           );
         })}
