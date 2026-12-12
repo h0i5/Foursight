@@ -224,3 +224,4 @@ Effort: **S** < 1 day, **M** 1–3 days, **L** > 3 days.
 - Broker-specific fees (brokerage, DP charges) vary by broker. Model them as a configurable "broker profile", with Zerodha-like defaults.
 - The Muhurat timing comes from secondary news sources.
 - Pre-open timings come from Zerodha's support page. The NSE page redirected to a different domain, which I did not follow.
+
