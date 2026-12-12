@@ -118,15 +118,9 @@ export default function Landing() {
   return (
     <div className="overflow-x-clip">
       <Hero live={live} />
-      <Tape live={live} />
-      <Scene live={live} />
       <Market live={live} />
-      <Ticket live={live} />
-      <Book live={live} />
-      <Portfolio live={live} />
-      <Year live={live} />
-      <Steps />
-      <OpenSource />
+      <Tour live={live} />
+      <Also />
       <Faq />
       <Closing live={live} />
     </div>
