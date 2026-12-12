@@ -289,7 +289,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
           </div>
 
           <PriceChart
-            className="mt-6"
+            className="mt-4"
             data={candles}
             range={range}
             onRange={(r) => {
@@ -298,7 +298,6 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
             }}
             prevClose={quote?.prevClose}
             onHover={setHover}
-            allowCandles
             bleed
             rupees
           />
