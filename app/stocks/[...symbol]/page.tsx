@@ -216,7 +216,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
       <AppBar symbol={symbol} name={name} following={following} onFollow={watch} />
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
         <div className="min-w-0">
-          {/* Phones: ticker, exchange and market status, then the name, as in a broker's app. */}
+          {/* Phones: ticker, exchange and market status, then the company's logo and name, as in a broker's app. */}
           <div className="md:hidden pt-2">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-semibold">{symbol}</span>
@@ -232,7 +232,10 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 </span>
               )}
             </div>
-            <h1 className="mt-3 text-xl font-semibold leading-tight">{name}</h1>
+            <div className="mt-3 flex items-center gap-3">
+              <Avatar symbol={symbol} size={40} />
+              <h1 className="min-w-0 flex-1 text-xl font-semibold leading-tight">{name}</h1>
+            </div>
           </div>
 
           <div className="hidden md:flex items-center gap-3">
