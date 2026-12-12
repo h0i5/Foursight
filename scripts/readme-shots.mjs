@@ -171,13 +171,11 @@ async function shoot() {
 
   // [name, path, signed in, devices], as the README uses them.
   const PAGES = [
-    ["landing", "/", false, ["desktop"]],
     ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
+    ["stock", "/stocks/ITC", true, ["desktop", "phone"]],
+    ["watchlist", "/watchlist", true, ["desktop", "phone"]],
+    ["topmovers", "/topmovers", true, ["phone"]],
+    ["landing", "/", false, ["desktop", "phone"]],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
@@ -225,8 +223,8 @@ async function shoot() {
         } catch {}
         await page.waitForTimeout(3500);
         const png = await page.screenshot();
-        const file = `${OUT}/${name}-${device}-${theme}.webp`;
-        await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
+        const file = `${OUT}/${name}-${device}-${theme}.jpg`;
+        await sharp(png).resize({ width: d.width }).jpeg({ quality: 85 }).toFile(file);
         console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
         await ctx.close();
       }
