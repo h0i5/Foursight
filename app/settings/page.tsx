@@ -95,9 +95,16 @@ function TextSetting({
       <label htmlFor={id} className="block text-[15px] font-medium mb-2">
         {label}
       </label>
-      <div className="relative">
+      {/* One rounded field holding the prefix, the text and Save side by side. No absolute
+          positioning: Button's tap-target class sets position: relative, which would win. */}
+      <div
+        className={cn(
+          "flex items-center h-12 rounded-full bg-muted pr-1.5 transition focus-within:bg-background focus-within:ring-2 focus-within:ring-brand/40",
+          disabled && "opacity-60",
+        )}
+      >
         {prefix && (
-          <span className="absolute left-5 top-1/2 -translate-y-1/2 text-[15px] text-muted-foreground pointer-events-none">
+          <span aria-hidden className="pl-5 text-[15px] text-muted-foreground select-none">
             {prefix}
           </span>
         )}
@@ -111,9 +118,13 @@ function TextSetting({
           autoCapitalize={prefix ? "none" : "words"}
           spellCheck={false}
           onChange={(e) => setDraft(prefix ? e.target.value.replace(/^@/, "").toLowerCase() : e.target.value)}
-          className={cn(input, prefix ? "pl-9" : "pl-5", "pr-24 disabled:opacity-60")}
+          className={cn(
+            "min-w-0 flex-1 h-full bg-transparent text-[15px] outline-none placeholder:text-muted-foreground",
+            prefix ? "pl-0.5" : "pl-5",
+            "pr-3",
+          )}
         />
-        <Button type="submit" size="sm" disabled={!changed || saving} className="absolute right-1.5 top-1/2 -translate-y-1/2">
+        <Button type="submit" size="sm" disabled={!changed || saving} className="shrink-0">
           Save
         </Button>
       </div>

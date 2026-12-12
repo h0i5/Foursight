@@ -1,0 +1,32 @@
+# TEMPORARY: screenshots of Settings for review; removed before merge.
+name: Temp settings shots
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: (node scripts/load-check.mjs serve > "$RUNNER_TEMP/backend.log" 2>&1 &) && sleep 1
+      - env: { NEXT_PUBLIC_API_URL: "http://127.0.0.1:4010/api/v1" }
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          (npm run start -- -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/login >/dev/null && break; sleep 1; done
+      - working-directory: ${{ runner.temp }}
+        run: |
+          mkdir load && cd load && npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - working-directory: ${{ runner.temp }}/load
+        env: { SHOTS: "1", REPORT_ONLY: "1", PAGES: "settings,not-found", SIZES: "390x844,1440x900", THEMES: "light,dark" }
+        run: |
+          cp "$GITHUB_WORKSPACE/scripts/load-check.mjs" .
+          node load-check.mjs http://localhost:3000 out || true
+          for f in out/*-2-settled.png; do echo "=====BEGIN $(basename $f)"; base64 -w0 "$f"; echo; echo "=====END"; done

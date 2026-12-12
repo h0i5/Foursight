@@ -17,7 +17,11 @@
 //     elements that moved. Anything above LIMIT fails.
 //   - Wrong sign-in state: signed in, a "Sign in" / "Get started" link or the "Sign in to
 //     see this" prompt was visible at any point; signed out, the account button was.
-// Screenshots of the first frames and the settled page are saved for every failure.
+//   - Overlapping controls: once the page has settled, any two buttons, links or fields
+//     whose boxes overlap (a Save button sliding out of its field onto the next line, say).
+//     This one fails the run even with REPORT_ONLY=1, since it is always a broken layout.
+// Screenshots of the first frames and the settled page are saved for every failure, and
+// for every page when SHOTS=1.
 // Exits 1 when anything fails, unless REPORT_ONLY=1.
 // Env: SIZES ("390x844,1440x900"), THEMES ("light,dark"), PAGES ("home,stock"), CLS_LIMIT.
 import fs from "node:fs";
@@ -155,6 +159,16 @@ const API = {
     nextBefore: null,
   }),
   "/me/pending": () => ({ orders: [], queueing: true }),
+  "/me/profile": () => ({
+    displayName: "Test Trader",
+    handle: "tester",
+    email: "tester@example.com",
+    avatar: "initials",
+    photoUrl: null,
+    signIn: { password: false, google: true },
+    hideFromLeaderboards: false,
+    handleChangeableFrom: null,
+  }),
   "/market/indices": () => ({
     indices: [
       ["NIFTY", 24850.2, 120.4],
@@ -236,6 +250,7 @@ async function run() {
     ["index", "/indices/nifty-50"],
     ["search", "/search"],
     ["credits", "/credits"],
+    ["settings", "/settings"],
   ];
   const SIZES = (process.env.SIZES ?? "390x844,1440x900,1920x1080").split(",").map((s) => s.split("x").map(Number));
   const THEMES = (process.env.THEMES ?? "light,dark").split(",");
@@ -316,6 +331,39 @@ async function run() {
     requestAnimationFrame(tick);
   };
 
+  // Runs in the settled page: pairs of visible controls whose boxes overlap. Nested controls
+  // (a button inside a link) and controls that ignore the pointer don't count.
+  const OVERLAPS = () => {
+    const sel = "a[href],button,input:not([type=hidden]),select,textarea,[role=switch],[role=radio],[role=tab]";
+    const name = (n) => {
+      const cls = String(n.className?.baseVal ?? n.className ?? "").split(/\s+/).filter(Boolean).slice(0, 3).join(".");
+      const text = (n.innerText || n.getAttribute("aria-label") || n.getAttribute("placeholder") || n.id || "").trim().replace(/\s+/g, " ").slice(0, 30);
+      return `${n.tagName.toLowerCase()}${cls ? "." + cls : ""}${text ? ` «${text}»` : ""}`;
+    };
+    const shown = (el) => {
+      for (let p = el; p; p = p.parentElement) {
+        const cs = getComputedStyle(p);
+        if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0 || cs.pointerEvents === "none") return false;
+        if (p.getAttribute?.("aria-hidden") === "true" || p.hasAttribute?.("data-closed") || p.hasAttribute?.("inert")) return false;
+      }
+      return true;
+    };
+    const els = [...document.querySelectorAll(sel)]
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .filter(({ el, r }) => r.width > 2 && r.height > 2 && shown(el));
+    const out = [];
+    for (let i = 0; i < els.length; i++) {
+      for (let j = i + 1; j < els.length; j++) {
+        const a = els[i], b = els[j];
+        if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+        const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+        const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        if (w > 2 && h > 2) out.push(`${name(a.el)} overlaps ${name(b.el)}`);
+      }
+    }
+    return out.slice(0, 10);
+  };
+
   const TINY_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -377,9 +425,10 @@ async function run() {
           }
           await page.waitForTimeout(2500);
           const result = await page.evaluate(() => window.__load).catch(() => ({ shifts: [], wrong: [] }));
+          result.overlaps = await page.evaluate(OVERLAPS).catch(() => []);
           const cls = result.shifts.reduce((s, e) => s + e.value, 0);
-          const failed = cls > LIMIT || result.wrong.length > 0;
-          if (failed) {
+          const failed = cls > LIMIT || result.wrong.length > 0 || result.overlaps.length > 0;
+          if (failed || process.env.SHOTS === "1") {
             if (early) fs.writeFileSync(`${OUT}/${tag}-1-first.png`, early);
             await page.screenshot({ path: `${OUT}/${tag}-2-settled.png` }).catch(() => {});
           }
@@ -399,13 +448,18 @@ async function run() {
   for (const r of bad) {
     lines.push(`FAIL ${r.tag}  CLS ${r.cls.toFixed(4)}`);
     for (const x of r.wrong) lines.push(`  wrong sign-in state at ${x.t}ms: ${x.el}`);
+    for (const x of r.overlaps) lines.push(`  overlapping controls: ${x}`);
     for (const s of [...r.shifts].sort((a, b) => b.value - a.value).slice(0, 4)) {
       lines.push(`  shift ${s.value.toFixed(4)} at ${s.t}ms`);
       for (const src of s.sources.slice(0, 3)) lines.push(`    ${src.node}  ${src.from.join(",")} → ${src.to.join(",")}`);
     }
   }
   lines.push("", "All loads:");
-  for (const r of rows) lines.push(`${r.failed ? "FAIL" : "ok  "} ${r.tag.padEnd(34)} CLS ${r.cls.toFixed(4)}${r.wrong.length ? `  wrong state: ${r.wrong.map((x) => x.el).join("; ")}` : ""}`);
+  for (const r of rows) lines.push(`${r.failed ? "FAIL" : "ok  "} ${r.tag.padEnd(34)} CLS ${r.cls.toFixed(4)}${r.wrong.length ? `  wrong state: ${r.wrong.map((x) => x.el).join("; ")}` : ""}${r.overlaps.length ? `  overlaps: ${r.overlaps.length}` : ""}`);
   console.log(lines.join("\n"));
   if (bad.length && process.env.REPORT_ONLY !== "1") process.exit(1);
+  if (rows.some((r) => r.overlaps.length)) {
+    console.log("\nOverlapping controls fail the check even in report-only mode.");
+    process.exit(1);
+  }
 }
