@@ -41,7 +41,7 @@ export function IndexCards({
   const span = (lead: boolean) => cn(lead ? leadSpan : restSpan, row && "lg:col-span-1");
   // Classes that apply only while a card is one of the wide pair.
   const wide = (lead: boolean, on: string, off: string) => (lead ? cn(on, row && off) : "");
-  const big = (lead: boolean) => wide(lead, "md:text-[22px]", "lg:text-lg");
+  const big = (lead: boolean) => wide(lead, "md:text-[22px]", "lg:text-lg lg:leading-tight");
   const tall = (lead: boolean) => wide(lead, "md:h-16", "lg:h-11");
   return (
     <div
