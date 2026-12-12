@@ -25,14 +25,17 @@ const account = { scrips: H.map(([s, q, b]) => ({ scrip: s, quantity: q, buyPric
 const profit = { overallProfit: 5467.8, profitArray: H.map(([s, q, b, l, d]) => ({ scrip: s, ltp: l, profit: (l - b) * q, profitPerShare: l - b, dayChange: d, dayChangePerc: (d / l) * 100 })) };
 const browser = await chromium.launch();
 const pages = [["/portfolio", true], ["/stocks/ITC", true], ["/dashboard", true], ["/", false], ["/portfolio/orders", true], ["/watchlist", true]];
-for (const [port, tag] of [[3001, "before"], [3000, "after"]]) {
+const TIGHT = `:root{--text-xs:.71875rem;--lh-xs:1rem;--text-sm:.78125rem;--lh-sm:1.0625rem;--text-base:.875rem;--lh-base:1.25rem;--text-lg:1rem;--lh-lg:1.375rem;--text-xl:1.125rem;--lh-xl:1.5rem;--text-2xl:1.25rem;--lh-2xl:1.625rem;--text-3xl:1.5rem;--lh-3xl:1.875rem;--text-4xl:1.75rem;--lh-4xl:2.125rem}.big-num{font-size:clamp(1.625rem,8vw,2rem)!important}`;
+for (const [port, tag] of [[3001, "before"], [3000, "after"], [3000, "tight"]]) {
   for (const [w, h] of [[390, 844], [360, 760]]) {
     for (const [path, auth] of pages) {
       if (w === 360 && !["/portfolio", "/stocks/ITC"].includes(path)) continue;
+      if (!["/portfolio", "/stocks/ITC", "/dashboard", "/"].includes(path)) continue;
       const origin = `http://localhost:${port}`;
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
       if (auth) await ctx.addCookies([{ name: "token", value: token, url: origin }, { name: "username", value: "harsh", url: origin }]);
       await ctx.addInitScript(() => localStorage.setItem("theme", "dark"));
+      if (tag === "tight") await ctx.addInitScript((css) => document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); }), TIGHT);
       await ctx.route(FAKE + "**", async (route) => {
         const url = route.request().url();
         const m = route.request().method();
