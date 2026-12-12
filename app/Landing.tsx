@@ -501,6 +501,7 @@ function HeroStock({ live }: { live: Live }) {
       </Link>
       <RollingNumber
         value={m ? m.big : `₹${price(shown)}`}
+        snap={!!hover}
         className={cn("num block text-[32px] md:text-[40px] leading-none font-semibold tracking-tight mt-4", m && (m.up ? "text-positive" : "text-negative"))}
       />
       {m ? (

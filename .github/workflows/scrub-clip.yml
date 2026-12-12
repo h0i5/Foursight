@@ -1,0 +1,54 @@
+# Temporary: records the scrub on this branch and on the live site, for review. Removed before merge.
+name: Scrub clip
+on:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+jobs:
+  clip:
+    if: github.event.label.name == 'scrub-clip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build the branch
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Serve it
+        run: |
+          (npm run start -- -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/ >/dev/null && break; sleep 1; done
+      - name: Install Playwright and Chromium
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir pw && cd pw
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq imagemagick ffmpeg >/dev/null
+      - name: Record
+        working-directory: ${{ runner.temp }}/pw
+        run: |
+          cp "$GITHUB_WORKSPACE/scripts/scrub-clip.mjs" .
+          node scrub-clip.mjs http://localhost:3000 out new
+          node scrub-clip.mjs https://foursight.harshiyer.in out live
+          for n in new live; do
+            v=$(ls out/$n/*.webm | head -1)
+            ffmpeg -loglevel error -y -i "$v" -c:v libx264 -pix_fmt yuv420p -movflags +faststart out/$n.mp4
+            montage out/$n/f*.png -tile 4x -geometry +6+6 -background '#111' out/$n-frames.png
+            rm "$v"
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scrub-clip
+          path: |
+            ${{ runner.temp }}/pw/out/*.mp4
+            ${{ runner.temp }}/pw/out/*-frames.png
+          retention-days: 3
