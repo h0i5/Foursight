@@ -5,7 +5,7 @@ import { openSearch, warmSearch } from "@/app/components/search/open";
 import { SearchShortcut } from "@/app/components/ds/Kbd";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { History, LogOut, Palette, Search, TrendingUp, User, Vibrate } from "lucide-react";
+import { History, LogOut, Palette, Search, Settings, TrendingUp, User, Vibrate } from "lucide-react";
 import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
 import { useLoggedIn } from "@/app/hooks/useLoggedIn";
@@ -13,6 +13,8 @@ import { cn } from "@/app/lib/utils";
 import { LogoMark } from "@/app/components/ds/Logo";
 import { wrap } from "@/app/components/ds/Section";
 import { haptic, hapticsEnabled, hapticsSupported, setHapticsEnabled } from "@/app/lib/haptics";
+import { useProfile } from "@/app/lib/profile";
+import { UserAvatar } from "@/app/components/ds/UserAvatar";
 
 export const NAV = [
   { href: "/dashboard", label: "Home" },
@@ -92,6 +94,7 @@ function SearchButton() {
 
 function AccountMenu() {
   const [open, setOpen] = useState(false);
+  const profile = useProfile();
   const box = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
@@ -141,7 +144,13 @@ function AccountMenu() {
         aria-label="Account"
         className="hit h-9 w-9 grid place-items-center rounded-full bg-muted text-muted-foreground hover:text-foreground transition-colors"
       >
-        <User className="h-[18px] w-[18px]" strokeWidth={1.75} />
+        {/* Same 36px circle in every state: empty while the page hydrates, then the
+            person's picture, or the plain icon until their profile has loaded once. */}
+        {profile === "pending" ? null : profile ? (
+          <UserAvatar profile={profile} size={36} />
+        ) : (
+          <User className="h-[18px] w-[18px]" strokeWidth={1.75} />
+        )}
       </button>
       <div
           role="menu"
@@ -149,6 +158,17 @@ function AccountMenu() {
           aria-hidden={!open}
           className="menu-pop absolute right-0 mt-2 w-[260px] md:w-[300px] max-w-[calc(100vw-2rem)] rounded-[28px] md:rounded-[32px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
         >
+          <Link role="menuitem" href="/settings" className={item}>
+            {profile && profile !== "pending" ? (
+              <UserAvatar profile={profile} size={36} className="md:!h-10 md:!w-10 md:!text-[15px]" />
+            ) : (
+              icon(Settings)
+            )}
+            {profile && profile !== "pending"
+              ? text(profile.displayName, `@${profile.handle} · Settings`)
+              : text("Settings", "Your name, handle and sign-in")}
+          </Link>
+          <div className="h-px bg-border" />
           <Link role="menuitem" href="/portfolio/orders" className={item}>
             {icon(History)}
             {text("Order history", "Every order you’ve placed")}

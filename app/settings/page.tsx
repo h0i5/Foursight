@@ -1,0 +1,390 @@
+"use client";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useTheme } from "next-themes";
+import { RequireLogin } from "@/app/components/ds/RequireLogin";
+import { Page, PageTitle } from "@/app/components/ds/Section";
+import { Segmented } from "@/app/components/ds/Segmented";
+import { Skeleton } from "@/app/components/ds/Skeleton";
+import { Button } from "@/app/components/ds/Button";
+import { LoadError } from "@/app/components/ds/LoadError";
+import { toast } from "@/app/components/ds/Toast";
+import { UserAvatar } from "@/app/components/ds/UserAvatar";
+import { hasFedCM, loadGsi } from "@/app/components/ds/GoogleSignIn";
+import {
+  addPassword,
+  errorMessage,
+  googleFedcmConfig,
+  linkGoogle,
+  updateProfile,
+  type Profile,
+  type ProfilePatch,
+} from "@/app/lib/api";
+import { refreshProfile, saveProfile, useProfile } from "@/app/lib/profile";
+import { cn } from "@/app/lib/utils";
+
+const sha256 = async (s: string) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+const input =
+  "w-full h-12 rounded-full bg-muted text-[15px] outline-none placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-brand/40 transition";
+
+/** A group of rows under a heading, divided by hairlines; no boxes. */
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className="font-display text-xl font-semibold tracking-tight mb-1">{title}</h2>
+      <div className="divide-y divide-border">{children}</div>
+    </section>
+  );
+}
+
+function Row({ label, sub, children }: { label: string; sub?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 min-h-[76px] py-3">
+      <div className="min-w-0">
+        <p className="text-[15px] font-medium">{label}</p>
+        {sub != null && <p className="text-sm text-muted-foreground truncate">{sub}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** A text setting: label, a field with Save inside it, and one line of help. Fixed height. */
+function TextSetting({
+  id,
+  label,
+  value,
+  prefix,
+  help,
+  disabled,
+  maxLength,
+  onSave,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  prefix?: string;
+  help: string;
+  disabled?: boolean;
+  maxLength: number;
+  onSave: (v: string) => Promise<void>;
+}) {
+  const [draft, setDraft] = useState(value);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setDraft(value), [value]);
+  const changed = draft.trim() !== value && draft.trim() !== "";
+  return (
+    <form
+      className="py-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!changed || saving) return;
+        setSaving(true);
+        try {
+          await onSave(draft.trim());
+        } finally {
+          setSaving(false);
+        }
+      }}
+    >
+      <label htmlFor={id} className="block text-[15px] font-medium mb-2">
+        {label}
+      </label>
+      <div className="relative">
+        {prefix && (
+          <span className="absolute left-5 top-1/2 -translate-y-1/2 text-[15px] text-muted-foreground pointer-events-none">
+            {prefix}
+          </span>
+        )}
+        <input
+          id={id}
+          name={id}
+          value={draft}
+          maxLength={maxLength}
+          disabled={disabled}
+          autoComplete="off"
+          autoCapitalize={prefix ? "none" : "words"}
+          spellCheck={false}
+          onChange={(e) => setDraft(prefix ? e.target.value.replace(/^@/, "").toLowerCase() : e.target.value)}
+          className={cn(input, prefix ? "pl-9" : "pl-5", "pr-24 disabled:opacity-60")}
+        />
+        <Button type="submit" size="sm" disabled={!changed || saving} className="absolute right-1.5 top-1/2 -translate-y-1/2">
+          Save
+        </Button>
+      </div>
+      <p className="mt-2 h-5 text-sm text-muted-foreground truncate">{help}</p>
+    </form>
+  );
+}
+
+function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={() => onChange(!on)}
+      className={cn("hit relative h-7 w-12 shrink-0 rounded-full transition-colors", on ? "bg-brand" : "bg-foreground/15")}
+    >
+      <span
+        className={cn("absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform", on && "translate-x-5")}
+        style={{ transitionDuration: "200ms" }}
+      />
+    </button>
+  );
+}
+
+/** Google's own button, wired to link the chosen Google account to this one. */
+function LinkGoogle({ onLinked }: { onLinked: (p: Profile) => void }) {
+  const slot = useRef<HTMLDivElement>(null);
+  const { resolvedTheme } = useTheme();
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const [{ clientId, nonce }, gsi] = await Promise.all([googleFedcmConfig(), loadGsi()]);
+        if (!live || !slot.current) return;
+        gsi.accounts.id.initialize({
+          client_id: clientId,
+          nonce,
+          context: "use",
+          use_fedcm_for_button: true,
+          callback: async ({ credential }: { credential?: string }) => {
+            if (!credential) return;
+            try {
+              onLinked(await linkGoogle(credential, nonce));
+              toast.success({ title: "Google is linked" });
+            } catch (err) {
+              toast.error({ title: errorMessage(err, "Linking Google didn't work. Try again.") });
+              setAttempt((n) => n + 1);
+            }
+          },
+        });
+        slot.current.replaceChildren();
+        gsi.accounts.id.renderButton(slot.current, {
+          type: "standard",
+          theme: resolvedTheme === "light" ? "outline" : "filled_black",
+          size: "medium",
+          shape: "pill",
+          text: "continue_with",
+        });
+      } catch {
+        if (live) setFailed(true);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [resolvedTheme, attempt, onLinked]);
+  if (failed) return <span className="text-sm text-muted-foreground">Not available right now</span>;
+  // The space is held so the row doesn't change height when Google's button appears.
+  return <div ref={slot} className="h-10 min-w-[120px] flex items-center justify-end" />;
+}
+
+const noSubscribe = () => () => {};
+
+function AddPassword({ onAdded }: { onAdded: (p: Profile) => void }) {
+  const [open, setOpen] = useState(false);
+  const [pw, setPw] = useState("");
+  const [again, setAgain] = useState("");
+  const [saving, setSaving] = useState(false);
+  if (!open)
+    return (
+      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+        Add password
+      </Button>
+    );
+  return (
+    <form
+      className="w-full basis-full grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (pw.length < 8) return toast.error({ title: "Use at least 8 characters" });
+        if (pw !== again) return toast.error({ title: "The two passwords don't match" });
+        setSaving(true);
+        try {
+          onAdded(await addPassword(await sha256(pw)));
+          toast.success({ title: "Password added" });
+        } catch (err) {
+          toast.error({ title: errorMessage(err, "That didn't work. Try again.") });
+        } finally {
+          setSaving(false);
+        }
+      }}
+    >
+      <input type="password" autoComplete="new-password" placeholder="New password" aria-label="New password" value={pw} onChange={(e) => setPw(e.target.value)} className={cn(input, "px-5")} />
+      <input type="password" autoComplete="new-password" placeholder="Type it again" aria-label="Type the password again" value={again} onChange={(e) => setAgain(e.target.value)} className={cn(input, "px-5")} />
+      <Button type="submit" size="lg" disabled={saving}>
+        Save
+      </Button>
+    </form>
+  );
+}
+
+function SettingsSkeleton() {
+  // The same rows and heights as the loaded page, so nothing moves when it fills in.
+  const line = (w: string) => <Skeleton className={cn("h-3.5", w)} />;
+  return (
+    <div className="space-y-12" aria-hidden>
+      <section>
+        <Skeleton className="h-6 w-20 mb-1" />
+        <div className="divide-y divide-border">
+          <div className="flex items-center gap-4 min-h-[96px] py-4">
+            <div className="h-16 w-16 rounded-full bg-muted animate-pulse" />
+          </div>
+          {[0, 1].map((i) => (
+            <div key={i} className="py-4">
+              <div className="h-[22px] mb-2 flex items-center">{line("w-16")}</div>
+              <div className="h-12 rounded-full bg-muted animate-pulse" />
+              <div className="mt-2 h-5 flex items-center">{line("w-48")}</div>
+            </div>
+          ))}
+          <div className="min-h-[76px] py-3 flex flex-col justify-center gap-2">{line("w-12")}{line("w-40")}</div>
+        </div>
+      </section>
+      {[2, 1].map((n, s) => (
+        <section key={s}>
+          <Skeleton className="h-6 w-24 mb-1" />
+          <div className="divide-y divide-border">
+            {Array.from({ length: n }).map((_, i) => (
+              <div key={i} className="min-h-[76px] py-3 flex items-center justify-between">
+                <div className="flex flex-col gap-2">{line("w-20")}{line("w-32")}</div>
+                <Skeleton className="h-9 w-28" />
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function SettingsInner() {
+  const saved = useProfile();
+  const [loaded, setLoaded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const fedcm = useSyncExternalStore(noSubscribe, hasFedCM, () => false);
+
+  useEffect(() => {
+    let live = true;
+    setLoaded(false);
+    // The first load shares the fetch useProfile starts; Try again fetches afresh.
+    refreshProfile(attempt > 0).then(() => live && setLoaded(true));
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+
+  const profile = saved === "pending" ? null : saved;
+  if (!profile) {
+    if (!loaded) return <SettingsSkeleton />;
+    return <LoadError what="your settings" onRetry={() => setAttempt((n) => n + 1)} />;
+  }
+
+  const save = async (patch: ProfilePatch, ok?: string) => {
+    try {
+      saveProfile(await updateProfile(patch));
+      if (ok) toast.success({ title: ok });
+    } catch (err) {
+      toast.error({ title: errorMessage(err, "That didn't save. Try again.") });
+    }
+  };
+
+  const handleHelp = profile.handleChangeableFrom
+    ? `You can change it again on ${day(profile.handleChangeableFrom)}.`
+    : "You can change it once every 30 days.";
+
+  return (
+    <div className="space-y-12">
+      <Group title="Profile">
+        <div className="flex items-center gap-4 min-h-[96px] py-4">
+          <UserAvatar profile={profile} size={64} />
+          {profile.photoUrl && (
+            <Segmented
+              look="solid"
+              label="Picture"
+              value={profile.avatar}
+              onChange={(v) => save({ avatar: v })}
+              options={[
+                { value: "photo", label: "Photo" },
+                { value: "initials", label: "Initials" },
+              ]}
+            />
+          )}
+        </div>
+        <TextSetting
+          id="displayName"
+          label="Name"
+          value={profile.displayName}
+          maxLength={50}
+          help="Shown on your home page and menu."
+          onSave={(v) => save({ displayName: v }, "Name saved")}
+        />
+        <TextSetting
+          id="handle"
+          label="Handle"
+          prefix="@"
+          value={profile.handle}
+          maxLength={32}
+          disabled={!!profile.handleChangeableFrom}
+          help={handleHelp}
+          onSave={(v) => save({ handle: v }, "Handle saved")}
+        />
+        <Row label="Email" sub={`${profile.email} · only you can see this`} />
+      </Group>
+
+      <Group title="Sign-in">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 min-h-[76px] py-3">
+          <div className="min-w-0">
+            <p className="text-[15px] font-medium">Password</p>
+            <p className="text-sm text-muted-foreground truncate">
+              {profile.signIn.password ? `Sign in with @${profile.handle} and your password` : "Not set"}
+            </p>
+          </div>
+          {!profile.signIn.password && <AddPassword onAdded={saveProfile} />}
+        </div>
+        <Row
+          label="Google"
+          sub={
+            profile.signIn.google
+              ? "Linked"
+              : fedcm
+                ? "Not linked"
+                : `Sign in with Google as ${profile.email} to link it`
+          }
+        >
+          {!profile.signIn.google && fedcm && <LinkGoogle onLinked={saveProfile} />}
+        </Row>
+      </Group>
+
+      <Group title="Privacy">
+        <Row label="Hide me from leaderboards" sub="Leaderboards aren't live yet. This is kept for when they are.">
+          <Switch
+            label="Hide me from leaderboards"
+            on={profile.hideFromLeaderboards}
+            onChange={(v) => save({ hideFromLeaderboards: v })}
+          />
+        </Row>
+      </Group>
+    </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <Page className="max-w-xl">
+      <PageTitle>Settings</PageTitle>
+      <RequireLogin>
+        <SettingsInner />
+      </RequireLogin>
+    </Page>
+  );
+}
