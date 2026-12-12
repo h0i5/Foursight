@@ -100,6 +100,13 @@ export async function getIndexCandles(id: IndexId): Promise<Candles> {
   return Object.fromEntries(RANGES.map((r, i) => [r, series[i]])) as Candles;
 }
 
+/** Just today's line, for the small cards on the dashboard. */
+export async function getIndexDay(id: IndexId): Promise<Point[]> {
+  return getJson<{ candles?: unknown[] }>(`/market/indices/${id}/candles?range=1D`)
+    .then((s) => toPoints(s.candles))
+    .catch(() => [] as Point[]);
+}
+
 /** [time ms, open, high, low, close, volume] rows to [time ms, close]. */
 function toPoints(rows: unknown[] | undefined): Point[] {
   const out: Point[] = [];
