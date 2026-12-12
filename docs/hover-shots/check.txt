@@ -1,0 +1,102 @@
+9 page loads, 8 failed (CLS limit 0.001)
+
+FAIL in-home-1440-light  CLS 0.0000
+  square highlight: a.group.flex.w-full.items-center has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: button.group.flex.w-full.items-center has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.relative.overflow-hidden.w-[168px].shrink-0 «50 Nifty 50 24,850.20 ↗+0.49%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.relative.overflow-hidden.w-[168px].shrink-0 «BSE 30 Sensex 81,520.40 ↗+0.50» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.relative.overflow-hidden.w-[168px].shrink-0 «BANK Bank Nifty 53,210.70 ↘−0.» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.relative.overflow-hidden.w-[168px].shrink-0 «FIN Fin Nifty 23,980.10 ↗+0.17» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.relative.overflow-hidden.w-[168px].shrink-0 «MID Midcap Select 12,890.50 ↗+» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «TATASTEEL Tata Steel ₹152.40 ↗» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «INFY Infosys ₹1,890.20 ↗+1.69%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «ITC Itc ₹455.30 ↗+1.38%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+FAIL in-index-1440-light  CLS 0.0000
+  square highlight: a.group.flex.w-full.items-center has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: button.group.flex.w-full.items-center has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-4.py-3 «BSE 30 Sensex BSE 81,520.40 ↗+» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-4.py-3 «BANK Bank Nifty NSE 53,210.70 » has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-4.py-3 «FIN Fin Nifty NSE 23,980.10 ↗+» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-4.py-3 «MID Midcap Select NSE 12,890.5» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «TATASTEEL Tata Steel ₹152.40 ↗» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «INFY Infosys ₹1,890.20 ↗+1.69%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «ITC Itc ₹455.30 ↗+1.38%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «HDFCBANK Hdfc Bank ₹1,650.10 ↘» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+FAIL in-orders-1440-light  CLS 0.0000
+  square highlight: a.group.flex.w-full.items-center has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: button.group.flex.w-full.items-center has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «Bought ITC 25 at ₹440.00 · 8 D» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «Bought INFY 10 at ₹1,800.00 · » has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «Bought RELIANCE 4 at ₹1,400.00» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+FAIL in-topmovers-1440-light  CLS 0.0000
+  square highlight: a.group.flex.w-full.items-center has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: button.group.flex.w-full.items-center has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «TATASTEEL Tata Steel ₹152.40 ↗» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «INFY Infosys ₹1,890.20 ↗+1.69%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «ITC Itc ₹455.30 ↗+1.38%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «SBIN State Bank Of India ₹812.» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «WIPRO Wipro ₹301.70 ↗+0.97%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «HCLTECH Hcl Technologies ₹1,71» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «BHARTIARTL Bharti Airtel ₹1,58» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «SUNPHARMA Sun Pharmaceutical I» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+FAIL in-watchlist-1440-light  CLS 0.0000
+  square highlight: a.group.flex.w-full.items-center has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: button.group.flex.w-full.items-center has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «TCS Tata Consultancy Services » has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «SBIN State Bank Of India ₹812.» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «WIPRO Wipro ₹301.70 ↗+₹2.90 (+» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «SBIN Best today +1.22% ₹812.90» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «TCS Worst today −1.02% ₹3,980.» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «TATASTEEL Tata Steel ₹152.40 ↗» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «INFY Infosys ₹1,890.20 ↗+1.69%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «ITC Itc ₹455.30 ↗+1.38%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+FAIL out-index-1440-light  CLS 0.0001
+  square highlight: a.flex.items-center.gap-4.py-3 «BSE 30 Sensex BSE 81,520.40 ↗+» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-4.py-3 «BANK Bank Nifty NSE 53,210.70 » has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-4.py-3 «FIN Fin Nifty NSE 23,980.10 ↗+» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-4.py-3 «MID Midcap Select NSE 12,890.5» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «TATASTEEL Tata Steel ₹152.40 ↗» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «INFY Infosys ₹1,890.20 ↗+1.69%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «ITC Itc ₹455.30 ↗+1.38%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «HDFCBANK Hdfc Bank ₹1,650.10 ↘» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «TCS Tata Consultancy Services » has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «LT Larsen & Toubro ₹3,555.00 ↘» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  shift 0.0001 at 1427ms
+    span.text-right.shrink-0 «81,520.40 ↗+0.50%»  1177,157,80,44 → 1193,157,65,44
+    span.text-right.shrink-0 «53,210.70 ↘−0.39%»  1177,225,80,44 → 1193,225,65,44
+    span.text-right.shrink-0 «23,980.10 ↗+0.17%»  1177,293,80,44 → 1193,293,65,44
+FAIL out-landing-1440-light  CLS 0.0000
+  square highlight: a.relative.overflow-hidden.w-[168px].shrink-0 «50 Nifty 50 24,850.20 ↗+0.49%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.relative.overflow-hidden.w-[168px].shrink-0 «BSE 30 Sensex 81,520.40 ↗+0.50» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.relative.overflow-hidden.w-[168px].shrink-0 «BANK Bank Nifty 53,210.70 ↘−0.» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.relative.overflow-hidden.w-[168px].shrink-0 «FIN Fin Nifty 23,980.10 ↗+0.17» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.relative.overflow-hidden.w-[168px].shrink-0 «MID Midcap Select 12,890.50 ↗+» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.grid.grid-cols-[minmax(0,1fr)_auto].md:grid-cols-[minmax(0,1fr)_120px_140px_110px].gap-6 «Tata Steel TATASTEEL ₹152.40 ↗» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.grid.grid-cols-[minmax(0,1fr)_auto].md:grid-cols-[minmax(0,1fr)_120px_140px_110px].gap-6 «Infosys INFY ₹1,890.20 ↗+1.69%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.grid.grid-cols-[minmax(0,1fr)_auto].md:grid-cols-[minmax(0,1fr)_120px_140px_110px].gap-6 «Itc ITC ₹455.30 ↗+1.38%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.grid.grid-cols-[minmax(0,1fr)_auto].md:grid-cols-[minmax(0,1fr)_120px_140px_110px].gap-6 «Hdfc Bank HDFCBANK ₹1,650.10 ↘» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.grid.grid-cols-[minmax(0,1fr)_auto].md:grid-cols-[minmax(0,1fr)_120px_140px_110px].gap-6 «State Bank Of India SBIN ₹812.» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+FAIL out-topmovers-1440-light  CLS 0.0000
+  square highlight: a.flex.items-center.gap-3.py-3 «TATASTEEL Tata Steel ₹152.40 ↗» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «INFY Infosys ₹1,890.20 ↗+1.69%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «ITC Itc ₹455.30 ↗+1.38%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «SBIN State Bank Of India ₹812.» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «WIPRO Wipro ₹301.70 ↗+0.97%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «HCLTECH Hcl Technologies ₹1,71» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «BHARTIARTL Bharti Airtel ₹1,58» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «SUNPHARMA Sun Pharmaceutical I» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «NTPC Ntpc ₹362.80 ↗+0.58%» has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+  square highlight: a.flex.items-center.gap-3.py-3 «TITAN Titan Company ₹3,420.00 » has a hover or press background that isn't the shared row highlight (.row-hover) or fully round
+
+All loads:
+FAIL in-home-1440-light                 CLS 0.0000  square highlights: 10
+FAIL in-index-1440-light                CLS 0.0000  square highlights: 10
+FAIL in-orders-1440-light               CLS 0.0000  square highlights: 5
+FAIL in-topmovers-1440-light            CLS 0.0000  square highlights: 10
+FAIL in-watchlist-1440-light            CLS 0.0000  square highlights: 10
+FAIL out-index-1440-light               CLS 0.0001  square highlights: 10
+FAIL out-landing-1440-light             CLS 0.0000  square highlights: 10
+FAIL out-topmovers-1440-light           CLS 0.0000  square highlights: 10
+ok   out-watchlist-1440-light           CLS 0.0000
+
+Overlapping controls and square highlights fail the check even in report-only mode.
