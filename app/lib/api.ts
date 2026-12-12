@@ -303,7 +303,7 @@ export async function removeFromWatchlist(symbol: string): Promise<void> {
   await post("/transaction/removeWatchList", { scrip: symbol }, true);
 }
 
-export type OrderResult = "ok" | "insufficient" | "signedOut" | "error";
+export type OrderResult = "ok" | "queued" | "insufficient" | "signedOut" | "error";
 
 /** Largest order the backend accepts, in whole shares. */
 export const MAX_ORDER_QUANTITY = 100_000;
@@ -316,12 +316,65 @@ export const MAX_ORDER_QUANTITY = 100_000;
 export async function placeOrder(side: "BUY" | "SELL", symbol: string, quantity: number): Promise<OrderResult> {
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_ORDER_QUANTITY) return "error";
   try {
-    await post(side === "BUY" ? "/transaction/buyScrip" : "/transaction/sellScrip", { scrip: symbol, quantity }, true);
-    return "ok";
+    const res = await axios.post(
+      API_URL + (side === "BUY" ? "/transaction/buyScrip" : "/transaction/sellScrip"),
+      { scrip: symbol, quantity },
+      { headers: authHeaders() }
+    );
+    // 202: the market's closed and the server keeps the order for the next open.
+    return res.status === 202 ? "queued" : "ok";
   } catch (err) {
     if (statusOf(err) !== 401) return "error";
     const msg = String((err as AxiosError<{ message?: string }>)?.response?.data?.message ?? "");
     return /insufficient/i.test(msg) ? "insufficient" : "signedOut";
+  }
+}
+
+/** An after-market order: placed while the market was closed, filled at the next open. */
+export type PendingOrder = {
+  id: number;
+  symbol: string;
+  side: "BUY" | "SELL";
+  quantity: number;
+  status: "queued" | "filled" | "cancelled" | "rejected";
+  reason: string | null;
+  price: number | null;
+  createdAt: number;
+  doneAt: number | null;
+};
+
+const v2 = () => API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+
+/** Waiting orders and the latest finished ones, newest first. Empty where the server has none. */
+export async function getPending(): Promise<PendingOrder[]> {
+  try {
+    const res = await axios.get(v2() + "/me/pending", { headers: authHeaders() });
+    return (res.data?.orders ?? []).map((o: any) => ({
+      id: o.id,
+      symbol: o.symbol,
+      side: o.side,
+      quantity: o.quantity,
+      status: o.status,
+      reason: o.reason ?? null,
+      price: o.pricePaise != null ? o.pricePaise / 100 : null,
+      createdAt: Date.parse(o.createdAt),
+      doneAt: o.doneAt ? Date.parse(o.doneAt) : null,
+    }));
+  } catch (err) {
+    // A server without after-market orders answers 404: nothing waiting.
+    if (statusOf(err) === 404) return [];
+    throw err;
+  }
+}
+
+/** Cancels a waiting order. False when it had already filled or been cancelled. */
+export async function cancelPending(id: number): Promise<boolean> {
+  try {
+    await axios.delete(v2() + `/me/pending/${id}`, { headers: authHeaders() });
+    return true;
+  } catch (err) {
+    if (statusOf(err) === 404) return false;
+    throw err;
   }
 }
 
