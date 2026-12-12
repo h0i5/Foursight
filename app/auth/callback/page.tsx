@@ -1,62 +1,51 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { setCookie } from "cookies-next";
-import { tokenExpiry } from "@/app/lib/session";
+import { cookieOptions } from "@/app/lib/session";
 import Loading from "@/app/components/Loading";
 import { Suspense } from "react";
 
 function AuthCallbackContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const ran = useRef(false);
 
   useEffect(() => {
-    const token = searchParams.get("token");
-    const clientID = searchParams.get("clientID");
-    const username = searchParams.get("username");
-    const email = searchParams.get("email");
-    const error = searchParams.get("error");
+    // Once only: clearing the address below would otherwise run this again with no token.
+    if (ran.current) return;
+    ran.current = true;
+    // The server may send the sign-in in the fragment (#token=…), which never reaches a
+    // server log or a Referer header, or in the query string as it used to. Read either.
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const query = new URLSearchParams(window.location.search);
+    const read = (k: string) => hash.get(k) ?? query.get(k);
+    const token = read("token");
+    const clientID = read("clientID");
+    const username = read("username");
+    const email = read("email");
+    const error = read("error");
+
+    // Take the token out of the address bar and history straight away.
+    window.history.replaceState(null, "", "/auth/callback");
 
     if (error) {
-      router.push(`/login?error=${encodeURIComponent(error)}`);
+      router.replace(`/login?error=${encodeURIComponent(error)}`);
       return;
     }
 
     if (token && clientID && username) {
-      const expires = tokenExpiry(token);
-
-      // Store token in cookie (same way as traditional login)
-      setCookie("token", token, {
-        expires: expires,
-      });
-
-      // Store additional data if needed (optional)
-      if (clientID) {
-        setCookie("clientID", clientID, {
-          expires: expires,
-        });
-      }
-      if (username) {
-        setCookie("username", username, {
-          expires: expires,
-        });
-      }
-      if (email) {
-        setCookie("email", email, {
-          expires: expires,
-        });
-      }
-
-      // Redirect to dashboard
-      setTimeout(() => {
-        router.push("/dashboard");
-      }, 500);
+      const opts = cookieOptions(token);
+      setCookie("token", token, opts);
+      setCookie("clientID", clientID, opts);
+      setCookie("username", username, opts);
+      if (email) setCookie("email", email, opts);
+      // replace, not push: Back shouldn't return to this page.
+      router.replace("/dashboard");
     } else {
-      // Handle error - redirect back to login
-      router.push("/login?error=oauth_failed");
+      router.replace("/login?error=oauth_failed");
     }
-  }, [searchParams, router]);
+  }, [router]);
 
   return (
     <div className="flex flex-col min-h-screen bg-background">

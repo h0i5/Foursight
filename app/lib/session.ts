@@ -42,3 +42,12 @@ export function tokenExpiry(token: string): Date {
 export function username(): string {
   return parseJwt(getCookie("token") as string | undefined)?.username ?? "";
 }
+
+/**
+ * Options for the sign-in cookies: they expire with the token, go only over HTTPS on the
+ * live site, and aren't sent when another site links or posts here (SameSite=Lax).
+ */
+export function cookieOptions(token: string) {
+  const https = typeof location !== "undefined" && location.protocol === "https:";
+  return { expires: tokenExpiry(token), sameSite: "lax" as const, secure: https, path: "/" };
+}
