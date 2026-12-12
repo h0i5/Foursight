@@ -3,7 +3,10 @@
 #   same-look: builds main and the branch, opens the same pages at a phone and a desktop
 #              width on both, with the same fixed market data, and compares the screenshots
 #              pixel by pixel (scripts/same-look.mjs). A pull request that shouldn't change
-#              the UI should come back "0 differ". Diff images are uploaded when it doesn't.
+#              the UI should come back "0 differ". It reports, it doesn't fail: a pull request
+#              that changes the look on purpose differs too, and a red run there only sends a
+#              "run failed" email. Differences show as a warning and in the run summary, with
+#              the diff images uploaded.
 # Neither job needs secrets or touches the live site.
 name: CI
 
@@ -77,6 +80,8 @@ jobs:
           npm install --no-audit --no-fund playwright@1 pixelmatch@7 pngjs@7
           npx playwright install --with-deps chromium
       - name: Compare
+        id: compare
+        continue-on-error: true
         working-directory: ${{ runner.temp }}/look
         run: |
           cp "$GITHUB_WORKSPACE/branch/scripts/same-look.mjs" .
@@ -86,8 +91,11 @@ jobs:
         if: always()
         working-directory: ${{ runner.temp }}/look
         run: '{ echo "### Same-look check (main vs this branch)"; echo "\`\`\`"; cat report.txt 2>/dev/null; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
+      - name: Flag differences
+        if: steps.compare.outcome == 'failure'
+        run: echo "::warning title=Same look::Some screens differ from main. That's expected if this pull request changes the look on purpose; the run summary lists them."
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: steps.compare.outcome == 'failure'
         with:
           name: same-look-diffs
           path: ${{ runner.temp }}/look/out
