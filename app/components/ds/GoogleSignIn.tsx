@@ -81,7 +81,7 @@ export function GoogleSignIn({ context, label }: { context: "signin" | "signup";
               saveSession(await googleIdTokenSignIn(credential, nonce));
               router.replace("/dashboard");
             } catch {
-              toast.error({ title: "Google sign-in didn't work. Please try again." });
+              toast.error({ title: "Google sign-in failed", description: "Try again in a moment" });
               // Each nonce is good for one sign-in; set up a fresh one.
               setAttempt((n) => n + 1);
             }
