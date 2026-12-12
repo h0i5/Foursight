@@ -10,6 +10,7 @@ import { getAccount, getProfit, type Order } from "@/app/lib/api";
 import { ALLOC_COLORS, summarize, type Summary } from "@/app/lib/portfolio";
 import { pct, price, rupees, signedRupees } from "@/app/lib/format";
 import { OrderRow } from "./OrderRow";
+import { MarketToday } from "./MarketToday";
 
 function PortfolioPageInner() {
   const [sum, setSum] = useState<Summary | null>(null);
@@ -137,7 +138,8 @@ function PortfolioPageInner() {
         </div>
 
         <aside>
-          <div className="lg:sticky lg:top-24">
+          <div className="lg:sticky lg:top-24 space-y-12">
+            {sum && <MarketToday sum={sum} />}
             <Section title="Recent orders" action="See all" href="/portfolio/orders">
               {!orders ? (
                 <RowSkeleton rows={4} />
