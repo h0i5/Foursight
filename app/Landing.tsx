@@ -32,6 +32,7 @@ import {
 } from "@/app/lib/api";
 import { pct, price, rupees, signedRupees } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
+import { indexHref } from "@/app/lib/indices";
 
 const REFRESH_MS = 60_000;
 const START_CASH = 250000;
@@ -51,7 +52,6 @@ function useLive() {
   useEffect(() => {
     let alive = true;
     async function load() {
-      setOpen(marketOpen());
       getIndices().then((x) => alive && setIndices(x)).catch(() => alive && setIndices([]));
       getCandles(HILLS_SYMBOL)
         .then((c) => alive && setHills(c["1D"].length > 8 ? c["1D"] : c["1W"]))
@@ -78,11 +78,26 @@ function useLive() {
           .catch(() => alive && setSparks((s) => ({ ...s, [f.symbol]: s[f.symbol] ?? [] })))
       );
     }
-    load();
-    const t = setInterval(load, REFRESH_MS);
+    // Refresh only while someone can see the page and prices can move: a hidden tab, or a
+    // closed market after the first load, would only spend requests on the same numbers.
+    let loaded = false;
+    const tick = () => {
+      const isOpen = marketOpen();
+      setOpen(isOpen);
+      if (document.hidden || (loaded && !isOpen)) return;
+      loaded = true;
+      load();
+    };
+    const onVisible = () => {
+      if (!document.hidden && (!loaded || marketOpen())) tick();
+    };
+    tick();
+    const t = setInterval(tick, REFRESH_MS);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
       clearInterval(t);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 
@@ -487,19 +502,19 @@ function Market({ live }: { live: Live }) {
         {/* Phones: one line per index. Wider screens: side by side, large. */}
         <div className="mt-10 md:flex md:gap-x-14">
           {(ix.length ? ix : [null, null]).map((i, k) => (
-            <div key={i?.name ?? k} className="py-3 md:py-0">
+            <div key={i?.name ?? k} className="py-1 md:py-0">
               {i ? (
-                <div className="flex flex-wrap items-baseline gap-x-3 md:block">
+                <Link href={indexHref(i.name) ?? "/stocks"} className="flex flex-wrap items-baseline gap-x-3 md:block rounded-xl -mx-2 px-2 py-2 md:py-1 hover:bg-muted/50 transition-colors">
                   <div className="text-muted-foreground truncate min-w-0">{i.name}</div>
                   <div className="ml-auto md:ml-0 flex items-baseline gap-3 md:block whitespace-nowrap">
                     <div className="num text-lg md:text-3xl font-semibold md:mt-1">{price(i.value)}</div>
                     <Change change={i.change} changePct={i.changePct} mode="pct" className="md:hidden" />
                     <Change change={i.change} changePct={i.changePct} unit="points" className="hidden md:block mt-1" />
                   </div>
-                </div>
+                </Link>
               ) : (
                 <>
-                  <Skeleton className="h-6 w-full md:hidden" />
+                  <Skeleton className="h-6 my-2.5 w-full md:hidden" />
                   <div className="hidden md:block space-y-2.5">
                     <Skeleton className="h-4 w-20" />
                     <Skeleton className="h-8 w-40" />

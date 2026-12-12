@@ -8,6 +8,8 @@ import { haptic } from "@/app/lib/haptics";
 import { getAccount, placeOrder, MAX_ORDER_QUANTITY, type Account } from "@/app/lib/api";
 import { rupees, price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
+import { deliveryCharges } from "@/app/lib/charges";
+import { useMarketStatus } from "@/app/hooks/useMarketStatus";
 
 export type Side = "BUY" | "SELL";
 
@@ -40,6 +42,14 @@ export function OrderTicket({
   const total = qty * ltp;
   const tooMuch = side === "BUY" ? acct != null && total > acct.cash : qty > held;
   const buy = side === "BUY";
+  const market = useMarketStatus();
+  const charges = deliveryCharges(side, total).total;
+  // The most this order can be: what the cash covers when buying, what's held when selling.
+  const max = buy
+    ? acct && ltp > 0
+      ? Math.min(MAX_ORDER_QUANTITY, Math.floor(acct.cash / ltp))
+      : 0
+    : Math.min(MAX_ORDER_QUANTITY, held);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -78,9 +88,23 @@ export function OrderTicket({
       />
 
       <div>
-        <label htmlFor="qty" className="text-sm text-muted-foreground">
-          Shares
-        </label>
+        <div className="flex items-center justify-between">
+          <label htmlFor="qty" className="text-sm text-muted-foreground">
+            Shares
+          </label>
+          {max > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                haptic("select");
+                setQty(max);
+              }}
+              className="text-sm font-medium text-brand hover:underline underline-offset-4"
+            >
+              Max {max}
+            </button>
+          )}
+        </div>
         <div className="mt-2 flex items-center gap-2">
           <button
             type="button"
@@ -118,12 +142,21 @@ export function OrderTicket({
           <dt className="text-muted-foreground">{buy ? "Cash available" : "Shares you hold"}</dt>
           <dd className="num">{acct ? (buy ? rupees(acct.cash) : held) : "–"}</dd>
         </div>
+        <div className="flex justify-between py-2.5 border-b border-border">
+          <dt className="text-muted-foreground" title="Securities transaction tax, stamp duty, exchange and SEBI fees, and GST. Foursight doesn't charge these.">
+            Charges on a real trade
+          </dt>
+          <dd className="num text-muted-foreground">{total > 0 ? `≈ ${rupees(charges)}` : "–"}</dd>
+        </div>
         <div className="flex justify-between py-2.5">
           <dt className="font-semibold">Estimated total</dt>
           <dd className={cn("num font-semibold", tooMuch && "text-negative")}>{rupees(total)}</dd>
         </div>
       </dl>
 
+      {market && !market.open && (
+        <p className="text-sm text-muted-foreground -mb-2">The market's closed, so this fills now at the last price.</p>
+      )}
       <Button type="submit" size="lg" variant={buy ? "primary" : "danger"} disabled={busy || qty <= 0 || tooMuch}>
         {busy ? "Placing order…" : `${buy ? "Buy" : "Sell"} ${qty || ""} ${symbol}`}
       </Button>
