@@ -198,10 +198,25 @@ function Tape({ live }: { live: Live }) {
 
 /* ─── Pixel landscape drawn from today's NIFTYBEES line ───────────────── */
 
+/**
+ * Edge to edge on phones and tablets. On wide screens the scene sits in the
+ * page column with rounded corners: stretched across a big monitor, its fixed
+ * height cropped away the sky, the moon and the critter.
+ */
+function SceneFrame({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("lg:max-w-6xl lg:mx-auto lg:px-8", className)}>
+      <div className="lg:rounded-3xl lg:overflow-hidden">{children}</div>
+    </div>
+  );
+}
+
 function Scene({ live }: { live: Live }) {
   return (
     <section>
-      <PixelHills points={live.hills} awake={live.open} className="h-[180px] sm:h-[240px] md:h-[300px]" />
+      <SceneFrame>
+        <PixelHills points={live.hills} awake={live.open} className="h-[180px] sm:h-[240px] md:h-[300px]" />
+      </SceneFrame>
       <Wrap className="py-4 flex items-center gap-2 text-sm text-muted-foreground">
         <span className={cn("h-2 w-2 rounded-full shrink-0", live.open ? "bg-positive" : "bg-muted-foreground")} />
         {live.open
@@ -419,7 +434,9 @@ function Closing({ live }: { live: Live }) {
           Get started <ArrowRight className="h-4 w-4" />
         </LinkButton>
       </Wrap>
-      <PixelHills points={live.hills} awake={live.open} dusk className="mt-16 h-[200px] md:h-[320px]" />
+      <SceneFrame className="mt-16">
+        <PixelHills points={live.hills} awake={live.open} dusk className="h-[200px] md:h-[320px]" />
+      </SceneFrame>
     </section>
   );
 }
