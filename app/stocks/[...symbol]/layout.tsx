@@ -35,13 +35,17 @@ export default async function StockLayout({ children, params }: { children: Reac
   return (
     <>
       {full && (
-        <JsonLd
-          data={breadcrumbs([
-            ["Foursight", "/"],
-            ["Stocks", "/stocks"],
-            [name, `/stocks/${encodeURIComponent(symbol)}`],
-          ])}
-        />
+        <>
+          <JsonLd
+            data={breadcrumbs([
+              ["Foursight", "/"],
+              ["Stocks", "/stocks"],
+              [name, `/stocks/${encodeURIComponent(symbol)}`],
+            ])}
+          />
+          {/* Which company the page is about, so search engines and AI assistants match it to the ticker. */}
+          <JsonLd data={{ "@context": "https://schema.org", "@type": "Corporation", name, legalName: full, tickerSymbol: `NSE: ${symbol}` }} />
+        </>
       )}
       {children}
     </>

@@ -12,7 +12,8 @@ import { Section, wrap } from "@/app/components/ds/Section";
 import { StockRow, titleCase } from "@/app/components/ds/StockRow";
 import { Button, LinkButton } from "@/app/components/ds/Button";
 import { Sheet } from "@/app/components/ds/Sheet";
-import { Skeleton } from "@/app/components/ds/Skeleton";
+import { Skeleton, SkeletonText } from "@/app/components/ds/Skeleton";
+import { Hold } from "@/app/components/ds/Hold";
 import {
   addToWatchlist,
   removeFromWatchlist,
@@ -39,7 +40,7 @@ import { OrderTicket, type Side } from "./parts/OrderTicket";
 import { Depth } from "./parts/Depth";
 import { YourPosition } from "./parts/YourPosition";
 import { WaitingNote } from "@/app/portfolio/WaitingOrders";
-import { PastYear } from "./parts/PastYear";
+import { PastYear, PastYearSkeleton } from "./parts/PastYear";
 import { AppBar } from "@/app/components/ds/AppBar";
 
 export const runtime = "edge";
@@ -250,7 +251,24 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
           </div>
 
           <div className="mt-5 min-h-[88px]">
-            {quote ? (
+            {/* Held at last visit's height: the "opens at" line under the price shows only while
+                the market's closed. */}
+            <Hold
+              id="stock-price"
+              ready={!!quote}
+              fallback={
+                // The same line boxes as the price and change, so nothing moves when they load.
+                <>
+                  <span className="num big-num block">
+                    <Skeleton className="inline-block align-middle h-[0.8em] w-56" />
+                  </span>
+                  <span className="mt-3 block text-base">
+                    <Skeleton className="inline-block align-middle h-5 w-40" />
+                  </span>
+                </>
+              }
+            >
+            {quote && (
               <>
                 <RollingNumber
                   value={m ? m.big : `₹${price(shown)}`}
@@ -266,17 +284,8 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                   <p className="mt-1.5 text-sm text-muted-foreground">{opensLine(market?.label)}</p>
                 )}
               </>
-            ) : (
-              // The same line boxes as the price and change, so nothing moves when they load.
-              <>
-                <span className="num big-num block">
-                  <Skeleton className="inline-block align-middle h-11 w-56" />
-                </span>
-                <span className="mt-3 block text-base">
-                  <Skeleton className="inline-block align-middle h-5 w-40" />
-                </span>
-              </>
             )}
+            </Hold>
           </div>
 
           <PriceChart
@@ -301,7 +310,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               <YourPosition symbol={symbol} quote={quote} />
             </SignedIn>
             <Section title="Today">
-              {quote && (
+              {quote ? (
                 <div className="mb-6">
                   <div className="flex justify-between text-sm text-muted-foreground mb-2">
                     <span>Low <span className="num text-foreground">₹{price(quote.low)}</span></span>
@@ -314,6 +323,15 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                       style={{ left: `${dayPos}%` }}
                     />
                   </div>
+                </div>
+              ) : (
+                // The day's range while the quote loads: the same line and bar, so the grid below stays put.
+                <div aria-hidden className="mb-6">
+                  <div className="flex justify-between text-sm mb-2">
+                    <SkeletonText bar="w-24" />
+                    <SkeletonText bar="w-24" />
+                  </div>
+                  <div className="h-1.5 bg-muted" />
                 </div>
               )}
               <StatGrid
@@ -329,10 +347,12 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               />
             </Section>
 
-            <PastYear year={candles?.["1Y"]} quote={quote} />
+            <Hold id="past-year" ready={!!quote && !!candles} fallback={<PastYearSkeleton />} className="empty:hidden">
+              <PastYear year={candles?.["1Y"]} quote={quote} />
+            </Hold>
 
             <Section title="Order book">
-              <Depth symbol={symbol} />
+              <Depth symbol={symbol} hold="depth" />
             </Section>
           </div>
         </div>
@@ -343,11 +363,9 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               <h2 className="font-display text-xl font-semibold mb-4">Trade {symbol}</h2>
               <AuthSwitch
                 signedIn={
-                  quote ? (
-                    <OrderTicket symbol={symbol} ltp={quote.ltp} side={side} onSide={setSide} />
-                  ) : (
-                    <Skeleton className="h-64 w-full !rounded-none" />
-                  )
+                  <Hold id="ticket" ready={!!quote} fallback={<Skeleton className="h-64 w-full !rounded-none" />}>
+                    {quote && <OrderTicket symbol={symbol} ltp={quote.ltp} side={side} onSide={setSide} />}
+                  </Hold>
                 }
                 signedOut={<SignInNudge />}
               />

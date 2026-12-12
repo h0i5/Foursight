@@ -6,10 +6,11 @@ import { FaGithub } from "react-icons/fa";
 import { LinkButton } from "@/app/components/ds/Button";
 import { Avatar } from "@/app/components/ds/Avatar";
 import { Change } from "@/app/components/ds/Change";
-import { Skeleton } from "@/app/components/ds/Skeleton";
+import { Skeleton, SkeletonText } from "@/app/components/ds/Skeleton";
 import { PriceChart, measured, type Hover } from "@/app/components/ds/PriceChart";
 import { RollingNumber } from "@/app/components/ds/RollingNumber";
 import { titleCase } from "@/app/lib/text";
+import { FAQ } from "@/app/lib/faq";
 import { haptic } from "@/app/lib/haptics";
 import { wrap } from "@/app/components/ds/Section";
 import { Spark } from "@/app/components/landing/Spark";
@@ -461,16 +462,18 @@ function HeroStock({ live }: { live: Live }) {
     return (
       // Same layout as the loaded card, so nothing moves when the prices arrive.
       <div className="w-full max-w-md md:justify-self-end min-w-0">
-        <div className="flex items-center gap-2.5">
-          <Skeleton className="h-9 w-9" />
-          <div className="space-y-1.5">
-            <Skeleton className="h-3.5 w-32" />
-            <Skeleton className="h-3 w-20" />
-          </div>
-        </div>
-        <div className="text-[32px] md:text-[40px] leading-none font-semibold tracking-tight mt-4">
-          <Skeleton className="inline-block align-top h-10 w-48" />
-        </div>
+        <span className="flex w-fit items-center gap-2.5">
+          <span className="h-9 w-9 shrink-0 rounded-full bg-muted animate-pulse" />
+          <span className="min-w-0">
+            <SkeletonText className="text-sm font-semibold" bar="w-32" />
+            <SkeletonText className="text-xs" bar="w-20" />
+          </span>
+        </span>
+        {/* The real number, hidden under a bar: the same line box as the loaded price. */}
+        <span className="relative block mt-4">
+          <RollingNumber value="₹0,000.00" className="num block text-[32px] md:text-[40px] leading-none font-semibold tracking-tight invisible" />
+          <Skeleton className="absolute left-0 top-1/2 -translate-y-1/2 h-8 md:h-10 w-48" />
+        </span>
         <div className="text-sm leading-5 mt-2.5 min-h-5">
           <Skeleton className="inline-block align-middle h-3.5 w-32" />
         </div>
@@ -487,7 +490,9 @@ function HeroStock({ live }: { live: Live }) {
   const label = hover ? "" : range === "1D" ? (live.open ? "today" : "at close") : { "1W": "past week", "1M": "past month", "1Y": "past year" }[range];
   return (
     <div className="w-full max-w-md md:justify-self-end min-w-0">
-      <Link href={`/stocks/${encodeURIComponent(q.symbol)}`} className="hit inline-flex items-center gap-2.5 group">
+      {/* flex, not inline-flex: an inline box's height follows its first item's baseline, which
+          moves when the logo replaces the letter, and the price below would jump. */}
+      <Link href={`/stocks/${encodeURIComponent(q.symbol)}`} className="hit flex w-fit items-center gap-2.5 group">
         <Avatar symbol={q.symbol} size={36} />
         <span className="min-w-0">
           <span className="block text-sm font-semibold truncate group-hover:text-brand">{name}</span>
@@ -567,9 +572,21 @@ function Market({ live }: { live: Live }) {
                 <Change change={m.change} changePct={m.changePct} mode="pct" className="hidden md:block text-right" />
               </Link>
             ) : (
-              <div key={i} className="flex items-center gap-3 py-4">
-                <div className="h-10 w-10 rounded-full bg-muted animate-pulse" />
-                <Skeleton className="h-4 w-40" />
+              // Same boxes and line heights as a loaded row.
+              <div key={i} aria-hidden className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 -mx-4 px-4">
+                <span className="flex items-center gap-3 min-w-0">
+                  <span className="h-10 w-10 shrink-0 rounded-full bg-muted animate-pulse" />
+                  <span className="min-w-0 flex-1">
+                    <SkeletonText className="font-semibold" bar="w-40" />
+                    <SkeletonText className="text-sm" bar="w-20" />
+                  </span>
+                </span>
+                <span className="hidden md:block" />
+                <span className="flex flex-col items-end">
+                  <SkeletonText className="num font-semibold" bar="w-20" />
+                  <SkeletonText className="md:hidden text-sm" bar="w-12" />
+                </span>
+                <SkeletonText className="hidden md:block text-right" bar="w-12" />
               </div>
             )
           )}
@@ -586,13 +603,6 @@ function Market({ live }: { live: Live }) {
 }
 
 /* ─── Questions ───────────────────────────────────────────────────────── */
-
-const FAQ = [
-  ["Is it free?", "Yes. There's nothing to pay for and no card to add."],
-  ["Can I lose real money?", "No. You can't put money into Foursight or take any out. Every rupee in your account is practice money."],
-  ["Where do the prices come from?", "They follow the NSE during market hours, 9:15 AM to 3:30 PM on weekdays. When the market's closed, you'll see the last price."],
-  ["Which stocks can I trade?", "Over 2,000 companies listed on the NSE, from the Nifty 50 down to small caps."],
-];
 
 function Faq() {
   const [open, setOpen] = useState<number | null>(null);

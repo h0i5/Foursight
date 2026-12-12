@@ -51,7 +51,7 @@ export function StockRow({
       {right ?? (
         <div className="text-right shrink-0">
           {ltp != null && <div className="num font-semibold">₹{price(ltp)}</div>}
-          {change != null && changePct != null && <Change change={change} changePct={changePct} mode="pct" className="text-sm" />}
+          {change != null && changePct != null && <Change change={change} changePct={changePct} mode="pct" className="block text-sm" />}
         </div>
       )}
     </Link>

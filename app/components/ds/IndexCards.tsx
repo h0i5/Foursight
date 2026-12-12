@@ -6,7 +6,7 @@ import { cn } from "@/app/lib/utils";
 import { Spark } from "@/app/components/landing/Spark";
 import { Change } from "./Change";
 import { IndexIcon } from "./IndexIcon";
-import { Skeleton } from "./Skeleton";
+import { Skeleton, SkeletonText } from "./Skeleton";
 
 /**
  * The indices as small cards: logo and name, level and day change, and today's line, which runs
@@ -27,10 +27,10 @@ export function IndexCards({
   layout?: "lead" | "row";
   className?: string;
 }) {
-  const row = layout === "row";
   const card =
     "relative overflow-hidden w-[168px] shrink-0 snap-start md:w-auto rounded-[20px] border border-border p-4 pb-0";
-  const foot = "-mx-4 mt-auto";
+  const row = layout === "row";
+  const foot = "-mx-4 mt-auto flex flex-col";
   // Six tracks: the lead pair spans three each, and the rest share the next row evenly, so a
   // missing index never leaves an empty cell. Full-width pages put every card in one row from 1024px.
   const n = indices?.length ?? 5;
@@ -43,6 +43,7 @@ export function IndexCards({
   const wide = (lead: boolean, on: string, off: string) => (lead ? cn(on, row && off) : "");
   const big = (lead: boolean) => wide(lead, "md:text-[22px]", "lg:text-lg lg:leading-tight");
   const tall = (lead: boolean) => wide(lead, "md:h-16", "lg:h-11");
+  const dot = (lead: boolean) => wide(lead, "md:h-8 md:w-8", "lg:h-7 lg:w-7");
   return (
     <div
       className={cn(
@@ -78,9 +79,9 @@ export function IndexCards({
               </span>
               <span className="block">
                 <span className={cn("block num text-lg font-semibold leading-tight", big(lead))}>{price(ix.value)}</span>
-                <Change change={ix.change} changePct={ix.changePct} mode="pct" className="text-sm" />
+                <Change change={ix.change} changePct={ix.changePct} mode="pct" className="block text-sm" />
               </span>
-              <span className={cn(foot, "block")}>
+              <span className={foot}>
                 {info && !days[info.id] ? (
                   <Skeleton className={cn("h-11 w-full rounded-none", tall(lead))} />
                 ) : (
@@ -96,16 +97,19 @@ export function IndexCards({
               </span>
             </Link>
           ) : (
-            <div key={i} className={cn(card, span(lead), "flex flex-col gap-3")}>
-              <span className="flex items-center gap-2.5">
-                <Skeleton className="h-7 w-7 rounded-full shrink-0" />
-                <Skeleton className="h-3 w-16" />
+            // The same boxes and line heights as a loaded card, so nothing moves when data arrives.
+            <div key={i} aria-hidden className={cn(card, span(lead), "flex flex-col gap-3")}>
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span className={cn("h-7 w-7 shrink-0 rounded-full bg-muted animate-pulse", dot(lead))} />
+                <SkeletonText className="text-sm flex-1" bar="w-16" />
               </span>
-              <span className="space-y-2">
-                <Skeleton className="h-5 w-24" />
-                <Skeleton className="h-3 w-12" />
+              <span className="block">
+                <SkeletonText className={cn("num text-lg font-semibold leading-tight", big(lead))} bar="w-24" />
+                <SkeletonText className="text-sm" bar="w-12" />
               </span>
-              <Skeleton className={cn(foot, "h-11 rounded-none", tall(lead))} />
+              <span className={foot}>
+                <Skeleton className={cn("h-11 w-full rounded-none", tall(lead))} />
+              </span>
             </div>
           );
         })}

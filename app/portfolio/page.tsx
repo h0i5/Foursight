@@ -5,7 +5,8 @@ import { Segmented } from "@/app/components/ds/Segmented";
 import { Page, Section } from "@/app/components/ds/Section";
 import { Change } from "@/app/components/ds/Change";
 import { StockRow } from "@/app/components/ds/StockRow";
-import { RowSkeleton, Skeleton } from "@/app/components/ds/Skeleton";
+import { RowSkeleton, Skeleton, SkeletonText } from "@/app/components/ds/Skeleton";
+import { Hold } from "@/app/components/ds/Hold";
 import { Empty } from "@/app/components/ds/Empty";
 import { getAccount, getProfit, type Order } from "@/app/lib/api";
 import { ALLOC_COLORS, summarize, type Summary } from "@/app/lib/portfolio";
@@ -58,7 +59,10 @@ function PortfolioPageInner() {
         <div className="min-w-0 space-y-14">
           <div>
             <p className="text-muted-foreground">Your portfolio</p>
-            {sum ? (
+            {/* Held at the height it had last visit (see Hold), with a skeleton of the same shape
+                for a first visit. */}
+            <Hold id="pf-top" ready={!!sum} fallback={<TopSkeleton />}>
+            {sum && (
               <>
                 <div className="num big-num mt-2">{rupees(sum.total)}</div>
                 {sum.positions.length > 0 && (
@@ -99,15 +103,22 @@ function PortfolioPageInner() {
                 </div>
                 <WaitingNote className="mt-3 rounded-2xl bg-muted px-4 py-3" />
               </>
-            ) : (
-              <>
-                <Skeleton className="h-12 w-60 mt-3" />
-                <Skeleton className="h-5 w-44 mt-4" />
-                <Skeleton className="h-32 w-full mt-6 !rounded-[24px]" />
-              </>
             )}
+            </Hold>
           </div>
 
+          <Hold
+            id="pf-holdings"
+            ready={!!sum}
+            fallback={
+              <section className="min-w-0">
+                <div className="flex items-center justify-between gap-4 pb-2.5 border-b border-border">
+                  <h2 className="font-display text-xl font-semibold tracking-tight">Holdings</h2>
+                </div>
+                <RowSkeleton rows={5} hold="pf-holdings" />
+              </section>
+            }
+          >
           <section className="min-w-0">
             {/* Each holding, apart from the totals above: the header is just the count and
                 the switch between the return since buying and today's change. */}
@@ -128,11 +139,9 @@ function PortfolioPageInner() {
                 />
               )}
             </div>
-            {!sum ? (
-              <RowSkeleton />
-            ) : sum.positions.length ? (
+            {!sum ? null : sum.positions.length ? (
               <div>
-                <div className="hidden md:grid grid-cols-[minmax(0,1fr)_110px_120px_150px] gap-4 text-xs text-muted-foreground py-2.5 border-b border-border">
+                <div className="hidden md:grid grid-cols-[minmax(0,1fr)_100px_120px_180px] gap-4 text-xs text-muted-foreground py-2.5 border-b border-border">
                   <span>Stock</span>
                   <span className="text-right">Avg price</span>
                   <span className="text-right">Value</span>
@@ -157,7 +166,7 @@ function PortfolioPageInner() {
                         </>
                       }
                       right={
-                        <div className="flex flex-col md:grid md:grid-cols-[110px_120px_150px] md:items-center gap-x-4 text-right shrink-0">
+                        <div className="flex flex-col md:grid md:grid-cols-[100px_120px_180px] md:items-center gap-x-4 text-right shrink-0">
                           <span className="num text-muted-foreground hidden md:block">₹{price(p.avgPrice)}</span>
                           <span className="num font-semibold">{rupees(p.value)}</span>
                           <span className={`num text-sm whitespace-nowrap ${tone}`}>
@@ -173,24 +182,56 @@ function PortfolioPageInner() {
               <Empty title="You don't own any stocks yet" body="Find a company you know and buy a few shares with your practice money." action="Explore stocks" href="/stocks" />
             )}
           </section>
+          </Hold>
         </div>
 
         <aside>
-          <div className="lg:sticky lg:top-24 space-y-12">
+          <Hold
+            id="pf-aside"
+            className="lg:sticky lg:top-24"
+            ready={!!sum && !!orders}
+            fallback={
+              <Section title="Recent orders" action="See all" href="/portfolio/orders">
+                <RowSkeleton rows={4} hold="pf-aside" />
+              </Section>
+            }
+          >
+          <div className="space-y-10">
             {sum && <MarketToday sum={sum} />}
             <Section title="Recent orders" action="See all" href="/portfolio/orders">
-              {!orders ? (
-                <RowSkeleton rows={4} />
-              ) : orders.length ? (
-                orders.slice(0, 6).map((o, i) => <OrderRow key={i} order={o} compact />)
+              {!orders ? null : orders.length ? (
+                orders.slice(0, 4).map((o, i) => <OrderRow key={i} order={o} compact />)
               ) : (
                 <p className="text-muted-foreground py-4">Your trades will show up here.</p>
               )}
             </Section>
           </div>
+          </Hold>
         </aside>
       </div>
     </Page>
+  );
+}
+
+/** The balance and summary card while loading: the same boxes and line heights. */
+function TopSkeleton() {
+  const bar = "bg-foreground/10";
+  return (
+    <div aria-hidden>
+      <SkeletonText className="num big-num mt-2" bar="w-60" />
+      <SkeletonText className="mt-3 text-base" bar="w-44" />
+      <div className="mt-6 rounded-[24px] bg-muted p-4 md:p-5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3.5">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i}>
+              <SkeletonText className="text-xs" bar={`w-14 ${bar}`} />
+              <SkeletonText className="num font-semibold" bar={`w-20 ${bar}`} />
+            </div>
+          ))}
+        </div>
+        <Skeleton className={`mt-4 h-1.5 w-full ${bar}`} />
+      </div>
+    </div>
   );
 }
 

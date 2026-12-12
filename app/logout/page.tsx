@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { deleteCookie } from "cookies-next";
-import Loading from "@/app/components/Loading";
+import { StatusScreen } from "@/app/components/ds/StatusScreen";
 import { forgetProfile } from "@/app/lib/profile";
 
 export default function Logout() {
@@ -13,5 +13,5 @@ export default function Logout() {
     // signed-in visitor to /dashboard and would land there, signed out.
     window.location.replace("/");
   }, []);
-  return <Loading />;
+  return <StatusScreen busy title="Signing you out" />;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { Hold } from "@/app/components/ds/Hold";
 import { AutoHeight } from "@/app/components/ds/AutoHeight";
 import { useEffect, useMemo, useState } from "react";
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
@@ -13,7 +14,8 @@ export type DepthView = "table" | "ladder" | "chart";
 const qtyFmt = (n: number) => n.toLocaleString("en-IN");
 
 /** The order book, in three styles to compare: side by side, a price ladder, or a depth chart. */
-export function Depth({ symbol, view: initial = "table", switcher = true }: { symbol: string; view?: DepthView; switcher?: boolean }) {
+/** `hold`: an id for <Hold>, so the book keeps last visit's height while it loads. */
+export function Depth({ symbol, view: initial = "table", switcher = true, hold }: { symbol: string; view?: DepthView; switcher?: boolean; hold?: string }) {
   const [d, setD] = useState<DepthData | null>(null);
   const [view, setView] = useState<DepthView>(initial);
   useEffect(() => {
@@ -45,6 +47,7 @@ export function Depth({ symbol, view: initial = "table", switcher = true }: { sy
         />
       )}
       <AutoHeight>
+      <Hold id={hold ?? "depth-other"} ready={!!d || !hold} fallback={<div className="h-56" />}>
       {!d ? (
         <div className="h-56" />
       ) : empty ? (
@@ -81,6 +84,7 @@ export function Depth({ symbol, view: initial = "table", switcher = true }: { sy
           </div>
         </>
       )}
+      </Hold>
       </AutoHeight>
     </div>
   );

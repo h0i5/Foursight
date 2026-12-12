@@ -1,0 +1,45 @@
+# Contributing to Foursight
+
+## Loading without layout shift
+
+Nothing on a page may move while it loads, and a signed-in visitor must never see the
+signed-out page, even for one frame. The **Load check** workflow
+(`scripts/load-check.mjs`) loads every page signed out and signed in, on a phone, a laptop and
+a big screen, in light and dark, with slow prices, fonts and logos. It fails a pull request on
+any layout shift or wrong sign-in state. Keep it green when you add, change or remove things.
+
+### Sign-in state
+
+- An inline script in `<head>` (`app/lib/auth-script.ts`) sets `<html data-auth="in|out">`
+  from the sign-in cookie before the first paint. Pages are static HTML, so React can't know
+  until it starts.
+- Anything that differs by sign-in state goes through `AuthSwitch`, `SignedIn` or `SignedOut`
+  (`app/components/auth/AuthState.tsx`). Never `loggedIn && …` or `loggedIn ? a : b` in what's
+  drawn: that renders the signed-out version first. `useLoggedIn()` is fine for effects and
+  handlers.
+- The wrappers use `display: contents`, which takes no margin. Space their parent with
+  `flex flex-col gap-*`, not `space-y-*`.
+- Values a server component needs (like that script) live in plain modules, not in a
+  `"use client"` file, or they arrive as client references instead of their value.
+
+### Skeletons
+
+- A skeleton is the real component's loading state: the same boxes, padding and line heights,
+  so it is exactly as tall as what replaces it.
+- Text: `<SkeletonText className="…the real text's classes…" bar="w-24" />`. The bar sits in a
+  line box of that font size and line height.
+- Stock lists: `<RowSkeleton rows={n} />` with the exact number of rows the list shows. Keep
+  that number in one constant used by both the fetch or `slice` and the skeleton.
+- Something that only appears after data arrives (a section, a range bar, a note) gets a
+  placeholder of its own size while loading. Don't render nothing and then pop in.
+- A block whose height depends on the account (holdings, orders, watchlist, your position):
+  wrap it in `<Hold id="…">` (`app/components/ds/Hold.tsx`). It saves the loaded height in
+  the browser, and a script in `<head>` gives the loading block that height on the next visit.
+  Inside a `Hold`, use `<RowSkeleton hold="…same id…" />` so the rows fill it.
+- Fonts use `display: "optional"`, so text never re-wraps when a font arrives late.
+- Logos and pictures always have a fixed size (see `Avatar`).
+
+### Adding a page
+
+Add it to `PUBLIC` and/or `PRIVATE` in `scripts/load-check.mjs`, with fake data for any new
+API call in its `API` table, so the check covers it.

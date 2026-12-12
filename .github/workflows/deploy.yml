@@ -1,0 +1,62 @@
+# Puts main live on Vercel at most every 30 minutes, so a busy day of merges stays under
+# Vercel's free limit of 100 deployments a day (at most 48 from this workflow).
+#
+# Every half hour it compares main with the `vercel-live` tag (the last commit it sent to
+# Vercel). If main has moved, it calls the Vercel deploy hook and moves the tag. Nothing new on
+# main means no deploy. To ship straight away, run it from the Actions tab ("Run workflow").
+#
+# Needs one secret, VERCEL_DEPLOY_HOOK: the URL from Vercel > Project > Settings > Git >
+# Deploy Hooks, for branch main. Without it the workflow only reports what it would do.
+# Vercel's own deploy on every push to main is turned off in vercel.json once the hook works.
+name: Deploy
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write # moves the vercel-live tag
+
+concurrency:
+  group: vercel-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Has main moved since the last deploy?
+        id: check
+        run: |
+          head=$(git rev-parse HEAD)
+          live=$(git ls-remote --tags origin refs/tags/vercel-live | cut -f1)
+          echo "main: $head"
+          echo "live: ${live:-none}"
+          if [ "$head" = "$live" ]; then
+            echo "Nothing new on main."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to Vercel
+        if: steps.check.outputs.deploy == 'true'
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::VERCEL_DEPLOY_HOOK isn't set, so nothing was deployed."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" -o /dev/null -w "Vercel answered %{http_code}\n"
+          git tag -f vercel-live "${{ steps.check.outputs.head }}"
+          git push -f origin refs/tags/vercel-live
+          echo "Sent ${{ steps.check.outputs.head }} to Vercel." >> "$GITHUB_STEP_SUMMARY"

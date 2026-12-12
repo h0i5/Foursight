@@ -6,7 +6,8 @@ import { ArrowUpRight } from "lucide-react";
 import { Page, Section } from "@/app/components/ds/Section";
 import { TextTabs } from "@/app/components/ds/TextTabs";
 import { StockRow } from "@/app/components/ds/StockRow";
-import { RowSkeleton, Skeleton } from "@/app/components/ds/Skeleton";
+import { RowSkeleton, SkeletonText } from "@/app/components/ds/Skeleton";
+import { Hold } from "@/app/components/ds/Hold";
 import { Change } from "@/app/components/ds/Change";
 import { Empty } from "@/app/components/ds/Empty";
 import {
@@ -33,6 +34,10 @@ import { INDICES, getIndexDay, type IndexId } from "@/app/lib/indices";
 import { IndexCards } from "@/app/components/ds/IndexCards";
 import { cn } from "@/app/lib/utils";
 import { InstallPrompt } from "@/app/components/pwa/InstallPrompt";
+
+// Rows in Biggest companies; the skeleton holds space for exactly this many.
+const CAPS = 10;
+const MOVERS = 4;
 
 function greeting() {
   const h = new Date().getHours();
@@ -79,7 +84,9 @@ export default function DashboardPage() {
         <div className="min-w-0 space-y-14">
           {/* Balance */}
           <div>
-            <p className="text-muted-foreground">{hello}{name && `, ${name}`}</p>
+            {/* The greeting depends on the time here, so it fills in after the page starts; the line is
+                always there so nothing below moves. */}
+            <p className="text-muted-foreground">{hello ? `${hello}${name ? `, ${name}` : ""}` : "\u00a0"}</p>
             {sum ? (
               <Link href="/portfolio" className="group inline-block mt-2">
                 <span className="num big-num block">{rupees(sum.total)}</span>
@@ -93,10 +100,11 @@ export default function DashboardPage() {
                 </span>
               </Link>
             ) : (
-              <>
-                <Skeleton className="h-12 w-60 mt-3" />
-                <Skeleton className="h-5 w-44 mt-4" />
-              </>
+              // Same boxes as the loaded link above: an inline block with the big number and one line.
+              <span aria-hidden className="inline-block mt-2">
+                <SkeletonText className="num big-num" bar="w-60" />
+                <SkeletonText className="mt-3" bar="w-44" />
+              </span>
             )}
           </div>
 
@@ -129,9 +137,9 @@ export default function DashboardPage() {
                   <div key={key} className="min-w-0">
                     <h3 className={cn("text-sm font-semibold mt-2 mb-1", tone)}>{title}</h3>
                     {!movers ? (
-                      <RowSkeleton rows={4} />
+                      <RowSkeleton rows={MOVERS} />
                     ) : list.length ? (
-                      list.slice(0, 4).map((m) => <StockRow key={m.symbol} {...m} />)
+                      list.slice(0, MOVERS).map((m) => <StockRow key={m.symbol} {...m} />)
                     ) : (
                       <p className="text-muted-foreground py-6">Nothing to show here yet today.</p>
                     )}
@@ -144,17 +152,17 @@ export default function DashboardPage() {
 
           {/* Market cap */}
           <Section title="Biggest companies">
-            {!caps ? (
-              <RowSkeleton />
-            ) : (
-              <div>
-                <div className="hidden md:grid grid-cols-[minmax(0,1fr)_120px_120px_110px] gap-4 text-sm text-muted-foreground pb-2 border-b border-border">
-                  <span>Company</span>
-                  <span className="text-right">Price</span>
-                  <span className="text-right">Today</span>
-                  <span className="text-right">Market cap</span>
-                </div>
-                {caps.slice(0, 10).map((r) => (
+            <div>
+              <div className="hidden md:grid grid-cols-[minmax(0,1fr)_120px_120px_110px] gap-4 text-sm text-muted-foreground pb-2 border-b border-border">
+                <span>Company</span>
+                <span className="text-right">Price</span>
+                <span className="text-right">Today</span>
+                <span className="text-right">Market cap</span>
+              </div>
+              {!caps ? (
+                <RowSkeleton rows={CAPS} />
+              ) : (
+                caps.slice(0, CAPS).map((r) => (
                   <StockRow
                     key={r.symbol}
                     symbol={r.symbol}
@@ -167,9 +175,9 @@ export default function DashboardPage() {
                       </div>
                     }
                   />
-                ))}
-              </div>
-            )}
+                ))
+              )}
+            </div>
           </Section>
         </div>
 
@@ -177,13 +185,13 @@ export default function DashboardPage() {
         <aside>
           <div className="lg:sticky lg:top-24">
             <Section title="Watchlist" action="Edit" href="/watchlist">
-              {!watch ? (
-                <RowSkeleton rows={4} />
-              ) : watch.length ? (
-                watch.slice(0, 8).map((w) => <StockRow key={w.symbol} {...w} name={companyName(w.symbol)} />)
-              ) : (
-                <Empty title="Nothing here yet" body="Tap the star on any stock to follow it here." action="Explore stocks" href="/stocks" />
-              )}
+              <Hold id="home-watch" ready={!!watch} fallback={<RowSkeleton rows={4} hold="home-watch" />}>
+                {watch?.length ? (
+                  watch.slice(0, 8).map((w) => <StockRow key={w.symbol} {...w} name={companyName(w.symbol)} />)
+                ) : (
+                  <Empty title="Nothing here yet" body="Tap the star on any stock to follow it here." action="Explore stocks" href="/stocks" />
+                )}
+              </Hold>
             </Section>
             <InstallPrompt className="mt-10" />
           </div>

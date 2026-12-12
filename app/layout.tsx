@@ -2,24 +2,28 @@ import type { Metadata, Viewport } from "next";
 import { SearchHost } from "@/app/components/search/SearchHost";
 import { TASA_Orbiter, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { HOLD_SCRIPT } from "@/app/lib/hold";
 
 // TASA Orbiter for headings and numbers, Geist for text.
+// display "optional": if a font isn't ready within about 100ms (first visit on a slow line) the
+// page keeps the fallback for that load instead of swapping mid-read, which re-wraps text and
+// moves things. The fonts are preloaded and cached, so later loads use them from the first frame.
 const display = TASA_Orbiter({
   subsets: ["latin"],
   variable: "--font-display",
-  display: "swap",
+  display: "optional",
 });
 
 const sans = Geist({
   subsets: ["latin"],
   variable: "--font-sans",
-  display: "swap",
+  display: "optional",
 });
 
 const mono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
-  display: "swap",
+  display: "optional",
 });
 import { Analytics } from "@vercel/analytics/react";
 import { Toaster } from "@/app/components/ds/Toast";
@@ -28,9 +32,10 @@ import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/Footer";
 import TabBar from "./components/navbar/TabBar";
 import { PwaSetup } from "./components/pwa/PwaSetup";
+import { WebMcp } from "./components/agent/WebMcp";
 import { AuthSync } from "./components/auth/AuthState";
 import { AUTH_SCRIPT } from "./lib/auth-script";
-import { AUTHOR_URL, DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "./lib/site";
+import { AUTHOR_URL, DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE, absolute } from "./lib/site";
 import { HOME_CARD } from "./lib/seo";
 
 // Search Console and Bing Webmaster verification codes, set in Vercel's environment settings.
@@ -89,7 +94,14 @@ export const metadata: Metadata = {
   verification,
   // Installed on an iPhone or iPad: opens full screen with Foursight's name and launch screen.
   appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default", startupImage },
-  other: { "apple-mobile-web-app-capable": "yes" },
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+    // Where agents can search Foursight and read about it (Search for Agents).
+    "agent:endpoint": absolute("/.well-known/search?q={query}"),
+    "agent:method": "GET",
+    "agent:instructions": "Search NSE stocks and indices by company name or symbol. Results are Markdown with links to each page and its Markdown version.",
+    "agent:documentation": absolute("/llms.txt"),
+  },
 };
 
 export const viewport: Viewport = {
@@ -110,7 +122,10 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* Sets <html data-auth> from the sign-in cookie before anything paints. */}
-        <script dangerouslySetInnerHTML={{ __html: AUTH_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `${AUTH_SCRIPT};${HOLD_SCRIPT}` }} />
+        {/* Everything agents can use here: MCP server, search, skill and docs. */}
+        <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json" />
+        <link rel="api-catalog" href="/.well-known/api-catalog" />
       </head>
       <body className={`${display.variable} ${sans.variable} ${mono.variable} font-sans`}>
         <ThemeProvider>
@@ -127,6 +142,7 @@ export default function RootLayout({
           <AuthSync />
           <Toaster />
           <PwaSetup />
+          <WebMcp />
           <Analytics />
         </ThemeProvider>
       </body>
