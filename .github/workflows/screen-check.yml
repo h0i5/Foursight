@@ -29,18 +29,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts/ui-matrix.mjs
+          sparse-checkout: |
+            scripts/ui-matrix.mjs
+            .github/actions/playwright
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install Playwright and Chromium
-        working-directory: ${{ runner.temp }}
-        run: |
-          mkdir pw && cd pw
-          npm init -y >/dev/null
-          npm install --no-audit --no-fund playwright@1
-          npx playwright install --with-deps chromium
+        uses: ./.github/actions/playwright
+        with:
+          dir: pw
       - name: Check the site
         working-directory: ${{ runner.temp }}/pw
         env:
