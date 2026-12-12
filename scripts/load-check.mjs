@@ -19,6 +19,7 @@
 //     see this" prompt was visible at any point; signed out, the account button was.
 // Screenshots of the first frames and the settled page are saved for every failure.
 // Exits 1 when anything fails, unless REPORT_ONLY=1.
+// Env: SIZES ("390x844,1440x900"), THEMES ("light,dark"), PAGES ("home,stock"), CLS_LIMIT.
 import fs from "node:fs";
 import http from "node:http";
 
@@ -154,16 +155,42 @@ const API = {
     nextBefore: null,
   }),
   "/me/pending": () => ({ orders: [], queueing: true }),
+  "/market/indices": () => ({
+    indices: [
+      ["NIFTY", 24850.2, 120.4],
+      ["SENSEX", 81520.4, 402.9],
+      ["BANKNIFTY", 53210.7, -210.3],
+      ["FINNIFTY", 23980.1, 40.2],
+      ["NIFTYMIDSELECT", 12890.5, 15.6],
+    ].map(([id, v, ch]) => ({
+      id,
+      quote: { price: v, prevClose: v - ch, open: v - ch / 2, high: v + 40, low: v - ch - 40, change: ch, changePct: (ch / (v - ch)) * 100 },
+    })),
+  }),
 };
 
-const lookup = (pathname) => API[pathname.replace(/^\/api\/v[12]/, "")];
+// [time ms, open, high, low, close, volume] rows, as /market/indices/:id/candles answers.
+const indexCandles = (n, stepS, base) => ({
+  candles: wave(n, stepS, base).map(([t, c]) => [t * 1000, c, c + 5, c - 5, c, 0]),
+});
+const RANGE_STEP = { "1D": [75, 300], "1W": [80, 3600], "1M": [90, 8 * 3600], "1Y": [120, 3 * 86400] };
+
+const lookup = (pathname, search = "") => {
+  const path = pathname.replace(/^\/api\/v[12]/, "");
+  if (/^\/market\/indices\/[A-Z]+\/candles$/.test(path)) {
+    const [n, step] = RANGE_STEP[new URLSearchParams(search).get("range")] ?? RANGE_STEP["1D"];
+    return () => indexCandles(n, step, 24800);
+  }
+  return API[path];
+};
 
 /* ─── Fake backend for the server side ─────────────────────────────── */
 
 if (process.argv[2] === "serve") {
   http
     .createServer((req, res) => {
-      const make = lookup(new URL(req.url, "http://x").pathname);
+      const url = new URL(req.url, "http://x");
+      const make = lookup(url.pathname, url.search);
       res.writeHead(make ? 200 : 404, {
         "content-type": "application/json",
         "access-control-allow-origin": "*",
@@ -286,10 +313,13 @@ async function run() {
 
   const browser = await chromium.launch();
   const rows = [];
+  // One worker per screen size, side by side.
+  await Promise.all(SIZES.map(([w, h]) => runSize(w, h)));
+  async function runSize(w, h) {
   for (const signedIn of [false, true]) {
     for (const [key, path] of signedIn ? PRIVATE : PUBLIC) {
       if (ONLY && !ONLY.has(key)) continue;
-      for (const [w, h] of SIZES) {
+      {
         for (const theme of THEMES) {
           const tag = `${signedIn ? "in" : "out"}-${key}-${w}-${theme}`;
           const ctx = await browser.newContext({
@@ -312,7 +342,8 @@ async function run() {
           const page = await ctx.newPage();
           await page.clock.setFixedTime(NOW);
           await page.route(/\/api\/v[12]\//, async (route) => {
-            const make = lookup(new URL(route.request().url()).pathname);
+            const url = new URL(route.request().url());
+            const make = lookup(url.pathname, url.search);
             await sleep(API_DELAY);
             if (!make) return route.fulfill({ status: 404, contentType: "application/json", body: "{}" }).catch(() => {});
             await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(make()) }).catch(() => {});
@@ -350,7 +381,9 @@ async function run() {
       }
     }
   }
+  }
   await browser.close();
+  rows.sort((a, b) => a.tag.localeCompare(b.tag, "en", { numeric: true }));
 
   fs.writeFileSync(`${OUT}/report.json`, JSON.stringify(rows, null, 1));
   const bad = rows.filter((r) => r.failed);

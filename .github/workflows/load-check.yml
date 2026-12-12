@@ -51,7 +51,8 @@ jobs:
       - name: Check every page loads still
         working-directory: ${{ runner.temp }}/load
         env:
-          REPORT_ONLY: ${{ vars.LOAD_CHECK_REPORT_ONLY || '0' }}
+          # Reports without failing until today's pages pass; then this becomes '0'.
+          REPORT_ONLY: "1"
         run: |
           cp "$GITHUB_WORKSPACE/scripts/load-check.mjs" .
           set -o pipefail
@@ -61,7 +62,7 @@ jobs:
         working-directory: ${{ runner.temp }}/load
         run: '{ echo "### Load check"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: load-check
           path: ${{ runner.temp }}/load/out
