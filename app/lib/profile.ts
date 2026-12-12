@@ -92,7 +92,7 @@ export function refreshProfile(force = false) {
  * then the saved profile (or null when there's none yet).
  */
 export function useProfile(): Profile | null | "pending" {
-  const p = useSyncExternalStore(subscribe, cachedProfile, () => "pending" as const);
+  const p = useSyncExternalStore<Profile | null | "pending">(subscribe, cachedProfile, () => "pending");
   useEffect(() => {
     refreshProfile();
   }, []);
