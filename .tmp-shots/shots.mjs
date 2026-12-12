@@ -20,12 +20,13 @@ const orders = { orders: [
   { id: 30, symbol: "TVSMOTOR", side: "BUY", quantity: 12, pricePaise: 448000, executedAt: ago(240) },
   { id: 29, symbol: "SOLARINDS", side: "BUY", quantity: 2, pricePaise: 1731400, executedAt: ago(1500) },
 ], nextBefore: null };
-const account = { scrips: [{ scrip: "ITC", quantity: 100, buyPrice: 322 }, { scrip: "SBIN", quantity: 14, buyPrice: 833 }], orderBook: [], spentCash: 43862, remainingCash: 86555 };
-const profit = { overallProfit: 100, profitArray: [{ scrip: "ITC", ltp: 305.5, profit: -1650, profitPerShare: -16.5, dayChange: 2, dayChangePerc: 0.6 }, { scrip: "SBIN", ltp: 868, profit: 490, profitPerShare: 35, dayChange: 3, dayChangePerc: 0.3 }] };
+const H = [["TVSMOTOR", 12, 4480, 4480, 40], ["SOLARINDS", 2, 17314, 20025, 120], ["ITC", 100, 322, 305.5, 2], ["UNITDSPR", 12, 1416.67, 1490, 8], ["TATACONSUM", 12, 1050, 1080, 6], ["SBIN", 14, 833.57, 868.06, 9], ["SUZLON", 26, 61.04, 60, -1]];
+const account = { scrips: H.map(([s, q, b]) => ({ scrip: s, quantity: q, buyPrice: b })), orderBook: [], spentCash: 163445, remainingCash: 86555 };
+const profit = { overallProfit: 5467.8, profitArray: H.map(([s, q, b, l, d]) => ({ scrip: s, ltp: l, profit: (l - b) * q, profitPerShare: l - b, dayChange: d, dayChangePerc: (d / l) * 100 })) };
 const browser = await chromium.launch();
 const shots = [
   [390, 844, "dark", "/portfolio/orders"], [390, 844, "light", "/portfolio/orders"], [1440, 900, "dark", "/portfolio/orders"], [1440, 900, "light", "/portfolio/orders"],
-  [390, 844, "dark", "/portfolio"], [390, 844, "dark", "/stocks/ITC"], [390, 844, "dark", "menu"], [1440, 900, "light", "/portfolio"],
+  [390, 844, "dark", "/portfolio"], [360, 760, "dark", "/portfolio"], [390, 844, "light", "/portfolio"], [390, 844, "dark", "/stocks/ITC"], [390, 844, "dark", "menu"], [1440, 900, "light", "/portfolio"], [1440, 900, "dark", "/portfolio"],
 ];
 for (const [w, h, theme, path] of shots) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: w < 768 ? 2 : 1, isMobile: w < 768, hasTouch: w < 1024 });
@@ -62,7 +63,7 @@ for (const [w, h, theme, path] of shots) {
     await page.locator('[role="menu"]').screenshot({ path: `${OUT}/${name}.jpg`, type: "jpeg", quality: 75 });
     console.log("T menu text", JSON.stringify(await page.locator('[role="menu"] a').first().innerText()), "reads", pendingReads);
   } else {
-    await page.screenshot({ path: `${OUT}/${name}.jpg`, type: "jpeg", quality: 70, fullPage: path === "/portfolio/orders" });
+    await page.screenshot({ path: `${OUT}/${name}.jpg`, type: "jpeg", quality: 70, fullPage: path.startsWith("/portfolio") });
   }
   if (path === "/portfolio/orders" && w === 390 && theme === "dark") {
     await page.locator('section[aria-label="After-hours orders"] button', { hasText: "Cancel" }).first().click();

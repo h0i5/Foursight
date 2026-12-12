@@ -64,74 +64,79 @@ function PortfolioPageInner() {
                 {sum.positions.length > 0 && (
                   <Change change={sum.dayChange} changePct={sum.dayChangePct} suffix="today" className="mt-3 block text-base" />
                 )}
-                <p className="mt-1 text-sm text-muted-foreground">
-                  <span className="num">{rupees(sum.cash)}</span> cash to trade
-                </p>
-                <WaitingNote className="mt-5 rounded-2xl bg-muted px-4 py-3" />
+                {/* The whole portfolio in one card: what went in, what it's worth, the return
+                    and the cash left. The strip under it is every holding and cash, in the
+                    colours each row's dot repeats with its share. */}
+                <div className="mt-6 rounded-[24px] bg-muted p-4 md:p-5">
+                  <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3.5">
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">Invested</dt>
+                      <dd className="num font-semibold whitespace-nowrap">{rupees(sum.invested)}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">Current</dt>
+                      <dd className="num font-semibold whitespace-nowrap">{rupees(sum.holdingsValue)}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">Total return</dt>
+                      <dd className={`whitespace-nowrap ${sum.pnl > 0 ? "text-positive" : sum.pnl < 0 ? "text-negative" : ""}`}>
+                        <span className="num font-semibold">{signedRupees(sum.pnl)}</span>{" "}
+                        <span className="text-xs font-medium">{pct(sum.pnlPct)}</span>
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">Cash to trade</dt>
+                      <dd className="num font-semibold whitespace-nowrap">{rupees(sum.cash)}</dd>
+                    </div>
+                  </dl>
+                  {sum.total > 0 && (
+                    <div className="mt-4 flex h-1.5 gap-0.5 rounded-full overflow-hidden" role="img" aria-label={parts.map((x) => `${x.label} ${shareText(x.value)}`).join(", ")}>
+                      {parts.map((x) => (
+                        <div key={x.label} className="min-w-[3px]" style={{ flex: x.value, background: x.color }} title={`${x.label} ${shareText(x.value)}`} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <WaitingNote className="mt-3 rounded-2xl bg-muted px-4 py-3" />
               </>
             ) : (
               <>
                 <Skeleton className="h-12 w-60 mt-3" />
                 <Skeleton className="h-5 w-44 mt-4" />
+                <Skeleton className="h-32 w-full mt-6 !rounded-[24px]" />
               </>
-            )}
-
-            {sum && sum.total > 0 && (
-              <div className="mt-7">
-                <div className="flex h-1.5 gap-0.5 rounded-full overflow-hidden">
-                  {parts.map((p) => (
-                    <div key={p.label} className="min-w-[3px]" style={{ flex: p.value, background: p.color }} title={`${p.label} ${shareText(p.value)}`} />
-                  ))}
-                </div>
-                <ul className="mt-3 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px]">
-                  {parts.map((p) => (
-                    <li key={p.label} className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: p.color }} />
-                      <span>{p.label}</span>
-                      <span className="num text-muted-foreground">{shareText(p.value)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
             )}
           </div>
 
-          <Section
-            title="Holdings"
-            aside={
-              sum && sum.positions.length > 0 ? (
-                <div className="text-right text-[13px] leading-snug">
-                  <div className="num font-semibold">{rupees(sum.holdingsValue)}</div>
-                  <div className={sum.pnl >= 0 ? "text-positive" : "text-negative"}>
-                    <span className="num">{signedRupees(sum.pnl)}</span> ({pct(sum.pnlPct)}) overall
-                  </div>
-                  <div className="text-muted-foreground">
-                    <span className="num">{rupees(sum.invested)}</span> invested
-                  </div>
-                </div>
-              ) : undefined
-            }
-          >
+          <section className="min-w-0">
+            {/* Each holding, apart from the totals above: the header is just the count and
+                the switch between the return since buying and today's change. */}
+            <div className="flex items-center justify-between gap-4 pb-2.5 border-b border-border">
+              <h2 className="font-display text-xl font-semibold tracking-tight">
+                Holdings
+                {sum && sum.positions.length > 0 && <span className="ml-2 font-sans text-sm font-medium text-muted-foreground">{sum.positions.length}</span>}
+              </h2>
+              {sum && sum.positions.length > 0 && (
+                <Segmented
+                  label="Show return"
+                  value={view}
+                  onChange={setView}
+                  options={[
+                    { value: "total", label: "Return" },
+                    { value: "today", label: "Today" },
+                  ]}
+                />
+              )}
+            </div>
             {!sum ? (
               <RowSkeleton />
             ) : sum.positions.length ? (
               <div>
-                {/* One header row on every screen. The last column switches between the
-                    return since buying and today's change, as Groww and Kite let you. */}
-                <div className="flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_110px_120px_150px] gap-4 text-sm text-muted-foreground pb-2 border-b border-border">
-                  <span>{sum.positions.length} {sum.positions.length === 1 ? "stock" : "stocks"}</span>
-                  <span className="hidden md:block text-right">Avg price</span>
-                  <span className="hidden md:block text-right">Value</span>
-                  <Segmented
-                    className="md:justify-self-end -my-1"
-                    label="Show return"
-                    value={view}
-                    onChange={setView}
-                    options={[
-                      { value: "total", label: "Return" },
-                      { value: "today", label: "Today" },
-                    ]}
-                  />
+                <div className="hidden md:grid grid-cols-[minmax(0,1fr)_110px_120px_150px] gap-4 text-xs text-muted-foreground py-2.5 border-b border-border">
+                  <span>Stock</span>
+                  <span className="text-right">Avg price</span>
+                  <span className="text-right">Value</span>
+                  <span className="text-right">{view === "total" ? "Return" : "Today"}</span>
                 </div>
                 {sum.positions.map((p, i) => {
                   const amt = view === "total" ? p.pnl : p.dayChange;
@@ -155,8 +160,8 @@ function PortfolioPageInner() {
                         <div className="flex flex-col md:grid md:grid-cols-[110px_120px_150px] md:items-center gap-x-4 text-right shrink-0">
                           <span className="num text-muted-foreground hidden md:block">₹{price(p.avgPrice)}</span>
                           <span className="num font-semibold">{rupees(p.value)}</span>
-                          <span className={`num text-sm md:text-base whitespace-nowrap ${tone}`}>
-                            {signedRupees(amt)} <span className="md:block md:text-sm">({pct(rate)})</span>
+                          <span className={`num text-sm whitespace-nowrap ${tone}`}>
+                            {signedRupees(amt)} ({pct(rate)})
                           </span>
                         </div>
                       }
@@ -167,7 +172,7 @@ function PortfolioPageInner() {
             ) : (
               <Empty title="You don't own any stocks yet" body="Find a company you know and buy a few shares with your practice money." action="Explore stocks" href="/stocks" />
             )}
-          </Section>
+          </section>
         </div>
 
         <aside>
