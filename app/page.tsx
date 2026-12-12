@@ -38,7 +38,7 @@ const graph = {
         width: 512,
         height: 512,
       },
-      founder: { "@type": "Person", name: "Harsh Iyer", url: AUTHOR_URL },
+      founder: { "@type": "Person", name: "h0i5", url: AUTHOR_URL },
       sameAs: [GITHUB_URL],
     },
     {
