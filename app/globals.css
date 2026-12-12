@@ -129,6 +129,33 @@ html[data-auth="in"] .auth-out { display: none !important; }
 .toast-action:hover { background: rgb(255 255 255 / 0.12); }
 .toast-action:focus-visible { outline: 2px solid rgb(62 207 142); outline-offset: 2px; }
 
+/* The type scale. Phones get each size a step smaller than Tailwind's (body 15px, small
+   13px, headings 19 to 30px) so lists and figures have room; from 768px wide the sizes
+   are Tailwind's own. Labels (xs) stay 12px everywhere. */
+:root {
+    --text-xs: 0.75rem;     --lh-xs: 1rem;
+    --text-sm: 0.8125rem;   --lh-sm: 1.125rem;
+    --text-base: 0.9375rem; --lh-base: 1.375rem;
+    --text-lg: 1.0625rem;   --lh-lg: 1.5rem;
+    --text-xl: 1.1875rem;   --lh-xl: 1.625rem;
+    --text-2xl: 1.375rem;   --lh-2xl: 1.75rem;
+    --text-3xl: 1.625rem;   --lh-3xl: 2rem;
+    --text-4xl: 1.875rem;   --lh-4xl: 2.25rem;
+    --text-5xl: 2.25rem;    --lh-5xl: 1;
+}
+@media (min-width: 768px) {
+    :root {
+        --text-sm: 0.875rem;  --lh-sm: 1.25rem;
+        --text-base: 1rem;    --lh-base: 1.5rem;
+        --text-lg: 1.125rem;  --lh-lg: 1.75rem;
+        --text-xl: 1.25rem;   --lh-xl: 1.75rem;
+        --text-2xl: 1.5rem;   --lh-2xl: 2rem;
+        --text-3xl: 1.875rem; --lh-3xl: 2.25rem;
+        --text-4xl: 2.25rem;  --lh-4xl: 2.5rem;
+        --text-5xl: 3rem;     --lh-5xl: 1;
+    }
+}
+
 /* Keep room for the scrollbar even while a sheet locks scrolling, so the page doesn't jump sideways. */
 html {
     scrollbar-gutter: stable;
@@ -146,6 +173,8 @@ body {
     background-color: rgb(var(--background));
     color: rgb(var(--foreground));
     font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--lh-base);
     /* clip, not hidden: hidden would make body a scroll container and stop the sticky nav bar sticking. */
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
@@ -161,7 +190,7 @@ body {
 .hit::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 
 .big-num {
-    font-size: clamp(2rem, 10.5vw, 2.75rem);
+    font-size: clamp(1.75rem, 9vw, 2.25rem);
     line-height: 1;
     font-weight: 600;
     letter-spacing: -0.025em;

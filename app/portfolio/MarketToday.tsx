@@ -44,7 +44,7 @@ export function MarketToday({ sum }: { sum: Summary }) {
 
   return (
     <Section title={held ? "You and the market today" : "Market today"}>
-      <div className="text-[15px]">
+      <div className="text-base">
         {held && line("Your holdings", sum.dayChangePct, true)}
         {!ix
           ? [0, 1].map((i) => (

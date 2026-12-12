@@ -9,6 +9,18 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // One type scale, a step smaller on phones: the sizes live in globals.css.
+      fontSize: {
+        'xs': ['var(--text-xs)', { lineHeight: 'var(--lh-xs)' }],
+        'sm': ['var(--text-sm)', { lineHeight: 'var(--lh-sm)' }],
+        'base': ['var(--text-base)', { lineHeight: 'var(--lh-base)' }],
+        'lg': ['var(--text-lg)', { lineHeight: 'var(--lh-lg)' }],
+        'xl': ['var(--text-xl)', { lineHeight: 'var(--lh-xl)' }],
+        '2xl': ['var(--text-2xl)', { lineHeight: 'var(--lh-2xl)' }],
+        '3xl': ['var(--text-3xl)', { lineHeight: 'var(--lh-3xl)' }],
+        '4xl': ['var(--text-4xl)', { lineHeight: 'var(--lh-4xl)' }],
+        '5xl': ['var(--text-5xl)', { lineHeight: 'var(--lh-5xl)' }],
+      },
       fontFamily: {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
         display: ['var(--font-display)', 'var(--font-sans)', 'sans-serif'],
