@@ -59,7 +59,7 @@ export function IndexCards({
             <Link
               key={ix.name}
               href={indexHref(ix.name) ?? "/stocks"}
-              className={cn(card, span(lead), "flex flex-col gap-3 hover:bg-muted/50 transition-colors")}
+              className={cn(card, span(lead), "flex flex-col gap-3 row-hover")}
             >
               <span className="flex items-center gap-2.5 min-w-0">
                 {info &&

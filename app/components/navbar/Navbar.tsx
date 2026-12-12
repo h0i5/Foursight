@@ -123,13 +123,14 @@ function AccountMenu() {
   const waitingCount = waiting(usePending(opened)).length;
   useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
 
-  // Rows run edge to edge, the first and last included, so the hover fills the menu's full
-  // width and height and the rounded corners clip it. Each icon circle is as tall as the
-  // two lines of text beside it and sits the same distance from the row's top, bottom and
-  // left: 10px on phones (36px circle, 56px row), 12px on desktop (40px circle, 64px row).
-  // The menu's corner radius is the circle's radius plus that distance (18 + 10 = 28,
-  // 20 + 12 = 32), so the corner curves around the first and last circles evenly.
-  const item = "group flex w-full items-center gap-3 min-h-14 md:min-h-16 p-2.5 md:p-3 text-left text-foreground hover:bg-muted transition-colors";
+  // Each icon circle is as tall as the two lines of text beside it and sits the same
+  // distance from its row's top, bottom and left: 10px on phones (36px circle, 56px row),
+  // 12px on desktop (40px circle, 64px row). Rows take the shared rounded highlight
+  // (.row-hover) with a radius of the circle's radius plus that distance (18 + 10 = 28,
+  // 20 + 12 = 32), so it curves around the circle evenly. The rows sit 6px inside the menu,
+  // and the menu's radius is the row's plus those 6px (34, 38), so the corners run parallel.
+  const row = "group flex w-full items-center gap-3 min-h-14 md:min-h-16 p-2.5 md:p-3 text-left text-foreground [--row-radius:28px] md:[--row-radius:32px]";
+  const item = cn(row, "row-hover");
   const icon = (I: typeof History, tone = "bg-muted group-hover:bg-background") => (
     <span className={cn("h-9 w-9 md:h-10 md:w-10 shrink-0 grid place-items-center rounded-full transition-colors", tone)}>
       <I className="h-[18px] w-[18px] md:h-5 md:w-5" strokeWidth={1.75} />
@@ -162,7 +163,7 @@ function AccountMenu() {
           role="menu"
           data-closed={open ? undefined : ""}
           aria-hidden={!open}
-          className="menu-pop absolute right-0 mt-2 w-[260px] md:w-[300px] max-w-[calc(100vw-2rem)] rounded-[28px] md:rounded-[32px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
+          className="menu-pop absolute right-0 mt-2 w-[272px] md:w-[312px] max-w-[calc(100vw-2rem)] p-1.5 rounded-[34px] md:rounded-[38px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
         >
           <Link role="menuitem" href="/settings" className={item}>
             {profile && profile !== "pending" ? (
@@ -174,7 +175,7 @@ function AccountMenu() {
               ? text(profile.displayName, `@${profile.handle} · Settings`)
               : text("Settings", "Your name, handle and sign-in")}
           </Link>
-          <div className="h-px bg-border" />
+          <div className="h-px -mx-1.5 my-1.5 bg-border" />
           <Link role="menuitem" href="/portfolio/orders" className={item}>
             {icon(History)}
             {text("Order history", waitingCount ? `${waitingCount} waiting for the open` : "Every order you’ve placed")}
@@ -199,13 +200,13 @@ function AccountMenu() {
               {text("Vibration", buzz ? "On" : "Off")}
             </button>
           )}
-          <div className={cn(item, "hover:bg-transparent")}>
+          <div className={row}>
             {icon(Palette, "bg-muted")}
             <span className="flex-1 min-w-0">{text("Theme")}</span>
             <ThemeSwitch />
           </div>
-          <div className="h-px bg-border" />
-          <Link role="menuitem" href="/logout" className={cn(item, "text-negative hover:bg-negative/[0.06]")}>
+          <div className="h-px -mx-1.5 my-1.5 bg-border" />
+          <Link role="menuitem" href="/logout" className={cn(item, "text-negative [--row-hl:rgb(var(--negative)/0.06)] [--row-press:rgb(var(--negative)/0.1)]")}>
             {icon(LogOut, "bg-negative/10")}
             {text("Log out")}
           </Link>

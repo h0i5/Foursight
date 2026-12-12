@@ -10,6 +10,8 @@ import { companyName } from "@/app/lib/names";
  * One stock as a tappable row: logo, symbol and company name, price and change. No box.
  * Every stock list uses it. When the data has no company name, or only repeats the symbol,
  * the name comes from the bundled list of listed companies, so every list reads the same.
+ * It carries the shared row highlight (.row-hover in globals.css). `plain` leaves that to a
+ * box around it, as the watchlist does so the highlight covers the remove button too.
  */
 export function StockRow({
   symbol,
@@ -20,6 +22,7 @@ export function StockRow({
   right,
   sub,
   className,
+  plain,
   ...rest
 }: {
   symbol: string;
@@ -31,13 +34,14 @@ export function StockRow({
   /** Takes the place of the company name line, as written. */
   sub?: React.ReactNode;
   className?: string;
+  plain?: boolean;
 } & Omit<React.ComponentProps<typeof Link>, "href" | "className" | "children">) {
   const label = name && name !== symbol ? name : companyName(symbol);
   return (
     <Link
       {...rest}
       href={`/stocks/${encodeURIComponent(symbol)}`}
-      className={cn("flex items-center gap-3 py-3 -mx-3 px-3 hover:bg-muted/70 transition-colors", className)}
+      className={cn("flex items-center gap-3 py-3", !plain && "row-bleed row-hover", className)}
     >
       <Avatar symbol={symbol} />
       <div className="min-w-0 flex-1">

@@ -16,7 +16,7 @@ export function OrderRow({ order: o, compact }: { order: Order; compact?: boolea
   return (
     <Link
       href={`/stocks/${encodeURIComponent(o.symbol)}`}
-      className="flex items-center gap-3 py-3 -mx-3 px-3 hover:bg-muted/70 transition-colors"
+      className="flex items-center gap-3 py-3 row-bleed row-hover"
     >
       <span className={cn("h-10 w-10 rounded-full grid place-items-center shrink-0", buy ? "bg-positive/10 text-positive" : "bg-negative/10 text-negative")}>
         <Icon className="h-[18px] w-[18px]" />
