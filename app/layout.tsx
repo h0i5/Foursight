@@ -47,8 +47,8 @@ export const metadata: Metadata = {
   },
   description: DESCRIPTION,
   applicationName: SITE_NAME,
-  authors: [{ name: "Harsh Iyer", url: AUTHOR_URL }],
-  creator: "Harsh Iyer",
+  authors: [{ name: "h0i5", url: AUTHOR_URL }],
+  creator: "h0i5",
   publisher: SITE_NAME,
   category: "finance",
   openGraph: {
