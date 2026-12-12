@@ -1,5 +1,6 @@
 import { companyName } from "@/app/lib/names";
 import { titleCase } from "@/app/lib/text";
+import { initials, tintHue } from "@/app/lib/logo-tile";
 import { QuoteCard } from "../../lib/cards";
 import { logoDataUrl, stockDay, stockQuote, type OgQuote } from "../../lib/data";
 import { asOf, changeText, ogImage, rupees } from "../../lib/render";
@@ -15,11 +16,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ symbol: 
   const [quote, day, logo]: [OgQuote | null, { closes: number[]; last: number | null }, string | null] = known
     ? await Promise.all([stockQuote(symbol), stockDay(symbol), logoDataUrl(symbol, new URL(req.url).origin)])
     : [null, { closes: [], last: null }, null];
-  const letter = symbol.charAt(0) || "?";
+  const letter = initials(symbol, full);
   return ogImage(
     <QuoteCard
       t={DARK}
-      icon={logo ? { kind: "logo", src: logo } : { kind: "letter", letter }}
+      icon={logo ? { kind: "logo", src: logo } : { kind: "letter", letter, hue: tintHue(symbol) }}
       name={known ? titleCase(full) : symbol || "Stock"}
       sub={`${symbol} · NSE`}
       value={quote ? rupees(quote.ltp) : null}

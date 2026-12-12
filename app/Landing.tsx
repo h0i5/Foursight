@@ -186,7 +186,7 @@ function Market({ live }: { live: Live }) {
                 className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 row-bleed row-hover"
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <Avatar symbol={m.symbol} />
+                  <Avatar symbol={m.symbol} name={m.name} />
                   <span className="min-w-0">
                     <span className="block font-semibold truncate">{titleCase(m.name)}</span>
                     <span className="block text-sm text-muted-foreground">{m.symbol}</span>
@@ -422,11 +422,12 @@ function TryCard({ live }: { live: Live }) {
               setDone(false);
             }}
             className={cn(
-              "h-10 shrink-0 rounded-full pl-1.5 pr-3.5 flex items-center gap-2 text-sm font-semibold transition-colors",
+              // Inside a fully round chip the logo tile rounds a little more, so its corners follow the chip's.
+              "h-10 shrink-0 rounded-full pl-1.5 pr-3.5 flex items-center gap-2 text-sm font-semibold transition-colors [--tile-radius:40%]",
               p.symbol === cur.symbol ? "bg-brand/10 text-brand" : "bg-background text-muted-foreground hover:text-foreground"
             )}
           >
-            <Avatar symbol={p.symbol} size={26} />
+            <Avatar symbol={p.symbol} name={p.name} size={26} />
             {p.symbol}
           </button>
         ))}
