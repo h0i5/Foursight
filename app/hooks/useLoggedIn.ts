@@ -1,17 +1,11 @@
 "use client";
-import { getCookie } from "cookies-next";
-import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
-
-const noop = () => () => {};
-const hasToken = () => !!getCookie("token");
+import { useAuth } from "@/app/components/auth/AuthState";
 
 /**
- * True when a session cookie is present. False on the server and during hydration.
- * Reading the pathname re-renders on every route change, which re-reads the cookie,
- * so signing in or out shows up on the next navigation.
+ * True once the page runs in the browser and a valid session cookie is present. False on the
+ * server and during hydration. For anything visible on first paint, use <AuthSwitch>,
+ * <SignedIn> or <SignedOut> instead, so the HTML is already right before the page loads.
  */
 export function useLoggedIn() {
-  usePathname();
-  return useSyncExternalStore(noop, hasToken, () => false);
+  return useAuth() === "in";
 }

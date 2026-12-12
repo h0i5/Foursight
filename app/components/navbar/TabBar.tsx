@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Compass, PieChart, Star } from "lucide-react";
 import { NAV, isActive } from "./Navbar";
-import { useLoggedIn } from "@/app/hooks/useLoggedIn";
+import { SignedIn } from "@/app/components/auth/AuthState";
 import { cn } from "@/app/lib/utils";
 import { SLIDE } from "@/app/components/ds/Segmented";
 import { haptic } from "@/app/lib/haptics";
@@ -12,11 +12,9 @@ import { haptic } from "@/app/lib/haptics";
 const ICONS = { "/dashboard": Home, "/stocks": Compass, "/portfolio": PieChart, "/watchlist": Star } as const;
 const HIDE_ON = ["/", "/login", "/signup", "/logout"];
 
-/** Whether this page shows the phone tab bar: signed in, and not on the landing or sign-in pages. */
+/** Whether this page shows the phone tab bar when signed in: not on the landing or sign-in pages. */
 export function useTabBar() {
-  const pathname = usePathname();
-  const loggedIn = useLoggedIn();
-  return loggedIn && !HIDE_ON.includes(pathname);
+  return !HIDE_ON.includes(usePathname());
 }
 
 /** Phone navigation: four tabs pinned to the bottom of the screen. */
@@ -33,8 +31,9 @@ export default function TabBar() {
   if (!show) return null;
   const index = NAV.findIndex((n) => isActive(pathname, n.href));
 
+  // In the HTML from the start for signed-in visitors (see AuthState), so it never pops in.
   return (
-    <>
+    <SignedIn>
     {/* Holds space at the end of the page so the fixed bar never covers the footer. */}
     <div aria-hidden className="tab-bar-space md:hidden h-[calc(4rem+env(safe-area-inset-bottom))]" />
     <nav
@@ -76,6 +75,6 @@ export default function TabBar() {
         })}
       </ul>
     </nav>
-    </>
+    </SignedIn>
   );
 }

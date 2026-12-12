@@ -50,6 +50,12 @@
   color-scheme: dark;
 }
 
+/* Sign-in state before the first paint (app/components/auth/AuthState.tsx). A script in
+   <head> sets <html data-auth="in"|"out"> from the token cookie; parts that differ by
+   sign-in state are in the HTML for both states, and only the matching one shows. */
+html:not([data-auth="in"]) .auth-in,
+html[data-auth="in"] .auth-out { display: none !important; }
+
 /* Toasts (app/components/ds/Toast.tsx). Bottom right on wide screens; on phones and
    tablets, centred and lifted above the bars pinned to the bottom (the tab bar, and
    Buy and Sell on a stock page) so they never cover them. */

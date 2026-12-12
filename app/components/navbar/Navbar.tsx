@@ -8,8 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { History, LogOut, Palette, Search, Settings, TrendingUp, User, Vibrate } from "lucide-react";
 import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
-import { useLoggedIn } from "@/app/hooks/useLoggedIn";
 import { usePending, waiting } from "@/app/lib/pending";
+import { AuthSwitch, SignedIn } from "@/app/components/auth/AuthState";
 import { cn } from "@/app/lib/utils";
 import { LogoMark } from "@/app/components/ds/Logo";
 import { wrap } from "@/app/components/ds/Section";
@@ -216,7 +216,6 @@ function AccountMenu() {
 
 export default function Navbar(_props: { logStatus?: boolean }) {
   const pathname = usePathname();
-  const loggedIn = useLoggedIn();
   // At the very top the bar sits on the page with no line; once the page scrolls under it, a hairline fades in.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -236,8 +235,9 @@ export default function Navbar(_props: { logStatus?: boolean }) {
       <div className={cn(wrap, "h-16 flex items-center gap-3 md:gap-10")}>
         <Logo />
 
-        {/* Plain text links. The current page is in full colour; the rest are muted. */}
-        {loggedIn && (
+        {/* Plain text links. The current page is in full colour; the rest are muted.
+            Signed-in parts of the header are in the HTML for both states; see AuthState. */}
+        <SignedIn>
           <nav className="hidden md:flex items-center gap-8" aria-label="Main">
             {NAV.map((n) => {
               const on = isActive(pathname, n.href);
@@ -253,15 +253,16 @@ export default function Navbar(_props: { logStatus?: boolean }) {
               );
             })}
           </nav>
-        )}
+        </SignedIn>
 
         <div className="ml-auto flex items-center gap-1 md:gap-2 min-w-0">
           <SearchButton />
           {/* Signed in, light and dark are in the account menu. */}
-          {!loggedIn && <ThemeToggle />}
-          {loggedIn ? (
-            <AccountMenu />
-          ) : (
+          <AuthSwitch
+            signedIn={<AccountMenu />}
+            signedOut={
+            <>
+            <ThemeToggle />
             <div className="flex items-center gap-1.5 ml-0.5 md:ml-1">
               {/* Phones have room for one button. Returning users need Sign in here;
                   new users meet Get started on the landing page and every stock page. */}
@@ -272,7 +273,9 @@ export default function Navbar(_props: { logStatus?: boolean }) {
                 Get started
               </LinkButton>
             </div>
-          )}
+            </>
+            }
+          />
         </div>
       </div>
     </header>

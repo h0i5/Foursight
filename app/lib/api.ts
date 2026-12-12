@@ -78,9 +78,15 @@ export function getToken(): string | undefined {
   return (getCookie("token") as string | undefined) || undefined;
 }
 
+/**
+ * Headers for a signed-in call. With no token it fails straight away, the way the server
+ * would (a 401), without a request: signed-in parts of a page are in its first HTML for both
+ * sign-in states (see AuthState), so they can start loading for a signed-out visitor.
+ */
 function authHeaders(): Record<string, string> {
   const t = getToken();
-  return t ? { Authorization: "Bearer " + t } : {};
+  if (!t) throw Object.assign(new Error("Not signed in"), { isAxiosError: true, response: { status: 401, data: { message: "Not signed in" } } });
+  return { Authorization: "Bearer " + t };
 }
 
 async function post<T = any>(path: string, data?: unknown, auth = false): Promise<T> {

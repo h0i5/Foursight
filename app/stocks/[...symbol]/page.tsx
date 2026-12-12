@@ -30,6 +30,7 @@ import {
 import { compact, price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { useLoggedIn } from "@/app/hooks/useLoggedIn";
+import { AuthSwitch, SignedIn } from "@/app/components/auth/AuthState";
 import { haptic } from "@/app/lib/haptics";
 import { useMarketStatus } from "@/app/hooks/useMarketStatus";
 import { cachedWatchlist, rememberFollow, saveWatchlist } from "@/app/lib/watch-cache";
@@ -293,9 +294,12 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
             rupees
           />
 
-          <div className="mt-14 space-y-14">
-            {loggedIn && <WaitingNote symbol={symbol} className="rounded-2xl bg-muted px-4 py-3" />}
-            {loggedIn && <YourPosition symbol={symbol} quote={quote} />}
+          {/* A gap, not space-y: the sign-in wrappers use display: contents, which takes no margin. */}
+          <div className="mt-14 flex flex-col gap-14">
+            <SignedIn>
+              <WaitingNote symbol={symbol} className="rounded-2xl bg-muted px-4 py-3" />
+              <YourPosition symbol={symbol} quote={quote} />
+            </SignedIn>
             <Section title="Today">
               {quote && (
                 <div className="mb-6">
@@ -325,7 +329,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               />
             </Section>
 
-            <PastYear year={candles?.["1Y"]} quote={quote} loggedIn={loggedIn} />
+            <PastYear year={candles?.["1Y"]} quote={quote} />
 
             <Section title="Order book">
               <Depth symbol={symbol} />
@@ -337,15 +341,16 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
           <div className="sticky top-24 space-y-12">
             <div>
               <h2 className="font-display text-xl font-semibold mb-4">Trade {symbol}</h2>
-              {loggedIn ? (
-                quote ? (
-                  <OrderTicket symbol={symbol} ltp={quote.ltp} side={side} onSide={setSide} />
-                ) : (
-                  <Skeleton className="h-64 w-full !rounded-none" />
-                )
-              ) : (
-                <SignInNudge />
-              )}
+              <AuthSwitch
+                signedIn={
+                  quote ? (
+                    <OrderTicket symbol={symbol} ltp={quote.ltp} side={side} onSide={setSide} />
+                  ) : (
+                    <Skeleton className="h-64 w-full !rounded-none" />
+                  )
+                }
+                signedOut={<SignInNudge />}
+              />
             </div>
             {movers && (
               <Section title="Moving today" action="See all" href="/topmovers">
