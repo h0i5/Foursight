@@ -10,7 +10,7 @@ const token = `${b64({ alg: "HS256" })}.${b64({ username: "harsh", exp: 41024448
 const browser = await chromium.launch();
 for (const [w, h] of [[390, 844], [1440, 900], [1920, 1080]]) {
   for (const theme of ["light", "dark"]) {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: w < 768, hasTouch: w < 1024 });
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: w < 768 ? 2 : 1, isMobile: w < 768, hasTouch: w < 1024 });
     await ctx.addCookies([{ name: "token", value: token, url: "http://localhost:3000" }, { name: "username", value: "harsh", url: "http://localhost:3000" }]);
     await ctx.addInitScript((t) => localStorage.setItem("theme", t), theme);
     await ctx.route(FAKE + "/**", async (route) => {
@@ -25,19 +25,20 @@ for (const [w, h] of [[390, 844], [1440, 900], [1920, 1080]]) {
     const tag = `${w}-${theme}`;
     const movers = page.getByRole("heading", { name: "Top movers" });
     if (await movers.count()) await movers.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${OUT}/movers-${tag}.png` });
+    await page.screenshot({ path: `${OUT}/movers-${tag}.jpg`, type: "jpeg", quality: 70 });
     await page.getByRole("tab", { name: "Mid cap" }).click().catch(() => {});
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${OUT}/movers-mid-${tag}.png` });
+    await page.screenshot({ path: `${OUT}/movers-mid-${tag}.jpg`, type: "jpeg", quality: 70 });
     await page.evaluate(() => scrollTo(0, 0));
     await page.getByRole("button", { name: "Account" }).click().catch(() => {});
     await page.waitForTimeout(400);
     await page.getByRole("menuitem", { name: /Top movers/ }).hover().catch(() => {});
     await page.waitForTimeout(300);
-    await page.screenshot({ path: `${OUT}/menu-${tag}.png` });
+    await page.screenshot({ path: `${OUT}/menu-${tag}.jpg`, type: "jpeg", quality: 70 });
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     console.log(tag, "overflowX", ov, "url", page.url());
     await ctx.close();
   }
 }
+for (const f of fs.readdirSync(OUT)) console.log("SHOT", f, fs.readFileSync(`${OUT}/${f}`).toString("base64"));
 await browser.close();
