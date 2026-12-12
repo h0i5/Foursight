@@ -1,4 +1,5 @@
 "use client";
+import { AutoHeight } from "@/app/components/ds/AutoHeight";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -25,6 +26,7 @@ import {
 import { summarize, type Summary } from "@/app/lib/portfolio";
 import { croreCap, price, rupees } from "@/app/lib/format";
 import { username } from "@/app/lib/session";
+import { firstName, useProfile } from "@/app/lib/profile";
 import { companyName } from "@/app/lib/names";
 import { saveWatchlist } from "@/app/lib/watch-cache";
 import { INDICES, getIndexDay, type IndexId } from "@/app/lib/indices";
@@ -38,7 +40,10 @@ function greeting() {
 }
 
 export default function DashboardPage() {
-  const [name, setName] = useState("");
+  const profile = useProfile();
+  const [tokenName, setTokenName] = useState("");
+  // The person's first name once their profile is known; the sign-in name until then.
+  const name = firstName(profile) || (profile === "pending" ? "" : tokenName);
   const [hello, setHello] = useState("");
   const [sum, setSum] = useState<Summary | null>(null);
   const [indices, setIndices] = useState<IndexQuote[] | null>(null);
@@ -49,7 +54,7 @@ export default function DashboardPage() {
   const [cap, setCap] = useState<CapBucket>("large");
 
   useEffect(() => {
-    setName(username());
+    setTokenName(username());
     setHello(greeting());
     Promise.all([getAccount(0), getProfit().catch(() => null)])
       .then(([a, p]) => setSum(summarize(a, p)))
@@ -111,6 +116,7 @@ export default function DashboardPage() {
               ]}
             />
             {/* Gainers and losers side by side on laptops, one under the other on phones. */}
+            <AutoHeight>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
               {(
                 [
@@ -133,6 +139,7 @@ export default function DashboardPage() {
                 );
               })}
             </div>
+            </AutoHeight>
           </Section>
 
           {/* Market cap */}

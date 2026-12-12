@@ -7,7 +7,7 @@ import { LinkButton } from "@/app/components/ds/Button";
 import { Avatar } from "@/app/components/ds/Avatar";
 import { Change } from "@/app/components/ds/Change";
 import { Skeleton } from "@/app/components/ds/Skeleton";
-import { PriceChart } from "@/app/components/ds/PriceChart";
+import { PriceChart, measured, type Hover } from "@/app/components/ds/PriceChart";
 import { RollingNumber } from "@/app/components/ds/RollingNumber";
 import { titleCase } from "@/app/lib/text";
 import { haptic } from "@/app/lib/haptics";
@@ -456,7 +456,7 @@ function Closing({ live }: { live: Live }) {
 function HeroStock({ live }: { live: Live }) {
   const h = live.hero;
   const [range, setRange] = useState<Range>("1D");
-  const [hover, setHover] = useState<{ t: number; v: number } | null>(null);
+  const [hover, setHover] = useState<Hover>(null);
   if (!h) {
     return (
       // Same layout as the loaded card, so nothing moves when the prices arrive.
@@ -480,6 +480,7 @@ function HeroStock({ live }: { live: Live }) {
   }
   const { quote: q, candles, name } = h;
   const shown = hover?.v ?? q.ltp;
+  const m = measured(hover, range, true);
   const from = range === "1D" ? q.prevClose : candles[range][0]?.[1];
   const delta = from ? shown - from : q.change;
   const deltaPct = from ? (delta / from) * 100 : q.changePct;
@@ -493,8 +494,15 @@ function HeroStock({ live }: { live: Live }) {
           <span className="block text-xs text-muted-foreground">{q.symbol} · NSE</span>
         </span>
       </Link>
-      <RollingNumber value={`₹${price(shown)}`} className="num block text-[40px] leading-none font-semibold tracking-tight mt-4" />
-      <Change change={delta} changePct={deltaPct} suffix={label} className="text-sm leading-5 mt-2.5 block min-h-5 whitespace-nowrap" />
+      <RollingNumber
+        value={m ? m.big : `₹${price(shown)}`}
+        className={cn("num block text-[40px] leading-none font-semibold tracking-tight mt-4", m && (m.up ? "text-positive" : "text-negative"))}
+      />
+      {m ? (
+        <p className="text-sm leading-5 mt-2.5 block min-h-5 whitespace-nowrap overflow-hidden text-ellipsis text-muted-foreground num">{m.sub}</p>
+      ) : (
+        <Change change={delta} changePct={deltaPct} suffix={label} className="text-sm leading-5 mt-2.5 block min-h-5 whitespace-nowrap" />
+      )}
       <PriceChart
         className="mt-4"
         data={candles}

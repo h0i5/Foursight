@@ -9,7 +9,8 @@ import { IndexIcon } from "./IndexIcon";
 import { Skeleton } from "./Skeleton";
 
 /**
- * The indices as small cards: logo and name, level and day change, and today's line.
+ * The indices as small cards: logo and name, level and day change, and today's line, which runs
+ * edge to edge along the card's foot with its glow down to the bottom edge.
  * Phones scroll them sideways; from 768px up they sit in a grid, `cols` columns wide.
  * `indices` null means still loading; `days` holds each index's line once it arrives.
  */
@@ -24,7 +25,9 @@ export function IndexCards({
   cols?: string;
   className?: string;
 }) {
-  const card = "w-[168px] shrink-0 snap-start md:w-auto rounded-[20px] border border-border p-4";
+  const card =
+    "relative overflow-hidden w-[168px] shrink-0 snap-start md:w-auto rounded-[20px] border border-border p-4 pb-0";
+  const foot = "-mx-4 mt-auto";
   return (
     <div
       className={cn(
@@ -49,11 +52,13 @@ export function IndexCards({
                 <span className="block num text-lg font-semibold leading-tight">{price(ix.value)}</span>
                 <Change change={ix.change} changePct={ix.changePct} mode="pct" className="text-sm" />
               </span>
-              {info && !days[info.id] ? (
-                <Skeleton className="h-7 w-full" />
-              ) : (
-                <Spark points={info ? days[info.id] : []} up={ix.change >= 0} height={28} fluid />
-              )}
+              <span className={cn(foot, "block")}>
+                {info && !days[info.id] ? (
+                  <Skeleton className="h-11 w-full rounded-none" />
+                ) : (
+                  <Spark points={info ? days[info.id] : []} up={ix.change >= 0} height={44} floor={10} fluid />
+                )}
+              </span>
             </Link>
           ) : (
             <div key={i} className={cn(card, "flex flex-col gap-3")}>
@@ -65,7 +70,7 @@ export function IndexCards({
                 <Skeleton className="h-5 w-24" />
                 <Skeleton className="h-3 w-12" />
               </span>
-              <Skeleton className="h-7 w-full" />
+              <Skeleton className={cn(foot, "h-11 rounded-none")} />
             </div>
           );
         })}

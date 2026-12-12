@@ -5,14 +5,17 @@ import { openSearch, warmSearch } from "@/app/components/search/open";
 import { SearchShortcut } from "@/app/components/ds/Kbd";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { History, LogOut, Search, TrendingUp, User, Vibrate } from "lucide-react";
-import { ThemeToggle } from "@/app/components/theme/ThemeToggle";
+import { History, LogOut, Palette, Search, Settings, TrendingUp, User, Vibrate } from "lucide-react";
+import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
 import { useLoggedIn } from "@/app/hooks/useLoggedIn";
+import { usePending, waiting } from "@/app/lib/pending";
 import { cn } from "@/app/lib/utils";
 import { LogoMark } from "@/app/components/ds/Logo";
 import { wrap } from "@/app/components/ds/Section";
 import { haptic, hapticsEnabled, hapticsSupported, setHapticsEnabled } from "@/app/lib/haptics";
+import { useProfile } from "@/app/lib/profile";
+import { UserAvatar } from "@/app/components/ds/UserAvatar";
 
 export const NAV = [
   { href: "/dashboard", label: "Home" },
@@ -92,6 +95,7 @@ function SearchButton() {
 
 function AccountMenu() {
   const [open, setOpen] = useState(false);
+  const profile = useProfile();
   const box = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
@@ -112,20 +116,29 @@ function AccountMenu() {
   // Vibration on/off, shown only on phones that can vibrate. Read after mount, since the
   // server can't know the device or the saved choice.
   const [buzz, setBuzz] = useState<boolean | null>(null);
+  // Orders waiting for the open, read the first time the menu opens, so Order history says
+  // where they are.
+  const [opened, setOpened] = useState(false);
+  if (open && !opened) setOpened(true);
+  const waitingCount = waiting(usePending(opened)).length;
   useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
 
   // Rows run edge to edge, the first and last included, so the hover fills the menu's full
-  // width and height and the rounded corners clip it. Compact on phones, roomier on desktop.
-  const item = "group flex w-full items-center gap-3 md:gap-3.5 min-h-[52px] md:min-h-16 px-4 md:px-[18px] py-2 md:py-2.5 text-left text-foreground hover:bg-muted transition-colors";
-  const icon = (I: typeof History) => (
-    <span className="h-8 w-8 md:h-9 md:w-9 shrink-0 grid place-items-center rounded-full bg-muted group-hover:bg-background transition-colors">
-      <I className="h-4 w-4 md:h-[18px] md:w-[18px]" strokeWidth={1.75} />
+  // width and height and the rounded corners clip it. Each icon circle is as tall as the
+  // two lines of text beside it and sits the same distance from the row's top, bottom and
+  // left: 10px on phones (36px circle, 56px row), 12px on desktop (40px circle, 64px row).
+  // The menu's corner radius is the circle's radius plus that distance (18 + 10 = 28,
+  // 20 + 12 = 32), so the corner curves around the first and last circles evenly.
+  const item = "group flex w-full items-center gap-3 min-h-14 md:min-h-16 p-2.5 md:p-3 text-left text-foreground hover:bg-muted transition-colors";
+  const icon = (I: typeof History, tone = "bg-muted group-hover:bg-background") => (
+    <span className={cn("h-9 w-9 md:h-10 md:w-10 shrink-0 grid place-items-center rounded-full transition-colors", tone)}>
+      <I className="h-[18px] w-[18px] md:h-5 md:w-5" strokeWidth={1.75} />
     </span>
   );
   const text = (title: string, sub?: string) => (
     <span className="min-w-0">
-      <span className="block text-sm md:text-[15px] font-medium">{title}</span>
-      {sub && <span className="block text-xs md:text-[13px] text-muted-foreground">{sub}</span>}
+      <span className="block text-sm leading-5 md:text-[15px] md:leading-[22px] font-medium">{title}</span>
+      {sub && <span className="block text-xs leading-4 md:text-[13px] md:leading-[18px] text-muted-foreground">{sub}</span>}
     </span>
   );
   return (
@@ -137,16 +150,34 @@ function AccountMenu() {
         aria-label="Account"
         className="hit h-9 w-9 grid place-items-center rounded-full bg-muted text-muted-foreground hover:text-foreground transition-colors"
       >
-        <User className="h-[18px] w-[18px]" strokeWidth={1.75} />
+        {/* Same 36px circle in every state: empty while the page hydrates, then the
+            person's picture, or the plain icon until their profile has loaded once. */}
+        {profile === "pending" ? null : profile ? (
+          <UserAvatar profile={profile} size={36} />
+        ) : (
+          <User className="h-[18px] w-[18px]" strokeWidth={1.75} />
+        )}
       </button>
-      {open && (
-        <div
+      <div
           role="menu"
-          className="absolute right-0 mt-2 w-[240px] md:w-[300px] max-w-[calc(100vw-2rem)] rounded-[18px] md:rounded-[22px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
+          data-closed={open ? undefined : ""}
+          aria-hidden={!open}
+          className="menu-pop absolute right-0 mt-2 w-[260px] md:w-[300px] max-w-[calc(100vw-2rem)] rounded-[28px] md:rounded-[32px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
         >
+          <Link role="menuitem" href="/settings" className={item}>
+            {profile && profile !== "pending" ? (
+              <UserAvatar profile={profile} size={36} className="md:!h-10 md:!w-10 md:!text-[15px]" />
+            ) : (
+              icon(Settings)
+            )}
+            {profile && profile !== "pending"
+              ? text(profile.displayName, `@${profile.handle} · Settings`)
+              : text("Settings", "Your name, handle and sign-in")}
+          </Link>
+          <div className="h-px bg-border" />
           <Link role="menuitem" href="/portfolio/orders" className={item}>
             {icon(History)}
-            {text("Order history", "Every order you’ve placed")}
+            {text("Order history", waitingCount ? `${waitingCount} waiting for the open` : "Every order you’ve placed")}
           </Link>
           <Link role="menuitem" href="/topmovers" className={item}>
             {icon(TrendingUp)}
@@ -168,13 +199,17 @@ function AccountMenu() {
               {text("Vibration", buzz ? "On" : "Off")}
             </button>
           )}
+          <div className={cn(item, "hover:bg-transparent")}>
+            {icon(Palette, "bg-muted")}
+            <span className="flex-1 min-w-0">{text("Theme")}</span>
+            <ThemeSwitch />
+          </div>
           <div className="h-px bg-border" />
-          <Link role="menuitem" href="/logout" className={item}>
-            {icon(LogOut)}
+          <Link role="menuitem" href="/logout" className={cn(item, "text-negative hover:bg-negative/[0.06]")}>
+            {icon(LogOut, "bg-negative/10")}
             {text("Log out")}
           </Link>
         </div>
-      )}
     </div>
   );
 }
@@ -222,7 +257,8 @@ export default function Navbar(_props: { logStatus?: boolean }) {
 
         <div className="ml-auto flex items-center gap-1 md:gap-2 min-w-0">
           <SearchButton />
-          <ThemeToggle />
+          {/* Signed in, light and dark are in the account menu. */}
+          {!loggedIn && <ThemeToggle />}
           {loggedIn ? (
             <AccountMenu />
           ) : (

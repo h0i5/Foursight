@@ -6,6 +6,7 @@ import { SparkSkeleton } from "@/app/components/ds/ChartSkeleton";
  * Tiny line chart for a row. Coloured by direction, with the same soft glow under the line as
  * the main charts, no axes. No points yet means still loading.
  * `fluid` stretches it to its container's width (the line keeps its thickness).
+ * `floor` keeps that much room under the line's lowest point, so the glow still shows there.
  */
 export function Spark({
   points,
@@ -13,12 +14,14 @@ export function Spark({
   width = 96,
   height = 32,
   fluid,
+  floor = 2,
 }: {
   points?: Point[];
   up: boolean;
   width?: number;
   height?: number;
   fluid?: boolean;
+  floor?: number;
 }) {
   const id = useId();
   if (!points) return <SparkSkeleton width={width} height={height} />;
@@ -26,7 +29,7 @@ export function Spark({
   const vs = points.map((p) => p[1]);
   const lo = Math.min(...vs), hi = Math.max(...vs) || 1;
   const d = vs
-    .map((v, i) => `${i ? "L" : "M"}${((i / (vs.length - 1)) * width).toFixed(1)},${(height - 2 - ((v - lo) / (hi - lo || 1)) * (height - 4)).toFixed(1)}`)
+    .map((v, i) => `${i ? "L" : "M"}${((i / (vs.length - 1)) * width).toFixed(1)},${(height - floor - ((v - lo) / (hi - lo || 1)) * (height - floor - 2)).toFixed(1)}`)
     .join("");
   const color = up ? "rgb(var(--positive))" : "rgb(var(--negative))";
   return (
@@ -40,8 +43,8 @@ export function Spark({
     >
       <defs>
         <linearGradient id={`spark-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} style={{ stopOpacity: "calc(var(--chart-fade) * 1.5)" }} />
-          <stop offset="100%" stopColor={color} stopOpacity={0} />
+          <stop offset="0%" stopColor={color} stopOpacity="var(--chart-glow)" />
+          <stop offset="85%" stopColor={color} stopOpacity={0} />
         </linearGradient>
       </defs>
       <path d={`${d}L${width},${height}L0,${height}Z`} fill={`url(#spark-${id})`} stroke="none" />
