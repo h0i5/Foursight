@@ -6,7 +6,8 @@ import { isExpired, parseJwt } from "./app/lib/session";
  * Next.js 16 renamed middleware to proxy (it runs on Node.js).
  * Signed-in visitors skip the landing and sign-in pages; signed-out ones
  * are sent from the dashboard to sign in. Portfolio, orders and watchlist
- * show their own sign-in prompt (RequireLogin), so they aren't guarded here.
+ * show their own sign-in prompt (RequireLogin), so they aren't redirected,
+ * but a token the server rejects is cleared there too.
  */
 const PRIVATE = ["/dashboard"];
 const SIGNED_OUT_ONLY = ["/", "/login", "/signup"];
@@ -54,5 +55,7 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/login", "/signup", "/dashboard/:path*"],
+  // Portfolio, orders and watchlist are checked too, so an expired sign-in is cleared and
+  // they show their sign-in prompt instead of a load error.
+  matcher: ["/", "/login", "/signup", "/dashboard/:path*", "/portfolio/:path*", "/watchlist"],
 };

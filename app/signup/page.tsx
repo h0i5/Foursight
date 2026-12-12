@@ -31,6 +31,11 @@ export default function SignUpPage() {
     } else if (!emailRegex(email)) {
       sileo.error({ title: "Please enter a valid email" });
       return;
+    } else if (password.length < 8) {
+      // The server only ever sees a hash of the password, so its own length check can't
+      // catch a short one: this is the only place that can.
+      sileo.error({ title: "Passwords need at least 8 characters" });
+      return;
     }
     var hashedPassword = crypto
       .createHash("sha256")
@@ -54,6 +59,8 @@ export default function SignUpPage() {
       router.push("/login");
     } else if (results?.status === 409) {
       sileo.error({ title: "That username or email is already taken" });
+    } else if (results?.status === 429) {
+      sileo.error({ title: "Too many tries. Wait a minute and try again." });
     } else {
       sileo.error({ title: "Something went wrong on our side. Try again." });
     }

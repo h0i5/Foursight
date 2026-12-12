@@ -1,15 +1,15 @@
 "use client";
 import { useEffect } from "react";
 import { deleteCookie } from "cookies-next";
-import { useRouter } from "next/navigation";
 import Loading from "@/app/components/Loading";
 
 export default function Logout() {
-  const router = useRouter();
   useEffect(() => {
-    deleteCookie("token");
-    deleteCookie("clientID");
-    router.replace("/");
-  }, [router]);
+    // Every cookie a sign-in sets, including the name and email Google sign-in leaves.
+    for (const name of ["token", "clientID", "username", "email"]) deleteCookie(name);
+    // A full page load, not router.replace: the router remembers that "/" sent a
+    // signed-in visitor to /dashboard and would land there, signed out.
+    window.location.replace("/");
+  }, []);
   return <Loading />;
 }
