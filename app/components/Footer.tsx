@@ -10,7 +10,7 @@ const link = "hover:text-foreground transition-colors";
 function Me() {
   return (
     <a href="https://harshiyer.in" target="_blank" rel="noopener noreferrer" className={link}>
-      Harsh Iyer
+      h0i5
     </a>
   );
 }

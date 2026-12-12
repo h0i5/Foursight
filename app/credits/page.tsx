@@ -17,7 +17,7 @@ export default function Credits() {
         <p>
           Foursight is built by{" "}
           <a href="https://harshiyer.in" target="_blank" rel="noopener noreferrer" className={`${link} text-foreground`}>
-            Harsh Iyer
+            h0i5
           </a>
           . The code is open source on{" "}
           <a href="https://github.com/h0i5/foursight" target="_blank" rel="noopener noreferrer" className={`${link} text-foreground`}>
