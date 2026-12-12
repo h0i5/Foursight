@@ -24,9 +24,12 @@ export function RollingNumber({ value, className }: { value: string; className?:
   );
 }
 
-// A settled change fades over ~360ms; during a scrub each new value interrupts the last.
-const SLOW = 360;
-const FAST = 160;
+// A settled change fades over ~480ms. During a scrub the blur lingers too (~380ms), and the last
+// two outgoing digits keep fading under the new one, so gliding along the chart reads as one
+// smooth smear instead of a string of sharp swaps.
+const SLOW = 480;
+const FAST = 380;
+const GHOSTS = 2;
 
 function Digit({ d }: { d: string }) {
   const cell = useRef<HTMLSpanElement>(null);
@@ -39,13 +42,14 @@ function Digit({ d }: { d: string }) {
     const el = cell.current;
     if (old === d || !el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    // A fast scrub changes digits every frame: shorten the swap so it keeps
-    // up with the finger, and drop any swap still running.
+    // A fast scrub changes digits every frame: keep the swap a little shorter so it follows
+    // the finger, and keep only the newest outgoing digits fading.
     const now = performance.now();
     const ms = now - last.current < 120 ? FAST : SLOW;
     last.current = now;
-    el.querySelectorAll("[data-out]").forEach((n) => n.remove());
-    el.getAnimations().forEach((a) => a.cancel());
+    const ghosts = el.querySelectorAll("[data-out]");
+    for (let i = 0; i <= ghosts.length - GHOSTS; i++) ghosts[i].remove();
+    el.firstElementChild?.getAnimations().forEach((a) => a.cancel());
 
     const out = document.createElement("span");
     out.dataset.out = "";
