@@ -406,7 +406,7 @@ function Market({ live }: { live: Live }) {
                 className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 hover:bg-muted/50 -mx-4 px-4 transition-colors"
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <Avatar symbol={m.symbol} />
+                  <Avatar symbol={m.symbol} name={m.name} />
                   <span className="min-w-0">
                     <span className="block font-semibold truncate">{titleCase(m.name)}</span>
                     <span className="block text-sm text-muted-foreground">{m.symbol}</span>
@@ -611,4 +611,3 @@ function Also() {
     </section>
   );
 }
-

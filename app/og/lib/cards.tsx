@@ -9,6 +9,7 @@
  */
 import type { ReactNode } from "react";
 import { OG_SIZE, type OgTheme } from "./theme";
+import { darkTint, TILE_RADIUS } from "@/app/lib/logo-tile";
 import { bseFlameSvg, hillsSvg, markSvg, nightSkySvg, nseSvg, sparkSvg, svgUrl } from "./art";
 
 const { width: W, height: H } = OG_SIZE;
@@ -39,16 +40,24 @@ export function Brand({ t, size = 44 }: { t: OgTheme; size?: number }) {
 
 export type Icon =
   | { kind: "logo"; src: string }
-  | { kind: "letter"; letter: string }
+  | { kind: "letter"; letter: string; hue: number }
   | { kind: "index"; exchange: "NSE" | "BSE"; badge: string };
 
-/** Round icon, as on the site: a logo or exchange mark on white, or the company's letter. */
+/**
+ * Icon, as on the site: a stock's logo on a white rounded-square tile, or its initials on a soft
+ * tint in the same tile; an index's exchange mark on a white circle with its code tag.
+ */
 export function Avatar({ t, icon, size }: { t: OgTheme; icon: Icon; size: number }) {
   const inner =
     icon.kind === "logo" ? (
-      <img src={icon.src} width={Math.round(size * 0.76)} height={Math.round(size * 0.76)} style={{ objectFit: "contain" }} />
+      <img src={icon.src} width={Math.round(size * 0.7)} height={Math.round(size * 0.7)} style={{ objectFit: "contain" }} />
     ) : icon.kind === "letter" ? (
-      <div style={{ display: "flex", fontFamily: "Orbiter", fontWeight: 700, fontSize: Math.round(size * 0.42), color: t.muted }}>
+      <div
+        style={{
+          display: "flex", fontFamily: "Orbiter", fontWeight: 700, color: darkTint(icon.hue).fg,
+          fontSize: Math.round(size * (icon.letter.length > 1 ? 0.36 : 0.42)),
+        }}
+      >
         {icon.letter}
       </div>
     ) : icon.exchange === "NSE" ? (
@@ -66,8 +75,9 @@ export function Avatar({ t, icon, size }: { t: OgTheme; icon: Icon; size: number
     <div style={{ display: "flex", position: "relative", width: size, height: size, flexShrink: 0 }}>
       <div
         style={{
-          display: "flex", width: size, height: size, borderRadius: size, alignItems: "center", justifyContent: "center",
-          background: icon.kind === "letter" ? t.border : "#ffffff",
+          display: "flex", width: size, height: size, alignItems: "center", justifyContent: "center",
+          borderRadius: icon.kind === "index" ? size : Math.round(size * TILE_RADIUS),
+          background: icon.kind === "letter" ? darkTint(icon.hue).bg : "#ffffff",
         }}
       >
         {inner}

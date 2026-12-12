@@ -220,7 +220,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
         <div className="min-w-0">
           {/* Phones: the company's logo beside its name, with ticker, exchange and market status under the name. */}
           <div className="md:hidden pt-3 flex items-center gap-3">
-            <Avatar symbol={symbol} size={44} />
+            <Avatar symbol={symbol} name={name} size={44} />
             <div className="min-w-0 flex-1">
               <h1 className="text-lg font-semibold leading-tight truncate">{name}</h1>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
@@ -231,7 +231,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
           </div>
 
           <div className="hidden md:flex items-center gap-3">
-            <Avatar symbol={symbol} size={44} />
+            <Avatar symbol={symbol} name={name} size={44} />
             <div className="min-w-0 flex-1">
               <h1 className="font-semibold text-lg leading-tight truncate">{name}</h1>
               <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">

@@ -43,7 +43,7 @@ export function StockRow({
       href={`/stocks/${encodeURIComponent(symbol)}`}
       className={cn("flex items-center gap-3 py-3", !plain && "row-bleed row-hover", className)}
     >
-      <Avatar symbol={symbol} />
+      <Avatar symbol={symbol} name={label} />
       <div className="min-w-0 flex-1">
         <div className="font-semibold truncate">{symbol}</div>
         {sub ? (

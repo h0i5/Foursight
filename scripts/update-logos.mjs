@@ -11,6 +11,9 @@
  *   3. Logos already in the map, which stay while the symbol is listed and the file still loads.
  *   4. For the rest, Groww's own search: the result for that NSE symbol (or its company page)
  *      names a logo, which is kept when the file loads.
+ *   5. Second source, for symbols Groww has no logo for: TradingView's stock screener lists every
+ *      NSE symbol with a logo id, and the logo is the SVG at
+ *      https://s3-symbol-logo.tradingview.com/<logo id>.svg, kept when it loads.
  * Only https URLs are kept, and only for symbols in app/components/symbols.tsx.
  *
  * The site serves every logo through its own /logo/<SYMBOL> route, which reads this map, so the
@@ -200,6 +203,65 @@ async function fromSearch(symbols, map, stats) {
   return found;
 }
 
+const TV_SCAN = "https://scanner.tradingview.com/india/scan";
+const TV_LOGO = (id) => `https://s3-symbol-logo.tradingview.com/${id}.svg`;
+
+/**
+ * Second source: TradingView's screener names a logo for most NSE symbols. Only plain logo ids
+ * are used (letters, digits and dashes), which leaves out country flags and the like, and each
+ * logo is kept only when the file loads as an image.
+ */
+async function fromTradingView(symbols, map, stats) {
+  if (!symbols.length) return 0;
+  let rows = [];
+  try {
+    const res = await fetch(TV_SCAN, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": HEADERS["User-Agent"], Origin: "https://www.tradingview.com", Referer: "https://www.tradingview.com/" },
+      body: JSON.stringify({
+        filter: [{ left: "exchange", operation: "equal", right: "NSE" }],
+        columns: ["name", "logoid"],
+        range: [0, 10000],
+      }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    rows = (await res.json())?.data ?? [];
+  } catch (err) {
+    warn(`TradingView screener: ${err.message}`);
+    return 0;
+  }
+  stats.rows = rows.length;
+  // NSE symbol -> logo id. TradingView writes "&" and "-" as "_" in a few symbols, so also match
+  // on letters and digits alone.
+  const ids = new Map();
+  const loose = new Map();
+  const key = (s) => s.replace(/[^A-Z0-9]/g, "");
+  for (const r of rows) {
+    const s = sym(String(r?.s ?? "").split(":")[1]);
+    const id = r?.d?.[1];
+    if (!s || typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,80}$/.test(id)) continue;
+    ids.set(s, id);
+    if (!loose.has(key(s))) loose.set(key(s), id);
+  }
+  stats.withLogo = ids.size;
+  const want = symbols.map((s) => [s, ids.get(s) ?? loose.get(key(s))]).filter(([, id]) => id);
+  let found = 0;
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: PROBE_CONCURRENCY }, async () => {
+      while (next < want.length) {
+        const [s, id] = want[next++];
+        if (await isImage(TV_LOGO(id))) {
+          map[s] = TV_LOGO(id);
+          found++;
+        }
+      }
+    }),
+  );
+  return found;
+}
+
 async function fromMovers(map) {
   let n = 0;
   for (const index of INDICES) {
@@ -250,6 +312,8 @@ async function main() {
   const probed = await probe(rest, found);
   const stats = { tried: 0, ok: 0, matched: 0, failed: 0, throttled: 0, viaCompany: 0, keys: new Set() };
   const searched = await fromSearch([...listed].filter((s) => !found[s]).sort(), found, stats);
+  const tv = { rows: 0, withLogo: 0 };
+  const second = await fromTradingView([...listed].filter((s) => !found[s]).sort(), found, tv);
 
   const next = Object.fromEntries(
     Object.keys(found)
@@ -263,6 +327,8 @@ async function main() {
   const lines = [
     `Logos for ${count} of ${listed.size} listed symbols (${pct}%): ${moverAdds} from movers lists, ${Object.keys(kept).length} kept from the last map, ${probed} found at Groww's usual address, ${searched} through Groww's search (${stats.viaCompany} of them from company pages). Previous map: ${prevCount}.`,
     `Search: ${stats.tried} of the remaining symbols tried, ${stats.ok} answered, ${stats.matched} matched a symbol, ${stats.failed} failed, ${stats.throttled} rate-limit pauses. Result fields: ${[...stats.keys].sort().join(", ") || "none"}.`,
+    `Second source (TradingView): ${tv.rows} NSE rows, ${tv.withLogo} with a logo id, ${second} logos added for symbols Groww has none for.`,
+    `Still without a logo: ${listed.size - count} symbols. They show the company's initials.`,
     `Image hosts: ${hosts.join(", ") || "none"}.`,
     ...SPOT.map((s) => `${s}: ${next[s] ? "logo" : "no logo"}`),
   ];
