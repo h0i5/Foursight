@@ -225,8 +225,8 @@ function Scene({ live }: { live: Live }) {
       <Wrap className="py-4 flex items-center gap-2 text-sm text-muted-foreground">
         <span className={cn("h-2 w-2 rounded-full shrink-0", live.open ? "bg-positive" : "bg-muted-foreground")} />
         {live.open
-          ? "The market's open, so the little guy's up. The hills are today's chart of NIFTYBEES, the ETF that tracks the Nifty 50."
-          : "The market's closed until 9:15 AM, so he's asleep. The hills are the last session of NIFTYBEES, the ETF that tracks the Nifty 50."}
+          ? "The hills are today's Nifty 50, drawn from NIFTYBEES. The market's open, so he's awake."
+          : "The hills are the Nifty 50's last session, drawn from NIFTYBEES. The market's closed, so he's asleep."}
       </Wrap>
     </section>
   );
@@ -446,9 +446,9 @@ function Closing({ live }: { live: Live }) {
   return (
     <section>
       <Wrap className="pt-24 md:pt-32 text-center">
-        <H2 className="md:text-6xl max-w-3xl mx-auto">Make your first trade</H2>
+        <H2 className="md:text-6xl max-w-3xl mx-auto">Sign up when you&apos;re ready</H2>
         <LinkButton href="/signup" size="lg" className="mt-10 px-8">
-          Get started <ArrowRight className="h-4 w-4" />
+          Sign up <ArrowRight className="h-4 w-4" />
         </LinkButton>
       </Wrap>
       <SceneFrame className="mt-16">
@@ -541,7 +541,7 @@ function Market({ live }: { live: Live }) {
           <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">The market right now</h2>
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className={cn("h-2 w-2 rounded-full", live.open ? "bg-positive" : "bg-muted-foreground")} />
-            {live.open ? "Live, updates every minute" : "The market's closed, so these are the last prices"}
+            {live.open ? "Updates every minute" : "Last prices, the market's closed"}
           </span>
         </div>
 
@@ -678,12 +678,12 @@ function Faq() {
 /* ─── Proposal pieces (landing rethink) ─────────────────────────────────── */
 
 /** Accounts on Foursight, rounded down. */
-const PEOPLE = "2,100+";
+const PEOPLE = "2,100";
 
 function Proof({ className }: { className?: string }) {
   return (
     <p className={cn("text-sm text-muted-foreground", className)}>
-      {PEOPLE} people have signed up · Free and open source
+      Free and open source. About {PEOPLE} people have signed up so far.
     </p>
   );
 }
@@ -726,17 +726,17 @@ function Tour({ live }: { live: Live }) {
 }
 
 const ALSO: [string, React.ReactNode][] = [
-  ["Orders after hours", "Place an order when the market's shut. It fills at 9:16 AM on the next trading day."],
-  ["Booked and open profit", "See what your closed trades made, apart from what's still on paper."],
-  ["Your trades as a spreadsheet", "Download your whole order history as a CSV file."],
-  ["Live prices for your AI", "Connect an AI assistant to Foursight's MCP server and ask it about any NSE stock."],
-  ["On your home screen", "Add Foursight to your phone and it opens like an app."],
+  ["Orders after hours", "Place one when the market's closed and it fills at 9:16 AM the next trading day."],
+  ["Booked and open profit", "Closed trades and open ones are counted separately."],
+  ["CSV export", "Download your order history."],
+  ["MCP server", "An AI assistant can look up NSE prices through it."],
+  ["Add to home screen", "On a phone, it opens like an app."],
   [
     "Open source",
     <>
-      MIT licence.{" "}
+      MIT licence. The code is{" "}
       <a href="https://github.com/h0i5/foursight" target="_blank" rel="noopener noreferrer" className="text-brand font-semibold hover:underline underline-offset-4">
-        Read the code on GitHub
+        on GitHub
       </a>
       .
     </>,
@@ -805,10 +805,10 @@ function HeroTry({ live }: { live: Live }) {
         <div>
           <NiftyLine live={live} />
           <h1 className="mt-6 font-display text-[clamp(2.25rem,10.5vw,2.75rem)] leading-[1.04] sm:text-6xl lg:text-[72px] font-semibold tracking-tight">
-            Try a trade. <span className="text-brand">Sign up when you like it.</span>
+            Try a <span className="text-brand">practice trade</span>
           </h1>
           <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-lg leading-relaxed">
-            Live NSE prices and ₹2.5 lakh of practice money. Free, and you never add a rupee.
+            Buy and sell NSE stocks at live prices, with ₹2.5 lakh of pretend money.
           </p>
           <Proof className="mt-6" />
         </div>
@@ -869,7 +869,7 @@ function TryCard({ live }: { live: Live }) {
           <p className="text-lg font-semibold">
             You bought {qty} {cur.symbol} for {rupees(cur.ltp * qty)}.
           </p>
-          <p className="mt-1.5 text-muted-foreground">Sign up and it goes into your account, with the rest of your ₹2.5 lakh.</p>
+          <p className="mt-1.5 text-muted-foreground">Sign up to keep it in your account.</p>
           <div className="mt-5 flex gap-3">
             <LinkButton href="/signup" size="lg" className="flex-1">
               Keep this trade
@@ -903,7 +903,7 @@ function TryCard({ live }: { live: Live }) {
           >
             Buy for <RollingNumber value={rupees(cur.ltp * Math.min(qty, most))} className="num" />
           </button>
-          <p className="mt-3 text-center text-xs text-muted-foreground">Practice money. No account needed to try.</p>
+          <p className="mt-3 text-center text-xs text-muted-foreground">Pretend money. No account needed.</p>
         </>
       )}
     </div>
