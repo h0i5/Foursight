@@ -9,6 +9,7 @@ import { Section, wrap } from "@/app/components/ds/Section";
 import { LinkButton } from "@/app/components/ds/Button";
 import { Skeleton } from "@/app/components/ds/Skeleton";
 import { IndexIcon } from "@/app/components/ds/IndexIcon";
+import { AppBar } from "@/app/components/ds/AppBar";
 import { marketOpen } from "@/app/components/landing/market";
 import type { Candles, Range } from "@/app/lib/api";
 import {
@@ -94,10 +95,11 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
   const others = INDICES.filter((i) => i.id !== info.id);
 
   return (
-    <div className={cn(wrap, "pt-4 md:pt-10 pb-12")}>
+    <div className={cn(wrap, "md:pt-10 pb-12")}>
+      <AppBar shareTitle={`${info.name} on Foursight`} />
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-x-16 gap-y-12">
         <div className="min-w-0">
-          <div className="flex items-center gap-4">
+          <div className="pt-3 md:pt-0 flex items-center gap-4">
             <IndexIcon info={info} size={44} />
             <div className="min-w-0">
               <h1 className="font-semibold text-lg leading-tight truncate">{info.name}</h1>

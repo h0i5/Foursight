@@ -36,7 +36,7 @@ import { cachedWatchlist, rememberFollow, saveWatchlist } from "@/app/lib/watch-
 import { companyName, retiredSymbol } from "@/app/lib/names";
 import { OrderTicket, type Side } from "./parts/OrderTicket";
 import { Depth } from "./parts/Depth";
-import { AppBar } from "./parts/AppBar";
+import { AppBar } from "@/app/components/ds/AppBar";
 
 export const runtime = "edge";
 
@@ -213,7 +213,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
 
   return (
     <div className={cn(wrap, "md:pt-10 lg:pb-12")}>
-      <AppBar symbol={symbol} name={name} following={following} onFollow={watch} />
+      <AppBar shareTitle={`${name} (${symbol}) on Foursight`} following={following} onFollow={watch} />
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
         <div className="min-w-0">
           {/* Phones: the company's logo beside its name, with ticker, exchange and market status under the name. */}
