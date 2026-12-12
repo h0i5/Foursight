@@ -5,7 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Button } from "@/app/components/ds/Button";
 import { haptic } from "@/app/lib/haptics";
-import { getAccount, placeOrder, MAX_ORDER_QUANTITY, type Account } from "@/app/lib/api";
+import { getAccount, ordersWaitForOpen, placeOrder, MAX_ORDER_QUANTITY, type Account } from "@/app/lib/api";
 import { rupees, price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { deliveryCharges } from "@/app/lib/charges";
@@ -43,6 +43,12 @@ export function OrderTicket({
   const tooMuch = side === "BUY" ? acct != null && total > acct.cash : qty > held;
   const buy = side === "BUY";
   const market = useMarketStatus();
+  // Asked once the market's closed, so the note says what the server will really do.
+  const [waits, setWaits] = useState(false);
+  const closed = market != null && !market.open;
+  useEffect(() => {
+    if (closed) ordersWaitForOpen().then(setWaits);
+  }, [closed]);
   const charges = deliveryCharges(side, total).total;
   // The most this order can be: what the cash covers when buying, what's held when selling.
   const max = buy
@@ -157,10 +163,12 @@ export function OrderTicket({
         </div>
       </dl>
 
-      {/* Until the server's ORDERS_OUTSIDE_HOURS switch is set to "queue", closed-market orders fill at once.
-          When it flips, change this to: this order waits and fills at the open. You can cancel it until then. */}
-      {market && !market.open && (
-        <p className="text-sm text-muted-foreground -mb-2">The market's closed, so this fills now at the last price.</p>
+      {closed && (
+        <p className="text-sm text-muted-foreground -mb-2">
+          {waits
+            ? "The market's closed, so this order waits and fills at the open. You can cancel it until then."
+            : "The market's closed, so this fills now at the last price."}
+        </p>
       )}
       <Button type="submit" size="lg" variant={buy ? "primary" : "danger"} disabled={busy || qty <= 0 || tooMuch}>
         {busy ? "Placing order…" : `${buy ? "Buy" : "Sell"} ${qty || ""} ${symbol}`}
