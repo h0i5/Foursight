@@ -286,8 +286,16 @@ async function run() {
       return true;
     };
     const seen = new Set();
+    let headChecked = false;
     const look = () => {
       if (!document.body) return;
+      // The inline <head> script must have set the sign-in state before the body is drawn.
+      if (!headChecked) {
+        headChecked = true;
+        const want = signedIn ? "in" : "out";
+        const got = document.documentElement.getAttribute("data-auth");
+        if (got !== want) w.wrong.push({ t: Math.round(performance.now()), el: `html data-auth="${got}" before first paint, wanted "${want}"` });
+      }
       const els = signedIn
         ? [...document.querySelectorAll('header a[href="/login"], header a[href="/signup"]'), ...[...document.querySelectorAll("h1,h2,h3,p")].filter((e) => /^Sign in to see this$/.test(e.textContent?.trim() ?? ""))]
         : [...document.querySelectorAll('header [aria-label="Account"], nav.tab-bar')];

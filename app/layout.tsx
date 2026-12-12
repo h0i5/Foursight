@@ -28,7 +28,8 @@ import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/Footer";
 import TabBar from "./components/navbar/TabBar";
 import { PwaSetup } from "./components/pwa/PwaSetup";
-import { AUTH_SCRIPT, AuthSync } from "./components/auth/AuthState";
+import { AuthSync } from "./components/auth/AuthState";
+import { AUTH_SCRIPT } from "./lib/auth-script";
 import { AUTHOR_URL, DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "./lib/site";
 import { HOME_CARD } from "./lib/seo";
 
