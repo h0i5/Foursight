@@ -44,7 +44,7 @@ function PortfolioPageInner() {
   const parts = sum
     ? [
         ...sum.positions.map((p, i) => ({ label: p.symbol, value: p.value, color: colorOf(i) })),
-        { label: "Cash", value: sum.cash, color: "rgb(var(--border))" },
+        { label: "Cash", value: sum.cash, color: "rgb(var(--background))" },
       ].filter((x) => x.value > 0)
     : [];
   const shareText = (v: number) => {

@@ -20,7 +20,7 @@ const DAY = 24 * 3600 * 1000;
 
 function when(t: number | null) {
   if (!t) return "";
-  return new Date(t).toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" });
+  return new Date(t).toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(/\b(am|pm)\b/, (m) => m.toUpperCase());
 }
 
 const STATUS: Record<PendingOrder["status"], { label: string; chip: string; circle: string }> = {
@@ -40,8 +40,8 @@ export function WaitingOrders({ side = "ALL" }: { side?: "ALL" | "BUY" | "SELL" 
   const all = usePending();
   const [busy, setBusy] = useState<number | null>(null);
   const market = useMarketStatus();
-  // "opens Mon at 9:15 AM", from "Market closed · opens Mon at 9:15 AM".
-  const opens = market && !market.open ? market.label.split(" · ")[1] : null;
+  // "Mon 9:15 AM", from "Market closed · opens Mon at 9:15 AM".
+  const opens = market && !market.open ? market.label.split(" · ")[1]?.replace(/^opens /, "").replace(" at ", " ") : null;
   // Read once: a row that ages past a day while the page is open can stay until the next visit.
   const [now] = useState(() => Date.now());
   const shown = (all ?? []).filter(
@@ -78,7 +78,7 @@ export function WaitingOrders({ side = "ALL" }: { side?: "ALL" | "BUY" | "SELL" 
         const circle = o.status === "filled" ? (buy ? "bg-positive/10 text-positive" : "bg-negative/10 text-negative") : s.circle;
         const detail =
           o.status === "queued"
-            ? `Placed ${when(o.createdAt)} · fills at the opening price${opens ? `, ${opens}` : ""}`
+            ? `Fills at the open${opens ? `, ${opens}` : ""}`
             : o.status === "filled"
               ? `Filled at ₹${price(o.price ?? 0)} · ${when(o.doneAt)}`
               : o.status === "cancelled"
@@ -91,7 +91,7 @@ export function WaitingOrders({ side = "ALL" }: { side?: "ALL" | "BUY" | "SELL" 
             </span>
             <div className="min-w-0 flex-1">
               <Link href={`/stocks/${encodeURIComponent(o.symbol)}`} className="block font-semibold truncate hover:underline underline-offset-4">
-                {buy ? "Buy" : "Sell"} {o.quantity} {o.symbol}
+                {buy ? "Buy" : "Sell"} {o.quantity.toLocaleString("en-IN")} {o.symbol}
               </Link>
               <div className="text-sm text-muted-foreground">{detail}</div>
             </div>
