@@ -20,7 +20,7 @@ export function TextTabs<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className={cn("inline-flex items-center gap-0.5", className)}>
+    <div role="tablist" aria-label={label} className={cn("inline-flex items-center gap-0.5 -ml-[7px] md:-ml-[9px]", className)}>
       {options.map((o) => {
         const on = o.value === value;
         return (

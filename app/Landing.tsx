@@ -170,7 +170,8 @@ function Hero({ live }: { live: Live }) {
 /* ─── Scrolling strip of today's movers ───────────────────────────────── */
 
 function Tape({ live }: { live: Live }) {
-  if (!live.tape.length) return <div className="h-14" />;
+  // Inside the page column like everything else, with room above and below, fading at both ends.
+  if (!live.tape.length) return <Wrap className="h-14 mb-10 md:mb-16" />;
   const row = (dup: boolean) =>
     live.tape.map((m) => (
       <Link
@@ -187,12 +188,14 @@ function Tape({ live }: { live: Live }) {
       </Link>
     ));
   return (
-    <div className="tape-fade overflow-hidden" aria-label="Today's movers">
-      <div className="ticker flex w-max text-sm">
-        {row(false)}
-        {row(true)}
+    <Wrap className="mb-10 md:mb-16">
+      <div className="tape-fade overflow-hidden" aria-label="Today's movers">
+        <div className="ticker flex w-max text-sm">
+          {row(false)}
+          {row(true)}
+        </div>
       </div>
-    </div>
+    </Wrap>
   );
 }
 

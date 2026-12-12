@@ -10,6 +10,23 @@ const token = `${b64({ alg: "HS256" })}.${b64({ username: "harsh", exp: 41024448
 const browser = await chromium.launch();
 for (const [w, h] of [[390, 844], [1440, 900], [1920, 1080]]) {
   for (const theme of ["light", "dark"]) {
+    {
+      const c2 = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: w < 768 ? 2 : 1, isMobile: w < 768, hasTouch: w < 1024 });
+      await c2.addInitScript((t) => localStorage.setItem("theme", t), theme);
+      await c2.route(FAKE + "/**", async (route) => {
+        try {
+          const res = await route.fetch({ url: route.request().url().replace(FAKE, REAL) });
+          await route.fulfill({ response: res, headers: { ...res.headers(), "access-control-allow-origin": "http://localhost:3000" } });
+        } catch { await route.abort(); }
+      });
+      const lp = await c2.newPage();
+      await lp.goto("http://localhost:3000/", { waitUntil: "networkidle", timeout: 60000 }).catch(() => {});
+      await lp.waitForTimeout(4000);
+      await lp.evaluate(() => scrollTo(0, Math.max(0, (document.querySelector("[aria-label=\"Today's movers\"]")?.getBoundingClientRect().top ?? 0) + scrollY - innerHeight / 2)));
+      await lp.waitForTimeout(500);
+      await lp.screenshot({ path: `${OUT}/landing-${w}-${theme}.jpg`, type: "jpeg", quality: 70 });
+      await c2.close();
+    }
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: w < 768 ? 2 : 1, isMobile: w < 768, hasTouch: w < 1024 });
     await ctx.addCookies([{ name: "token", value: token, url: "http://localhost:3000" }, { name: "username", value: "harsh", url: "http://localhost:3000" }]);
     await ctx.addInitScript((t) => localStorage.setItem("theme", t), theme);
