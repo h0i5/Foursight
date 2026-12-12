@@ -35,6 +35,7 @@ import { pct, price, rupees, signedRupees } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { INDICES, getIndexDay, type IndexId } from "@/app/lib/indices";
 import { IndexCards } from "@/app/components/ds/IndexCards";
+import { Segmented } from "@/app/components/ds/Segmented";
 
 const REFRESH_MS = 60_000;
 const START_CASH = 250000;
@@ -240,11 +241,6 @@ function Scene({ live }: { live: Live }) {
 /* ─── Buy ticket ──────────────────────────────────────────────────────── */
 
 function Ticket({ live }: { live: Live }) {
-  const h = live.hero;
-  const [qty, setQty] = useState(5);
-  // No more than the practice cash can pay for.
-  const most = h ? Math.max(1, Math.min(99, Math.floor(START_CASH / h.quote.ltp))) : 99;
-  const step = "h-11 w-11 grid place-items-center rounded-full bg-muted hover:bg-muted/70 disabled:opacity-40";
   return (
     <section className="py-20 md:py-28">
       <Wrap className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-20 items-center">
@@ -252,7 +248,20 @@ function Ticket({ live }: { live: Live }) {
           <H2>Buy a stock in seconds</H2>
           <Lede>Choose how many shares, check the total and tap Buy. It&apos;s paid from your practice cash, never your bank account.</Lede>
         </div>
-        <div className="w-full max-w-sm md:justify-self-end">
+        <TicketCard live={live} className="md:justify-self-end" />
+      </Wrap>
+    </section>
+  );
+}
+
+function TicketCard({ live, className }: { live: Live; className?: string }) {
+  const h = live.hero;
+  const [qty, setQty] = useState(5);
+  // No more than the practice cash can pay for.
+  const most = h ? Math.max(1, Math.min(99, Math.floor(START_CASH / h.quote.ltp))) : 99;
+  const step = "h-11 w-11 grid place-items-center rounded-full bg-muted hover:bg-muted/70 disabled:opacity-40";
+  return (
+        <div className={cn("w-full max-w-sm", className)}>
           {h ? (
             <>
               <div className="flex items-center gap-2.5">
@@ -287,8 +296,6 @@ function Ticket({ live }: { live: Live }) {
             <Skeleton className="h-72 w-full !rounded-3xl" />
           )}
         </div>
-      </Wrap>
-    </section>
   );
 }
 
@@ -319,11 +326,6 @@ const EXAMPLE_QTY = [6, 14, 25];
 const EXAMPLE_GAIN = [0.06, -0.03, 0.11];
 
 function Portfolio({ live }: { live: Live }) {
-  const picks = (live.leaders ?? []).slice(1, 4);
-  const holdings = picks.map((p, i) => ({ ...p, qty: EXAMPLE_QTY[i], cost: p.ltp * EXAMPLE_QTY[i] * (1 - EXAMPLE_GAIN[i]) }));
-  const value = holdings.reduce((s, h) => s + h.ltp * h.qty, 0);
-  const cost = holdings.reduce((s, h) => s + h.cost, 0);
-  const cash = START_CASH - cost;
   return (
     <section className="py-20 md:py-28">
       <Wrap className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-20 items-center">
@@ -331,7 +333,20 @@ function Portfolio({ live }: { live: Live }) {
           <H2>Know where you stand</H2>
           <Lede>Your cash, your holdings and how each trade is doing, all on one screen.</Lede>
         </div>
-        <div className="w-full max-w-sm md:justify-self-start">
+        <PortfolioCard live={live} className="md:justify-self-start" />
+      </Wrap>
+    </section>
+  );
+}
+
+function PortfolioCard({ live, className }: { live: Live; className?: string }) {
+  const picks = (live.leaders ?? []).slice(1, 4);
+  const holdings = picks.map((p, i) => ({ ...p, qty: EXAMPLE_QTY[i], cost: p.ltp * EXAMPLE_QTY[i] * (1 - EXAMPLE_GAIN[i]) }));
+  const value = holdings.reduce((s, h) => s + h.ltp * h.qty, 0);
+  const cost = holdings.reduce((s, h) => s + h.cost, 0);
+  const cash = START_CASH - cost;
+  return (
+        <div className={cn("w-full max-w-sm", className)}>
             <div className="text-sm text-muted-foreground">Your portfolio</div>
             {picks.length ? (
               <>
@@ -371,8 +386,6 @@ function Portfolio({ live }: { live: Live }) {
               <Skeleton className="h-72 w-full mt-2 !rounded-3xl" />
             )}
         </div>
-      </Wrap>
-    </section>
   );
 }
 
@@ -667,3 +680,125 @@ function Faq() {
   );
 }
 
+
+/* ─── Proposal pieces (landing rethink) ─────────────────────────────────── */
+
+/** Accounts on Foursight, rounded down. */
+const PEOPLE = "2,100+";
+
+function Proof({ className }: { className?: string }) {
+  return (
+    <p className={cn("text-sm text-muted-foreground", className)}>
+      {PEOPLE} people have signed up · Free and open source
+    </p>
+  );
+}
+
+type TourTab = "buy" | "book" | "portfolio";
+const TOUR: { value: TourTab; label: string; text: string }[] = [
+  { value: "buy", label: "Buy", text: "Pick how many shares and tap Buy. It comes out of your practice cash." },
+  { value: "book", label: "Order book", text: "See who's buying and who's selling, as a ladder or a depth chart." },
+  { value: "portfolio", label: "Portfolio", text: "Your cash, your holdings and how each trade is doing." },
+];
+
+/** Buy, order book and portfolio as one section with a switch, in place of three. */
+function Tour({ live }: { live: Live }) {
+  const [tab, setTab] = useState<TourTab>("buy");
+  const t = TOUR.find((x) => x.value === tab)!;
+  const sym = live.hero?.quote.symbol;
+  return (
+    <section className="py-20 md:py-28 bg-muted/50">
+      <Wrap className="grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-10 md:gap-20 items-start">
+        <div className="md:sticky md:top-24">
+          <H2>Buy it, watch it, see how it did</H2>
+          <Segmented
+            className="mt-8"
+            label="Show"
+            fill="phone"
+            options={TOUR.map(({ value, label }) => ({ value, label }))}
+            value={tab}
+            onChange={setTab}
+          />
+          <Lede className="mt-6">{t.text}</Lede>
+        </div>
+        <div className="w-full min-h-[440px] md:max-w-md md:justify-self-end">
+          {tab === "buy" && <TicketCard live={live} className="max-w-none" />}
+          {tab === "book" && (sym ? <Depth symbol={sym} /> : <Skeleton className="h-56 w-full !rounded-none" />)}
+          {tab === "portfolio" && <PortfolioCard live={live} className="max-w-none" />}
+        </div>
+      </Wrap>
+    </section>
+  );
+}
+
+const ALSO: [string, React.ReactNode][] = [
+  ["Orders after hours", "Place an order when the market's shut. It fills at 9:16 AM on the next trading day."],
+  ["Booked and open profit", "See what your closed trades made, apart from what's still on paper."],
+  ["Your trades as a spreadsheet", "Download your whole order history as a CSV file."],
+  ["Live prices for your AI", "Connect an AI assistant to Foursight's MCP server and ask it about any NSE stock."],
+  ["On your home screen", "Add Foursight to your phone and it opens like an app."],
+  [
+    "Open source",
+    <>
+      MIT licence.{" "}
+      <a href="https://github.com/h0i5/foursight" target="_blank" rel="noopener noreferrer" className="text-brand font-semibold hover:underline underline-offset-4">
+        Read the code on GitHub
+      </a>
+      .
+    </>,
+  ],
+];
+
+/** The smaller features, as plain text: no cards, no icons. */
+function Also() {
+  return (
+    <section className="py-20 md:py-28">
+      <Wrap className="grid grid-cols-1 md:grid-cols-[0.8fr_1.2fr] gap-10">
+        <H2>Also in Foursight</H2>
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-9">
+          {ALSO.map(([t, d]) => (
+            <div key={t}>
+              <dt className="text-lg font-semibold">{t}</dt>
+              <dd className="mt-1.5 text-muted-foreground leading-relaxed">{d}</dd>
+            </div>
+          ))}
+        </dl>
+      </Wrap>
+    </section>
+  );
+}
+
+/** Closing without the pixel scene, for a page that already leads with it. */
+function ClosingPlain() {
+  return (
+    <section className="pt-8 pb-24 md:pb-32">
+      <Wrap className="text-center">
+        <H2 className="md:text-6xl max-w-3xl mx-auto">Make your first trade</H2>
+        <LinkButton href="/signup" size="lg" className="mt-10 px-8">
+          Start with ₹2.5 lakh <ArrowRight className="h-4 w-4" />
+        </LinkButton>
+      </Wrap>
+    </section>
+  );
+}
+
+/** One line about the Nifty 50 today, live while the market's open. */
+function NiftyLine({ live, className }: { live: Live; className?: string }) {
+  const n = live.indices?.find((i) => i.name === "Nifty 50");
+  const up = (n?.changePct ?? 0) >= 0;
+  const amount = n ? `${Math.abs(n.changePct).toFixed(2)}%` : "";
+  return (
+    <p className={cn("flex items-center gap-2 text-sm text-muted-foreground min-h-5", className)}>
+      <span className={cn("h-2 w-2 rounded-full shrink-0", live.open ? "bg-positive" : "bg-muted-foreground")} />
+      {n ? (
+        live.open ? (
+          <>Nifty 50 is <span className={up ? "text-positive" : "text-negative"}>{up ? "up" : "down"} {amount}</span> right now</>
+        ) : (
+          <>Nifty 50 closed <span className={up ? "text-positive" : "text-negative"}>{up ? "up" : "down"} {amount}</span> in its last session</>
+        )
+      ) : (
+        <Skeleton className="inline-block h-3.5 w-56" />
+      )}
+    </p>
+  );
+}
