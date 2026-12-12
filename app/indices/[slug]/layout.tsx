@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title: `${info.name} today: live level and chart`,
     description: `Live ${info.full} level, day change and chart for today, the past week, month and year, on Foursight.`,
     path: `/indices/${info.slug}`,
+    image: `/og/index/${info.slug}`,
   });
 }
 

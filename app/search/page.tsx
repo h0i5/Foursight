@@ -6,6 +6,7 @@ export const metadata = pageMeta({
   title: "Search NSE stocks",
   description: "Find any NSE-listed stock by company name or symbol and practice trading it with virtual money on Foursight.",
   path: "/search",
+  image: "/og/page/search",
   noindex: true,
 });
 
