@@ -92,10 +92,11 @@ export default function DashboardPage() {
           </div>
 
           {/* Indices */}
-          <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 overflow-x-auto no-scrollbar">
-            <div className="flex divide-x divide-border min-w-max">
+          {/* Phones: one row that scrolls sideways. Wider screens: a grid that wraps, so every index shows. */}
+          <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 overflow-x-auto no-scrollbar md:mx-0 md:px-0 md:overflow-visible">
+            <div className="flex divide-x divide-border min-w-max md:min-w-0 md:divide-x-0 md:grid md:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] md:gap-x-6 md:gap-y-5">
               {(indices ?? Array.from({ length: 5 }, () => null)).map((ix, i) => (
-                <div key={ix?.name ?? i} className="pr-8 pl-8 first:pl-0">
+                <div key={ix?.name ?? i} className="pr-8 pl-8 first:pl-0 md:px-0">
                   {ix ? (
                     <Link href={indexHref(ix.name) ?? "/stocks"} className="flex items-center gap-4 rounded-xl -mx-2 px-2 py-1 hover:bg-muted/50 transition-colors">
                       {indexByName(ix.name) && <IndexIcon info={indexByName(ix.name)!} size={32} />}
