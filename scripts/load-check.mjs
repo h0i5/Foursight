@@ -497,14 +497,14 @@ async function run() {
   for (const r of bad) {
     lines.push(`FAIL ${r.tag}  CLS ${r.cls.toFixed(4)}`);
     for (const x of r.wrong) lines.push(`  wrong sign-in state at ${x.t}ms: ${x.el}`);
-    for (const x of r.overlaps) lines.push(`  overlapping controls: ${x}`);
+    for (const x of r.overlaps) lines.push(`  broken layout: ${x}`);
     for (const s of [...r.shifts].sort((a, b) => b.value - a.value).slice(0, 4)) {
       lines.push(`  shift ${s.value.toFixed(4)} at ${s.t}ms`);
       for (const src of s.sources.slice(0, 3)) lines.push(`    ${src.node}  ${src.from.join(",")} → ${src.to.join(",")}`);
     }
   }
   lines.push("", "All loads:");
-  for (const r of rows) lines.push(`${r.failed ? "FAIL" : "ok  "} ${r.tag.padEnd(34)} CLS ${r.cls.toFixed(4)}${r.wrong.length ? `  wrong state: ${r.wrong.map((x) => x.el).join("; ")}` : ""}${r.overlaps.length ? `  overlaps: ${r.overlaps.length}` : ""}`);
+  for (const r of rows) lines.push(`${r.failed ? "FAIL" : "ok  "} ${r.tag.padEnd(34)} CLS ${r.cls.toFixed(4)}${r.wrong.length ? `  wrong state: ${r.wrong.map((x) => x.el).join("; ")}` : ""}${r.overlaps.length ? `  layout problems: ${r.overlaps.length}` : ""}`);
   console.log(lines.join("\n"));
   if (bad.length && process.env.REPORT_ONLY !== "1") process.exit(1);
   if (rows.some((r) => r.overlaps.length)) {
