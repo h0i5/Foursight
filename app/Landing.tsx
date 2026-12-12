@@ -168,6 +168,7 @@ function Hero({ live }: { live: Live }) {
               See today&apos;s market
             </LinkButton>
           </div>
+          <Proof className="mt-6" />
         </div>
         <HeroStock live={live} />
       </Wrap>
