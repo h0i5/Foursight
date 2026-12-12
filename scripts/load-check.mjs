@@ -47,6 +47,10 @@ const GAINERS = [
   company("SBIN", "STATE BANK OF INDIA", 812.9, 9.8),
   company("WIPRO", "WIPRO LIMITED", 301.7, 2.9),
   company("HCLTECH", "HCL TECHNOLOGIES LIMITED", 1712.0, 14.4),
+  company("BHARTIARTL", "BHARTI AIRTEL LIMITED", 1580.6, 12.1),
+  company("SUNPHARMA", "SUN PHARMACEUTICAL INDUSTRIES LIMITED", 1755.3, 11.0),
+  company("NTPC", "NTPC LIMITED", 362.8, 2.1),
+  company("TITAN", "TITAN COMPANY LIMITED", 3420.0, 18.5),
 ];
 const LOSERS = [
   company("HDFCBANK", "HDFC BANK LIMITED", 1650.1, -22.3),
@@ -55,7 +59,13 @@ const LOSERS = [
   company("AXISBANK", "AXIS BANK LIMITED", 1120.4, -8.7),
   company("MARUTI", "MARUTI SUZUKI INDIA LIMITED", 12450.0, -95.0),
   company("ONGC", "OIL AND NATURAL GAS CORPORATION LIMITED", 265.2, -1.9),
+  company("ASIANPAINT", "ASIAN PAINTS LIMITED", 2410.5, -20.4),
+  company("KOTAKBANK", "KOTAK MAHINDRA BANK LIMITED", 1790.2, -12.8),
+  company("POWERGRID", "POWER GRID CORPORATION OF INDIA LIMITED", 318.4, -2.2),
+  company("ULTRACEMCO", "ULTRATECH CEMENT LIMITED", 11250.0, -64.0),
 ];
+// The server sends as many movers as asked for: Explore asks for 8, each cap size has 10.
+const take = (l, n, from = 0) => [...l.slice(from), ...l.slice(0, from)].slice(0, n);
 const index = (value, ch) => ({ value, ltp: value, dayChange: ch, dayChangePerc: Math.round((ch / (value - ch)) * 10000) / 100 });
 const iso = (minsAgo) => new Date(NOW.getTime() - minsAgo * 60000).toISOString();
 
@@ -76,9 +86,9 @@ const API = {
       yearlyCandles: c(wave(120, 3 * 86400, 1300)),
     };
   },
-  "/topmovers": () => ({ TOP_GAINERS: { items: GAINERS }, TOP_LOSERS: { items: LOSERS }, TOP_VOLUME: { items: GAINERS } }),
+  "/topmovers": () => ({ TOP_GAINERS: { items: take(GAINERS, 8) }, TOP_LOSERS: { items: take(LOSERS, 8) }, TOP_VOLUME: { items: take(GAINERS, 8, 3) } }),
   "/getTopMovers": () => {
-    const caps = (l) => ({ LARGECAP: { items: l }, MIDCAP: { items: l.slice(0, 4) }, SMALLCAP: { items: l.slice(2) } });
+    const caps = (l) => ({ LARGECAP: { items: take(l, 10) }, MIDCAP: { items: take(l, 10, 3) }, SMALLCAP: { items: take(l, 10, 6) } });
     return { TOP_GAINERS: caps(GAINERS), TOP_LOSERS: caps(LOSERS) };
   },
   "/getIndices": () => ({
@@ -368,6 +378,13 @@ async function run() {
 
           let early = null;
           try {
+            // Signed in, measure a return visit, as people use the app: fonts are cached, and
+            // blocks whose size depends on the account (holdings, orders) know last visit's size
+            // (see app/components/ds/Hold.tsx). Signed out, measure a first visit.
+            if (signedIn) {
+              await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
+              await page.waitForTimeout(1500);
+            }
             await page.goto(BASE + path, { waitUntil: "commit", timeout: 45000 });
             await page.waitForLoadState("domcontentloaded");
             early = await page.screenshot().catch(() => null);

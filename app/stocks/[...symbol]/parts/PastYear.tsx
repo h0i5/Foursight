@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { SignedOut } from "@/app/components/auth/AuthState";
 import { Section } from "@/app/components/ds/Section";
+import { SkeletonText } from "@/app/components/ds/Skeleton";
 import type { Point, Quote } from "@/app/lib/api";
 import { pct, price, rupees } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
@@ -47,6 +48,22 @@ export function PastYear({ year, quote }: { year: Point[] | undefined; quote: Qu
           Try it with ₹2.5 lakh of practice money
         </Link>
       </SignedOut>
+    </Section>
+  );
+}
+
+/** Past year while the prices load: the same heading, line, bar and sentence. */
+export function PastYearSkeleton() {
+  return (
+    <Section title="Past year">
+      <div aria-hidden>
+        <div className="flex justify-between text-sm mb-2">
+          <SkeletonText bar="w-32" />
+          <SkeletonText bar="w-24" />
+        </div>
+        <div className="h-1.5 bg-muted" />
+        <SkeletonText className="mt-6" bar="w-72" />
+      </div>
     </Section>
   );
 }

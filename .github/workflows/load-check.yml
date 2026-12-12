@@ -51,8 +51,8 @@ jobs:
       - name: Check every page loads still
         working-directory: ${{ runner.temp }}/load
         env:
-          # Reports without failing until today's pages pass; then this becomes '0'.
-          REPORT_ONLY: "1"
+          # Fails the check when a page moves while loading or shows the wrong sign-in state.
+          REPORT_ONLY: "0"
         run: |
           cp "$GITHUB_WORKSPACE/scripts/load-check.mjs" .
           set -o pipefail
