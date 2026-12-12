@@ -5,14 +5,15 @@ import { useTheme } from "next-themes";
 /**
  * Cloudflare Turnstile, Cloudflare's bot check, on the sign-in and sign-up forms.
  *
- * The site key is public. Leave it empty and nothing renders and no token is sent, which
- * is fine while the server's check is off (it stays off until TURNSTILE_SECRET is set).
+ * The site key is public (every visitor gets it), so it lives here; NEXT_PUBLIC_TURNSTILE_SITE_KEY
+ * overrides it. The server refuses password sign-in and sign-up without a token once
+ * TURNSTILE_SECRET is set on the Worker.
  *
  * The widget runs in the background ("interaction-only"): most people never see it, and a
  * checkbox shows only when Cloudflare wants a click. Tokens are single-use, so the form
  * calls reset() after every attempt.
  */
-export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAAGr_dzMU_9x7oQDf";
 
 type Turnstile = {
   render: (el: HTMLElement, opts: Record<string, unknown>) => string;
