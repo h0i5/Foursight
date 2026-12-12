@@ -8,6 +8,7 @@ import { cn } from "@/app/lib/utils";
 import { Segmented } from "./Segmented";
 import { ChartSkeleton } from "./ChartSkeleton";
 import { toCandles } from "./candles";
+import { timeTicks } from "./timeTicks";
 import { haptic } from "@/app/lib/haptics";
 
 // The candle library only loads once someone opens the candles view.
@@ -34,7 +35,8 @@ const M = { top: 12, right: 6, bottom: 4, left: 6 };
 
 /**
  * Coinbase-style price chart: one line coloured by direction, a fade under it,
- * no axes, a dotted line at the previous close and a live dot on 1D.
+ * no price axis, faint time labels underneath, a dotted line at the previous
+ * close and a live dot on 1D.
  */
 export function PriceChart({
   data,
@@ -143,6 +145,7 @@ export function PriceChart({
   const yPct = at ? 1 - (at.v - min) / (max - min) : 0;
 
   const scrubbing = at != null;
+  const ticks = useMemo(() => timeTicks(pts.map((p) => p.t), range), [pts, range]);
 
   return (
     <div className={cn("w-full", className)}>
@@ -267,7 +270,22 @@ export function PriceChart({
           </div>
         )}
       </div>
-      <div className="mt-4">
+      {/* Time labels for the line view; the candle view draws its own. */}
+      {!showCandles && (
+        <div aria-hidden className={cn("relative h-5 mt-1", bleed && "-mx-4 sm:mx-0")}>
+          {data != null && pts.length > 1 &&
+            ticks.map((k) => (
+              <span
+                key={k.i}
+                className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-[11px] leading-5 text-muted-foreground/70 num"
+                style={{ left: `calc(${M.left}px + (100% - ${M.left + M.right}px) * ${k.i / (pts.length - 1)})` }}
+              >
+                {k.label}
+              </span>
+            ))}
+        </div>
+      )}
+      <div className="mt-3">
         <Segmented options={RANGES} value={range} onChange={onRange} label="Chart range" fill="phone" />
       </div>
     </div>

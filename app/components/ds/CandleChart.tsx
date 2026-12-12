@@ -5,23 +5,25 @@ import {
   ColorType,
   CrosshairMode,
   LineStyle,
+  TickMarkType,
   createChart,
   type IChartApi,
   type ISeriesApi,
   type UTCTimestamp,
 } from "lightweight-charts";
 import type { Candle } from "./candles";
+import { tickLabel } from "./timeTicks";
 
-const cssRgb = (name: string) => {
+const cssRgb = (name: string, alpha = 1) => {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim().split(/\s+/);
-  return v.length === 3 ? `rgb(${v.join(", ")})` : "rgb(128, 128, 128)";
+  return v.length === 3 ? `rgba(${v.join(", ")}, ${alpha})` : `rgba(128, 128, 128, ${alpha})`;
 };
 
 function theme() {
   const up = cssRgb("--positive");
   const down = cssRgb("--negative");
   return {
-    layout: { textColor: cssRgb("--muted-foreground") },
+    layout: { textColor: cssRgb("--muted-foreground", 0.7) },
     crosshair: { vertLine: { color: cssRgb("--muted-foreground") }, horzLine: { visible: false, labelVisible: false } },
     series: { upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false },
   };
@@ -30,7 +32,7 @@ function theme() {
 /**
  * Candlestick view, drawn by TradingView Lightweight Charts™
  * (Copyright (c) TradingView, Inc., https://www.tradingview.com/, Apache-2.0).
- * Flat like the line chart: no grid, no axes, no zoom or pan. The
+ * Flat like the line chart: no grid, no price axis, faint time labels, no zoom or pan. The
  * TradingView mark is off the chart; the required attribution is the
  * "Charts by TradingView" link in the site footer.
  */
@@ -61,12 +63,28 @@ export default function CandleChart({
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: th.layout.textColor,
+        fontSize: 11,
         attributionLogo: false,
       },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
       rightPriceScale: { visible: false, scaleMargins: { top: 0.08, bottom: 0.08 } },
       leftPriceScale: { visible: false },
-      timeScale: { visible: false, borderVisible: false, fixLeftEdge: true, fixRightEdge: true },
+      timeScale: {
+        visible: true,
+        borderVisible: false,
+        timeVisible: true,
+        secondsVisible: false,
+        fixLeftEdge: true,
+        fixRightEdge: true,
+        // Same quiet labels as the line chart, in IST.
+        tickMarkFormatter: (time: unknown, type: TickMarkType) => {
+          const t = (time as number) * 1000;
+          if (type === TickMarkType.Year) return tickLabel(t, "year");
+          if (type === TickMarkType.Month) return tickLabel(t, "month");
+          if (type === TickMarkType.DayOfMonth) return tickLabel(t, "day");
+          return tickLabel(t, "time");
+        },
+      },
       crosshair: {
         mode: CrosshairMode.Magnet,
         vertLine: { color: th.crosshair.vertLine.color, width: 1, style: LineStyle.Solid, labelVisible: false },
