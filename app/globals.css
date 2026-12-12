@@ -56,6 +56,11 @@
     border-radius: 9999px !important;
 }
 
+/* Keep room for the scrollbar even while a sheet locks scrolling, so the page doesn't jump sideways. */
+html {
+    scrollbar-gutter: stable;
+}
+
 body {
     background-color: rgb(var(--background));
     color: rgb(var(--foreground));
