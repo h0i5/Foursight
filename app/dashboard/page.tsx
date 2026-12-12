@@ -11,6 +11,7 @@ import { Hold } from "@/app/components/ds/Hold";
 import { Change } from "@/app/components/ds/Change";
 import { Empty } from "@/app/components/ds/Empty";
 import {
+  ACCOUNT_CHANGED,
   getAccount,
   getIndices,
   getMarketCapLeaders,
@@ -34,6 +35,7 @@ import { INDICES, getIndexDay, type IndexId } from "@/app/lib/indices";
 import { IndexCards } from "@/app/components/ds/IndexCards";
 import { cn } from "@/app/lib/utils";
 import { InstallPrompt } from "@/app/components/pwa/InstallPrompt";
+import { TriedTradeSheet } from "@/app/components/TriedTradeSheet";
 
 // Rows in Biggest companies; the skeleton holds space for exactly this many.
 const CAPS = 10;
@@ -58,12 +60,20 @@ export default function DashboardPage() {
   const [watch, setWatch] = useState<WatchItem[] | null>(null);
   const [cap, setCap] = useState<CapBucket>("large");
 
+  // The balance, again after an order placed from this page.
+  useEffect(() => {
+    const load = () =>
+      Promise.all([getAccount(0), getProfit().catch(() => null)])
+        .then(([a, p]) => setSum(summarize(a, p)))
+        .catch(() => {});
+    load();
+    window.addEventListener(ACCOUNT_CHANGED, load);
+    return () => window.removeEventListener(ACCOUNT_CHANGED, load);
+  }, []);
+
   useEffect(() => {
     setTokenName(username());
     setHello(greeting());
-    Promise.all([getAccount(0), getProfit().catch(() => null)])
-      .then(([a, p]) => setSum(summarize(a, p)))
-      .catch(() => {});
     getIndices().then(setIndices).catch(() => setIndices([]));
     // Today's line for each index card; no sign-in or database reads.
     INDICES.forEach((x) => getIndexDay(x.id).then((pts) => setIndexDays((d) => ({ ...d, [x.id]: pts }))));
@@ -197,6 +207,7 @@ export default function DashboardPage() {
           </div>
         </aside>
       </div>
+      <TriedTradeSheet />
     </Page>
   );
 }
