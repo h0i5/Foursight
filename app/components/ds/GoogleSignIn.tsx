@@ -26,7 +26,7 @@ declare global {
 const GSI_SRC = "https://accounts.google.com/gsi/client";
 let gsiLoading: Promise<Gsi> | null = null;
 
-function loadGsi(): Promise<Gsi> {
+export function loadGsi(): Promise<Gsi> {
   gsiLoading ??= new Promise<Gsi>((resolve, reject) => {
     if (window.google?.accounts?.id) return resolve(window.google);
     const s = document.createElement("script");
@@ -43,7 +43,7 @@ function loadGsi(): Promise<Gsi> {
 }
 
 /** Chrome and Edge, desktop and Android: the browser shows its own account chooser. */
-const hasFedCM = () => "IdentityCredential" in window;
+export const hasFedCM = () => "IdentityCredential" in window;
 const noSubscribe = () => () => {};
 
 /**

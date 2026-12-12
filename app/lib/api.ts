@@ -415,3 +415,54 @@ export async function googleIdTokenSignIn(credential: string, nonce: string): Pr
   const { data } = await axios.post(API_URL + "/auth/oauth/google/idtoken", { credential, nonce });
   return data;
 }
+
+/* ─── Profile ─────────────────────────────────────────────────────────── */
+
+export type Profile = {
+  displayName: string;
+  handle: string;
+  /** Only ever sent to the person themselves. */
+  email: string;
+  avatar: "photo" | "initials";
+  photoUrl: string | null;
+  signIn: { password: boolean; google: boolean };
+  hideFromLeaderboards: boolean;
+  /** ISO time from which the handle can change again; null when it can now. */
+  handleChangeableFrom: string | null;
+};
+
+export type ProfilePatch = Partial<Pick<Profile, "displayName" | "handle" | "avatar" | "hideFromLeaderboards">>;
+
+/** The server's own message for a failed request, or the fallback. */
+export function errorMessage(err: unknown, fallback: string): string {
+  const m = (err as AxiosError<{ message?: string }>)?.response?.data?.message;
+  return typeof m === "string" && m ? m : fallback;
+}
+
+/** The signed-in person's profile. Null when the server has no profiles yet. */
+export async function getProfile(): Promise<Profile | null> {
+  try {
+    const { data } = await axios.get(v2() + "/me/profile", { headers: authHeaders() });
+    return data;
+  } catch (err) {
+    if (statusOf(err) === 404) return null;
+    throw err;
+  }
+}
+
+export async function updateProfile(patch: ProfilePatch): Promise<Profile> {
+  const { data } = await axios.put(v2() + "/me/profile", patch, { headers: authHeaders() });
+  return data;
+}
+
+/** Adds a password to an account that signs in only with Google. Pass the hashed password, as sign-up does. */
+export async function addPassword(hashedPassword: string): Promise<Profile> {
+  const { data } = await axios.post(v2() + "/me/password", { password: hashedPassword }, { headers: authHeaders() });
+  return data;
+}
+
+/** Links a Google account (from the browser's account chooser) to this account. */
+export async function linkGoogle(credential: string, nonce: string): Promise<Profile> {
+  const { data } = await axios.post(v2() + "/me/google", { credential, nonce }, { headers: authHeaders() });
+  return data;
+}
