@@ -4,6 +4,7 @@ import { usernameRegex, emailRegex } from "../components/regexHandlers";
 import { register } from "@/app/lib/api";
 import { AuthShell, AuthLink, Field, Or } from "@/app/components/ds/Auth";
 import { GoogleSignIn } from "@/app/components/ds/GoogleSignIn";
+import { TurnstileBox, useTurnstile } from "@/app/components/ds/Turnstile";
 import { Button } from "@/app/components/ds/Button";
 var crypto = require("crypto");
 import { toast } from "@/app/components/ds/Toast";
@@ -14,6 +15,7 @@ export default function SignUpPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const turnstile = useTurnstile("signup");
   const router = useRouter();
 
   async function handleFormSubmit(e: React.FormEvent) {
@@ -38,18 +40,26 @@ export default function SignUpPage() {
       .update(password)
       .digest("hex");
     let results;
+    setLoading(true);
+    const turnstileToken = await turnstile.getToken();
+    if (turnstileToken === null) {
+      toast.error({ title: "The security check didn't finish. Try again." });
+      setLoading(false);
+      turnstile.reset();
+      return;
+    }
     try {
-      setLoading(true);
       results = await register({
         username: username,
         email: email,
         password: hashedPassword,
+        ...(turnstileToken ? { turnstileToken } : {}),
       });
-      setLoading(false);
     } catch (err: any) {
       results = err.response;
-      setLoading(false);
     }
+    setLoading(false);
+    turnstile.reset();
     if (results?.status === 200) {
       toast.success({ title: "Account created. Sign in to start." });
       router.push("/login");
@@ -57,6 +67,8 @@ export default function SignUpPage() {
       toast.error({ title: "That username or email is already taken" });
     } else if (results?.status === 429) {
       toast.error({ title: "Too many tries. Wait a minute and try again." });
+    } else if (results?.status === 403 || results?.status === 503) {
+      toast.error({ title: "The security check didn't go through. Try again." });
     } else {
       toast.error({ title: "Something went wrong on our side. Try again." });
     }
@@ -74,6 +86,7 @@ export default function SignUpPage() {
         <Field id="username" label="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
         <Field id="email" label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <Field id="password" label="Password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <TurnstileBox boxRef={turnstile.ref} />
         <Button type="submit" size="lg" className="w-full !mt-8" disabled={loading}>
           {loading ? "Creating your account…" : "Create account"}
         </Button>

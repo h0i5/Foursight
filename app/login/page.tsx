@@ -5,6 +5,7 @@ import { login } from "@/app/lib/api";
 import { cookieOptions } from "@/app/lib/session";
 import { AuthShell, AuthLink, Field, Or } from "@/app/components/ds/Auth";
 import { GoogleSignIn } from "@/app/components/ds/GoogleSignIn";
+import { TurnstileBox, useTurnstile } from "@/app/components/ds/Turnstile";
 import { Button } from "@/app/components/ds/Button";
 import { useRouter, useSearchParams } from "next/navigation";
 var crypto = require("crypto");
@@ -29,6 +30,7 @@ function LoginContent() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const turnstile = useTurnstile("login");
 
   async function loginHandler(e: React.FormEvent) {
     e.preventDefault();
@@ -46,12 +48,20 @@ function LoginContent() {
     }
     let results;
     setLoading(true);
+    const turnstileToken = await turnstile.getToken();
+    if (turnstileToken === null) {
+      toast.error({ title: "The security check didn't finish. Try again." });
+      setLoading(false);
+      turnstile.reset();
+      return;
+    }
     try {
-      results = await login(username, hashedPassword);
+      results = await login(username, hashedPassword, turnstileToken);
     } catch (err: any) {
       results = err.response;
     }
     setLoading(false);
+    turnstile.reset();
     if (results?.status === 200) {
       toast.success({ title: "Signed in" });
       setCookie("token", results.data.token, cookieOptions(results.data.token));
@@ -60,6 +70,8 @@ function LoginContent() {
       toast.error({ title: "That username and password don't match" });
     } else if (results?.status === 429) {
       toast.error({ title: "Too many tries. Wait a minute and try again." });
+    } else if (results?.status === 403 || results?.status === 503) {
+      toast.error({ title: "The security check didn't go through. Try again." });
     } else {
       toast.error({ title: "Something went wrong. Please try again later." });
     }
@@ -75,6 +87,7 @@ function LoginContent() {
       <form onSubmit={loginHandler} className="space-y-5">
         <Field id="username" label="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
         <Field id="password" label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <TurnstileBox boxRef={turnstile.ref} />
         <Button type="submit" size="lg" className="w-full !mt-8" disabled={loading}>
           {loading ? "Signing in…" : "Sign in"}
         </Button>

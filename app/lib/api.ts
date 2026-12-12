@@ -391,8 +391,8 @@ export async function cancelPending(id: number): Promise<boolean> {
 /* ─── Auth ────────────────────────────────────────────────────────────── */
 
 /** Pass the already-hashed password, as the login page does today. */
-export async function login(username: string, hashedPassword: string) {
-  return axios.post(API_URL + "/login", { username, password: hashedPassword });
+export async function login(username: string, hashedPassword: string, turnstileToken?: string) {
+  return axios.post(API_URL + "/login", { username, password: hashedPassword, turnstileToken });
 }
 
 /** Body: { username, email, password } with the password already hashed. */
