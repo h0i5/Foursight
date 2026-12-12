@@ -403,7 +403,7 @@ function Market({ live }: { live: Live }) {
               <Link
                 key={m.symbol}
                 href={`/stocks/${encodeURIComponent(m.symbol)}`}
-                className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 hover:bg-muted/50 -mx-4 px-4 transition-colors"
+                className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 row-bleed row-hover"
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <Avatar symbol={m.symbol} name={m.name} />
@@ -423,7 +423,7 @@ function Market({ live }: { live: Live }) {
               </Link>
             ) : (
               // Same boxes and line heights as a loaded row.
-              <div key={i} aria-hidden className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 -mx-4 px-4">
+              <div key={i} aria-hidden className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 row-bleed">
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="h-10 w-10 shrink-0 rounded-full bg-muted animate-pulse" />
                   <span className="min-w-0 flex-1">
