@@ -25,7 +25,7 @@ const orders = { orders: [
   { id: 25, symbol: "SUZLON", side: "BUY", quantity: 26, pricePaise: 6104, executedAt: ago(9300) },
 ], nextBefore: null };
 const H = [["TVSMOTOR", 12, 4480, 4480, 40], ["SOLARINDS", 2, 17314, 20025, 120], ["ITC", 100, 322, 305.5, 2], ["UNITDSPR", 12, 1416.67, 1490, 8], ["TATACONSUM", 12, 1050, 1080, 6], ["SBIN", 14, 833.57, 868.06, 9], ["SUZLON", 26, 61.04, 60, -1]];
-const account = { scrips: H.map(([s, q, b]) => ({ scrip: s, quantity: q, buyPrice: b })), orderBook: [], spentCash: 163445, remainingCash: 86555 };
+const account = { scrips: H.map(([s, q, b]) => ({ scrip: s, quantity: q, buyPrice: b })), orderBook: [["SUZLON",26,61.04,9300],["UNITDSPR",12,1416.67,9200],["SBIN",14,833.57,9100],["ITC",100,322,9000],["SOLARINDS",2,17314,1500],["TVSMOTOR",12,4480,240]].map(([scrip, quantity, price, m]) => ({ scrip, quantity, price, type: "BUY", time: ago(m) })), spentCash: 163445, remainingCash: 86555 };
 const profit = { overallProfit: 5467.8, profitArray: H.map(([s, q, b, l, d]) => ({ scrip: s, ltp: l, profit: (l - b) * q, profitPerShare: l - b, dayChange: d, dayChangePerc: (d / l) * 100 })) };
 const browser = await chromium.launch();
 const shots = [[1440, 900, "light"], [1440, 900, "dark"], [1280, 800, "light"], [390, 844, "dark"]];
