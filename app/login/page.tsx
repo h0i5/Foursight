@@ -62,6 +62,8 @@ function LoginContent() {
       router.push("/dashboard");
     } else if (results?.status === 401) {
       sileo.error({ title: "That username and password don't match" });
+    } else if (results?.status === 429) {
+      sileo.error({ title: "Too many tries. Wait a minute and try again." });
     } else {
       sileo.error({ title: "Something went wrong. Please try again later." });
     }
