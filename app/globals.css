@@ -159,11 +159,6 @@ html[data-auth="in"] .auth-out { display: none !important; }
 /* Keep room for the scrollbar even while a sheet locks scrolling, so the page doesn't jump sideways. */
 html {
     scrollbar-gutter: stable;
-    scroll-behavior: smooth;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
 }
 
 /* No rubber-band bounce or pull-to-refresh when a page is scrolled past its top or bottom.

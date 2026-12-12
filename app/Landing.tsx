@@ -311,7 +311,7 @@ function HeroStock({ live }: { live: Live }) {
   if (!h) {
     return (
       // Same layout as the loaded card, so nothing moves when the prices arrive.
-      <div className="w-full max-w-md md:justify-self-end md:self-start min-w-0">
+      <div className="w-full max-w-md md:justify-self-end min-w-0">
         <span className="flex w-fit items-center gap-2.5">
           <span className="h-9 w-9 shrink-0 rounded-full bg-muted animate-pulse" />
           <span className="min-w-0">
@@ -339,7 +339,7 @@ function HeroStock({ live }: { live: Live }) {
   const deltaPct = from ? (delta / from) * 100 : q.changePct;
   const label = hover ? "" : range === "1D" ? (live.open ? "today" : "at close") : { "1W": "past week", "1M": "past month", "1Y": "past year" }[range];
   return (
-    <div className="w-full max-w-md md:justify-self-end md:self-start min-w-0">
+    <div className="w-full max-w-md md:justify-self-end min-w-0">
       {/* flex, not inline-flex: an inline box's height follows its first item's baseline, which
           moves when the logo replaces the letter, and the price below would jump. */}
       <Link href={`/stocks/${encodeURIComponent(q.symbol)}`} className="hit flex w-fit items-center gap-2.5 group">

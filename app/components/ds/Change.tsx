@@ -13,8 +13,10 @@ export function Change({ change, changePct, mode = "both", unit = "rupees", suff
         <span aria-hidden className="mr-1">{up ? "↗" : "↘"}</span>
         {mode === "pct" ? pct(changePct) : `${unit === "points" ? signed(change) : signedRupees(change)} (${pct(changePct)})`}
       </span>
-      {/* The suffix may drop to the next line when the text is very large. */}
-      {suffix && <span className="text-muted-foreground font-sans"> {suffix}</span>}
+      {/* The suffix may drop to the next line when the text is very large.
+          leading-none: its font sits differently on the baseline than the number's, and with the
+          line's full line-height it would make the line taller than a line without a suffix. */}
+      {suffix && <span className="text-muted-foreground font-sans leading-none"> {suffix}</span>}
     </span>
   );
 }
