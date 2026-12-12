@@ -216,7 +216,7 @@ export function PriceChart({
   const delta = measuring ? pts[hi].v - pts[lo].v : 0;
   const mColor = delta >= 0 ? "rgb(var(--positive))" : "rgb(var(--negative))";
   // Line and fill: coloured up to the scrub point and grey after it; while measuring,
-  // coloured by the measured move between the two points and grey outside them.
+  // the span between the two points glows in the measured move's colour and the rest dims.
   const from = measuring ? xPx(lo) : 0;
   const to = measuring ? xPx(hi) : idx != null ? xPx(idx) : 0;
   const lineColor = measuring ? mColor : color;
@@ -270,6 +270,11 @@ export function PriceChart({
                   <stop offset="0%" stopColor={color} stopOpacity="var(--chart-fade)" />
                   <stop offset="100%" stopColor={color} stopOpacity={0} />
                 </linearGradient>
+                {/* While measuring: the span glows in the measured move's colour, a little brighter than the resting fill. */}
+                <linearGradient id={`glow-${id}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={mColor} style={{ stopOpacity: "calc(var(--chart-fade) * 1.6)" }} />
+                  <stop offset="100%" stopColor={mColor} stopOpacity={0} />
+                </linearGradient>
                 {/* While scrubbing: the line is coloured from `from` to `to` and grey elsewhere, and the fill dims outside it. */}
                 <linearGradient id={`line-${id}`} gradientUnits="userSpaceOnUse" x1={0} x2={Math.max(1, plotW)} y1="0" y2="0">
                   <stop offset={from / Math.max(1, plotW)} stopColor="rgb(var(--muted-foreground))" stopOpacity={measuring ? 0.45 : 1} />
@@ -278,7 +283,7 @@ export function PriceChart({
                   <stop offset={to / Math.max(1, plotW)} stopColor="rgb(var(--muted-foreground))" stopOpacity={0.45} />
                 </linearGradient>
                 <mask id={`dim-${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
-                  <rect x="0" y="0" width="100%" height="100%" fill="white" fillOpacity={0.3} />
+                  <rect x="0" y="0" width="100%" height="100%" fill="white" fillOpacity={measuring ? 0.12 : 0.3} />
                   <rect x={from} y="0" width={Math.max(0, to - from)} height="100%" fill="white" />
                 </mask>
               </defs>
@@ -291,7 +296,7 @@ export function PriceChart({
                 dataKey="v"
                 stroke={scrubbing && plotW ? `url(#line-${id})` : color}
                 strokeWidth={2}
-                fill={`url(#fade-${id})`}
+                fill={measuring ? `url(#glow-${id})` : `url(#fade-${id})`}
                 className={scrubbing ? `dim-${id}` : undefined}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -309,15 +314,19 @@ export function PriceChart({
             className="absolute inset-0 touch-pan-y select-none cursor-crosshair"
             {...handlers}
           >
-            {measuring && (
-              <span
-                aria-hidden
-                className="absolute bg-foreground/[0.05] pointer-events-none"
-                style={{ left: xCss(lo), width: `calc((100% - ${M.left + M.right}px) * ${(hi - lo) / n1})`, top: M.top, bottom: M.bottom }}
-              />
-            )}
+            {/* Measuring: a thin line in the move's colour at each end, and no dots; the glow shows the span. */}
+            {measuring &&
+              [lo, hi].map((k) => (
+                <span
+                  key={k}
+                  aria-hidden
+                  className="absolute w-px pointer-events-none opacity-50"
+                  style={{ left: xCss(k), top: M.top, bottom: M.bottom, background: mColor }}
+                />
+              ))}
             {at &&
-              (measuring ? [lo, hi] : [idx!]).map((k) => (
+              !measuring &&
+              [idx!].map((k) => (
                 <span key={k}>
                   <span
                     aria-hidden
