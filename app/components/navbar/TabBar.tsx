@@ -36,7 +36,7 @@ export default function TabBar() {
   return (
     <>
     {/* Holds space at the end of the page so the fixed bar never covers the footer. */}
-    <div aria-hidden className="md:hidden h-[calc(4rem+env(safe-area-inset-bottom))]" />
+    <div aria-hidden className="tab-bar-space md:hidden h-[calc(4rem+env(safe-area-inset-bottom))]" />
     <nav
       aria-label="Main"
       className="tab-bar md:hidden fixed bottom-0 inset-x-0 z-40 bg-background/90 backdrop-blur-xl border-t border-border pb-[env(safe-area-inset-bottom)]"
