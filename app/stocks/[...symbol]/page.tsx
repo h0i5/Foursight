@@ -36,6 +36,7 @@ import { cachedWatchlist, rememberFollow, saveWatchlist } from "@/app/lib/watch-
 import { companyName, retiredSymbol } from "@/app/lib/names";
 import { OrderTicket, type Side } from "./parts/OrderTicket";
 import { Depth } from "./parts/Depth";
+import { AppBar } from "./parts/AppBar";
 
 export const runtime = "edge";
 
@@ -211,11 +212,12 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const dayPos = quote && quote.high > quote.low ? ((quote.ltp - quote.low) / (quote.high - quote.low)) * 100 : 50;
 
   return (
-    <div className={cn(wrap, "pt-6 md:pt-10 lg:pb-12")}>
+    <div className={cn(wrap, "md:pt-10 lg:pb-12")}>
+      <AppBar symbol={symbol} name={name} following={following} onFollow={watch} />
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
         <div className="min-w-0">
-          {/* Phones: ticker, exchange and market status, then the name with the watchlist star. */}
-          <div className="md:hidden">
+          {/* Phones: ticker, exchange and market status, then the company's logo and name, as in a broker's app. */}
+          <div className="md:hidden pt-2">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-semibold">{symbol}</span>
               <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">NSE</span>
@@ -230,16 +232,9 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 </span>
               )}
             </div>
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-3 flex items-center gap-3">
+              <Avatar symbol={symbol} size={40} />
               <h1 className="min-w-0 flex-1 text-xl font-semibold leading-tight">{name}</h1>
-              <button
-                onClick={watch}
-                aria-label={following ? "Remove from watchlist" : "Add to watchlist"}
-                aria-pressed={!!following}
-                className="hit -mr-2 h-11 w-11 shrink-0 grid place-items-center rounded-full active:bg-muted"
-              >
-                <Star className={cn("h-5 w-5 transition-colors", following && "fill-brand text-brand")} strokeWidth={1.75} />
-              </button>
             </div>
           </div>
 
@@ -377,9 +372,8 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
       <div
         className={cn(
           "trade-bar lg:hidden fixed inset-x-0 z-30 px-4 pt-3 bg-background/90 backdrop-blur-xl border-t border-border flex gap-3",
-          loggedIn
-            ? "bottom-[calc(4rem+env(safe-area-inset-bottom))] pb-3 md:bottom-0 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
-            : "bottom-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+          // On phones this page hides the tab bar (see .app-bar in globals.css), so the bar sits at the bottom.
+          "bottom-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
         )}
       >
         <Button variant="danger" size="lg" className="flex-1" onClick={() => openTicket("SELL")}>
