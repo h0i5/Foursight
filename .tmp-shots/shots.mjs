@@ -50,6 +50,34 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   }
 }
 
+// Account menu: animation, layout, theme switch.
+for (const [w, h] of [[390, 844], [1440, 900]]) {
+  for (const theme of ["light", "dark"]) {
+    const ctx = await ctxFor(w, h, theme);
+    const page = await ctx.newPage();
+    await go(page, "/dashboard");
+    const btn = page.getByRole("button", { name: "Account" });
+    const menu = page.locator('[role="menu"]');
+    log("menu closed visible", await menu.isVisible());
+    await btn.click();
+    const seq = [];
+    for (let i = 0; i < 5; i++) { seq.push(await menu.evaluate((m) => getComputedStyle(m).opacity.slice(0, 4))); await page.waitForTimeout(40); }
+    log(`menu ${w} ${theme} opening opacity`, seq.join(","));
+    await page.waitForTimeout(300);
+    await shot(page, `menu-${w}-${theme}`, false);
+    if (w === 1440 && theme === "light") {
+      await page.getByRole("tab", { name: "Dark" }).click();
+      await page.waitForTimeout(600);
+      log("html class after Dark", await page.evaluate(() => document.documentElement.className), "menu open", await menu.isVisible());
+      await shot(page, "menu-after-dark", false);
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+    log("menu after Esc visible", await menu.isVisible());
+    await ctx.close();
+  }
+}
+
 // Search box height follows the results on laptops.
 {
   const ctx = await ctxFor(1440, 900, "light");

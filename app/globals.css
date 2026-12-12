@@ -383,3 +383,23 @@ form > label {
   .chart-shimmer { animation: none; opacity: 0; }
   .chart-in { animation: none; }
 }
+
+/* Theme changes cross-fade the whole page (see useChangeTheme). */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* The account menu opens from its button: a short fade and scale, closing a touch faster. */
+.menu-pop {
+    transform-origin: top right;
+    transition: opacity 180ms cubic-bezier(0.32, 0.72, 0, 1), transform 220ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
+}
+.menu-pop[data-closed] {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 140ms ease-in, transform 160ms ease-in, visibility 0s linear 160ms;
+}
