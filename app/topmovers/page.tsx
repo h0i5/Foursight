@@ -1,4 +1,5 @@
 "use client";
+import { AutoHeight } from "@/app/components/ds/AutoHeight";
 import { useEffect, useState } from "react";
 import { Page, PageTitle } from "@/app/components/ds/Section";
 import { Segmented } from "@/app/components/ds/Segmented";
@@ -41,10 +42,12 @@ export default function TopMoversPage() {
       {failed && !data ? (
         <LoadError what="today's movers" onRetry={() => setAttempt((n) => n + 1)} />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12">
-          {col("Gainers", "text-positive", data?.gainers[cap])}
-          {col("Losers", "text-negative", data?.losers[cap])}
-        </div>
+        <AutoHeight>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12">
+            {col("Gainers", "text-positive", data?.gainers[cap])}
+            {col("Losers", "text-negative", data?.losers[cap])}
+          </div>
+        </AutoHeight>
       )}
     </Page>
   );

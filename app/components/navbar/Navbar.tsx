@@ -5,8 +5,8 @@ import { openSearch, warmSearch } from "@/app/components/search/open";
 import { SearchShortcut } from "@/app/components/ds/Kbd";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { History, LogOut, Search, Settings, TrendingUp, User, Vibrate } from "lucide-react";
-import { ThemeToggle } from "@/app/components/theme/ThemeToggle";
+import { History, LogOut, Palette, Search, Settings, TrendingUp, User, Vibrate } from "lucide-react";
+import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
 import { useLoggedIn } from "@/app/hooks/useLoggedIn";
 import { cn } from "@/app/lib/utils";
@@ -118,10 +118,13 @@ function AccountMenu() {
   useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
 
   // Rows run edge to edge, the first and last included, so the hover fills the menu's full
-  // width and height and the rounded corners clip it. Compact on phones, roomier on desktop.
-  const item = "group flex w-full items-center gap-3 md:gap-3.5 min-h-[52px] md:min-h-16 px-4 md:px-[18px] py-2 md:py-2.5 text-left text-foreground hover:bg-muted transition-colors";
-  const icon = (I: typeof History) => (
-    <span className="h-8 w-8 md:h-9 md:w-9 shrink-0 grid place-items-center rounded-full bg-muted group-hover:bg-background transition-colors">
+  // width and height and the rounded corners clip it. Each icon circle sits the same
+  // distance from the row's top, bottom and left (10px on phones, 12px on desktop), and the
+  // menu's corner radius is the circle's radius plus that distance, so the corner curves
+  // around the first and last circles evenly.
+  const item = "group flex w-full items-center gap-3 min-h-[52px] md:min-h-[60px] px-2.5 md:px-3 py-2.5 md:py-3 text-left text-foreground hover:bg-muted transition-colors";
+  const icon = (I: typeof History, tone = "bg-muted group-hover:bg-background") => (
+    <span className={cn("h-8 w-8 md:h-9 md:w-9 shrink-0 grid place-items-center rounded-full transition-colors", tone)}>
       <I className="h-4 w-4 md:h-[18px] md:w-[18px]" strokeWidth={1.75} />
     </span>
   );
@@ -148,10 +151,11 @@ function AccountMenu() {
           <User className="h-[18px] w-[18px]" strokeWidth={1.75} />
         )}
       </button>
-      {open && (
-        <div
+      <div
           role="menu"
-          className="absolute right-0 mt-2 w-[240px] md:w-[300px] max-w-[calc(100vw-2rem)] rounded-[18px] md:rounded-[22px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
+          data-closed={open ? undefined : ""}
+          aria-hidden={!open}
+          className="menu-pop absolute right-0 mt-2 w-[260px] md:w-[300px] max-w-[calc(100vw-2rem)] rounded-[26px] md:rounded-[30px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
         >
           <Link role="menuitem" href="/settings" className={item}>
             {profile && profile !== "pending" ? (
@@ -188,13 +192,17 @@ function AccountMenu() {
               {text("Vibration", buzz ? "On" : "Off")}
             </button>
           )}
+          <div className={cn(item, "hover:bg-transparent")}>
+            {icon(Palette, "bg-muted")}
+            <span className="flex-1 min-w-0">{text("Theme")}</span>
+            <ThemeSwitch />
+          </div>
           <div className="h-px bg-border" />
-          <Link role="menuitem" href="/logout" className={item}>
-            {icon(LogOut)}
+          <Link role="menuitem" href="/logout" className={cn(item, "text-negative hover:bg-negative/[0.06]")}>
+            {icon(LogOut, "bg-negative/10")}
             {text("Log out")}
           </Link>
         </div>
-      )}
     </div>
   );
 }
@@ -242,7 +250,8 @@ export default function Navbar(_props: { logStatus?: boolean }) {
 
         <div className="ml-auto flex items-center gap-1 md:gap-2 min-w-0">
           <SearchButton />
-          <ThemeToggle />
+          {/* Signed in, light and dark are in the account menu. */}
+          {!loggedIn && <ThemeToggle />}
           {loggedIn ? (
             <AccountMenu />
           ) : (

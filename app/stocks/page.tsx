@@ -8,7 +8,9 @@ import { Page, Section } from "@/app/components/ds/Section";
 import { StockRow } from "@/app/components/ds/StockRow";
 import { RowSkeleton } from "@/app/components/ds/Skeleton";
 import { LoadError } from "@/app/components/ds/LoadError";
-import { getMovers, type Movers } from "@/app/lib/api";
+import { getIndices, getMarketCapLeaders, getMovers, type IndexQuote, type MarketCapRow, type Movers, type Point } from "@/app/lib/api";
+import { IndexCards } from "@/app/components/ds/IndexCards";
+import { INDICES, getIndexDay, type IndexId } from "@/app/lib/indices";
 
 function Explore() {
   const params = useSearchParams();
@@ -16,12 +18,20 @@ function Explore() {
   const [movers, setMovers] = useState<Movers | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [indices, setIndices] = useState<IndexQuote[] | null>(null);
+  const [days, setDays] = useState<Partial<Record<IndexId, Point[]>>>({});
+  const [biggest, setBiggest] = useState<MarketCapRow[] | null>(null);
 
   // Old links to /stocks?search=… go to the new search with the same words.
   const old = params.get("search");
   useEffect(() => {
     if (old) router.replace(`/search?q=${encodeURIComponent(old)}`);
   }, [old, router]);
+  useEffect(() => {
+    getIndices().then(setIndices).catch(() => setIndices([]));
+    INDICES.forEach((x) => getIndexDay(x.id).then((pts) => setDays((d) => ({ ...d, [x.id]: pts }))).catch(() => {}));
+    getMarketCapLeaders().then((r) => setBiggest(r.slice(0, 8))).catch(() => setBiggest([]));
+  }, []);
   useEffect(() => {
     setFailed(false);
     getMovers(8).then(setMovers).catch(() => setFailed(true));
@@ -43,6 +53,8 @@ function Explore() {
         <span className="flex-1 text-base">Search stocks, like Infosys or TCS</span>
       </Link>
 
+      {indices?.length !== 0 && <IndexCards className="mt-10" indices={indices} days={days} cols="md:grid-cols-3 lg:grid-cols-5" />}
+
       {failed && !movers ? (
         <div className="mt-12">
           <LoadError what="today's movers" onRetry={() => setAttempt((n) => n + 1)} />
@@ -60,6 +72,15 @@ function Explore() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16">
                 {movers.volume.map((m) => (
                   <StockRow key={m.symbol} {...m} />
+                ))}
+              </div>
+            </Section>
+          ) : null}
+          {biggest?.length ? (
+            <Section title="Biggest companies" className="md:col-span-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16">
+                {biggest.map((m) => (
+                  <StockRow key={m.symbol} symbol={m.symbol} ltp={m.ltp} change={m.change} changePct={m.changePct} />
                 ))}
               </div>
             </Section>

@@ -5,6 +5,7 @@ export const metadata = pageMeta({
   title: "Credits",
   description: "The people and open-source projects behind Foursight.",
   path: "/credits",
+  image: "/og/page/credits",
 });
 
 const link = "underline underline-offset-4 decoration-border hover:decoration-foreground";
