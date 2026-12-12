@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/app/components/JsonLd";
+import { TestShift } from "./parts/TestShift";
 import { titleCase } from "@/app/lib/text";
 import { companyName, retiredSymbol } from "@/app/lib/names";
 import { breadcrumbs, pageMeta } from "@/app/lib/seo";
@@ -47,6 +48,7 @@ export default async function StockLayout({ children, params }: { children: Reac
           <JsonLd data={{ "@context": "https://schema.org", "@type": "Corporation", name, legalName: full, tickerSymbol: `NSE: ${symbol}` }} />
         </>
       )}
+      <TestShift />
       {children}
     </>
   );
