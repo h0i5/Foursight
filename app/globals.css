@@ -52,6 +52,19 @@
     z-index: 99999 !important;
 }
 
+/* On phones and tablets, toasts rise above the bars pinned to the bottom (the tab bar,
+   and Buy and Sell on a stock page) instead of covering them. */
+@media (max-width: 767px) {
+    body:has(.tab-bar):not(:has(.app-bar)) [data-sileo-viewport][data-position^=bottom] {
+        bottom: calc(4rem + env(safe-area-inset-bottom));
+    }
+}
+@media (max-width: 1023px) {
+    body:has(.trade-bar) [data-sileo-viewport][data-position^=bottom] {
+        bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+}
+
 [data-sileo-badge] {
     border-radius: 9999px !important;
 }
