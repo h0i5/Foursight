@@ -161,6 +161,15 @@ html {
     scrollbar-gutter: stable;
 }
 
+/* In-page links (like "See today's market") glide to their section, unless the visitor
+   asks for less motion. data-scroll-behavior on <html> tells Next.js to jump, not glide,
+   when it scrolls to the top of a new page. */
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+}
+
 /* No rubber-band bounce or pull-to-refresh when a page is scrolled past its top or bottom.
    Vertical only, so the trackpad swipe back and forward between pages keeps working.
    Panels that scroll on their own (sheets, search) already keep their scroll to themselves. */

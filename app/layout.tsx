@@ -119,7 +119,7 @@ export default function RootLayout({
   modal: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* Sets <html data-auth> from the sign-in cookie before anything paints. */}
         <script dangerouslySetInnerHTML={{ __html: `${AUTH_SCRIPT};${HOLD_SCRIPT}` }} />
