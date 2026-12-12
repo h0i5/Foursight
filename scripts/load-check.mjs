@@ -331,8 +331,12 @@ async function run() {
     requestAnimationFrame(tick);
   };
 
-  // Runs in the settled page: pairs of visible controls whose boxes overlap. Nested controls
-  // (a button inside a link) and controls that ignore the pointer don't count.
+  // Runs in the settled page: pairs of visible controls whose boxes overlap, which a
+  // broken layout shows (a Save button sliding out of its field onto the next line, say).
+  // Not counted, since they overlap on purpose: nested controls, controls that ignore the
+  // pointer, anything in a fixed or sticky bar (content scrolls under it), and a control
+  // positioned over another one (like a remove button over a row link), unless one of the
+  // two is a text field.
   const OVERLAPS = () => {
     const sel = "a[href],button,input:not([type=hidden]),select,textarea,[role=switch],[role=radio],[role=tab]";
     const name = (n) => {
@@ -344,9 +348,20 @@ async function run() {
       for (let p = el; p; p = p.parentElement) {
         const cs = getComputedStyle(p);
         if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0 || cs.pointerEvents === "none") return false;
+        if (cs.position === "fixed" || cs.position === "sticky") return false;
         if (p.getAttribute?.("aria-hidden") === "true" || p.hasAttribute?.("data-closed") || p.hasAttribute?.("inert")) return false;
       }
       return true;
+    };
+    const isField = (el) => el.matches("input,select,textarea");
+    // Positioned out of the flow somewhere between the element and `stop`.
+    const floats = (el, stop) => {
+      for (let p = el; p && p !== stop; p = p.parentElement) if (getComputedStyle(p).position === "absolute") return true;
+      return false;
+    };
+    const common = (a, b) => {
+      for (let p = a.parentElement; p; p = p.parentElement) if (p.contains(b)) return p;
+      return document.body;
     };
     const els = [...document.querySelectorAll(sel)]
       .map((el) => ({ el, r: el.getBoundingClientRect() }))
@@ -358,7 +373,10 @@ async function run() {
         if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
         const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
         const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-        if (w > 2 && h > 2) out.push(`${name(a.el)} overlaps ${name(b.el)}`);
+        if (w <= 2 || h <= 2) continue;
+        const stop = common(a.el, b.el);
+        if (!isField(a.el) && !isField(b.el) && (floats(a.el, stop) || floats(b.el, stop))) continue;
+        out.push(`${name(a.el)} overlaps ${name(b.el)}`);
       }
     }
     return out.slice(0, 10);
