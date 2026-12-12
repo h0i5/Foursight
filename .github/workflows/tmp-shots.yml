@@ -1,0 +1,34 @@
+# Temporary review screenshots for the menu and movers change. Removed before merge.
+name: Temp review screenshots
+on:
+  pull_request:
+    types: [opened, synchronize]
+permissions:
+  contents: read
+jobs:
+  shots:
+    if: github.head_ref == 'ui/search-fast'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://api.invalid/api/v1
+      - run: |
+          (npm run start -- -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/login && break; sleep 1; done
+      - working-directory: ${{ runner.temp }}
+        run: |
+          mkdir pw && cd pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+          cp "$GITHUB_WORKSPACE/.tmp-shots/shots.mjs" . && node shots.mjs shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: ${{ runner.temp }}/pw/shots

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SearchHost } from "@/app/components/search/SearchHost";
 import { TASA_Orbiter, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -112,6 +113,7 @@ export default function RootLayout({
             <Footer />
             <TabBar />
             {modal}
+            <SearchHost />
           </div>
           <Toaster />
           <PwaSetup />

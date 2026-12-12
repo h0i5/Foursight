@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { onSearchLinkClick, warmSearch } from "@/app/components/search/open";
 import { useRouter } from "next/navigation";
 import { toast } from "@/app/components/ds/Toast";
 import { ChevronLeft, Search, Share, Star } from "lucide-react";
@@ -52,7 +53,7 @@ export function AppBar({
         <ChevronLeft className="h-6 w-6" strokeWidth={2} />
       </button>
       <div className="ml-auto flex items-center">
-        <Link href="/search" scroll={false} aria-label="Search stocks" className={icon}>
+        <Link href="/search" scroll={false} prefetch={false} onClick={onSearchLinkClick} onPointerDown={warmSearch} aria-label="Search stocks" className={icon}>
           <Search className="h-5 w-5" strokeWidth={1.75} />
         </Link>
         {onFollow && (
