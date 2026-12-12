@@ -157,8 +157,10 @@ export function OrderTicket({
         </div>
       </dl>
 
+      {/* Until the server's ORDERS_OUTSIDE_HOURS switch is set to "queue", closed-market orders fill at once.
+          When it flips, change this to: this order waits and fills at the open. You can cancel it until then. */}
       {market && !market.open && (
-        <p className="text-sm text-muted-foreground -mb-2">The market&apos;s closed, so this order waits and fills at the open. You can cancel it until then.</p>
+        <p className="text-sm text-muted-foreground -mb-2">The market's closed, so this fills now at the last price.</p>
       )}
       <Button type="submit" size="lg" variant={buy ? "primary" : "danger"} disabled={busy || qty <= 0 || tooMuch}>
         {busy ? "Placing order…" : `${buy ? "Buy" : "Sell"} ${qty || ""} ${symbol}`}
