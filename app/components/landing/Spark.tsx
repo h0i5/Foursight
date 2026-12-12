@@ -1,8 +1,10 @@
+import { useId } from "react";
 import type { Point } from "@/app/lib/api";
 import { SparkSkeleton } from "@/app/components/ds/ChartSkeleton";
 
 /**
- * Tiny line chart for a row. Coloured by direction, no axes. No points yet means still loading.
+ * Tiny line chart for a row. Coloured by direction, with the same soft glow under the line as
+ * the main charts, no axes. No points yet means still loading.
  * `fluid` stretches it to its container's width (the line keeps its thickness).
  */
 export function Spark({
@@ -18,6 +20,7 @@ export function Spark({
   height?: number;
   fluid?: boolean;
 }) {
+  const id = useId();
   if (!points) return <SparkSkeleton width={width} height={height} />;
   if (points.length < 2) return <span style={{ width, height }} className="inline-block" />;
   const vs = points.map((p) => p[1]);
@@ -25,6 +28,7 @@ export function Spark({
   const d = vs
     .map((v, i) => `${i ? "L" : "M"}${((i / (vs.length - 1)) * width).toFixed(1)},${(height - 2 - ((v - lo) / (hi - lo || 1)) * (height - 4)).toFixed(1)}`)
     .join("");
+  const color = up ? "rgb(var(--positive))" : "rgb(var(--negative))";
   return (
     <svg
       width={fluid ? "100%" : width}
@@ -34,10 +38,17 @@ export function Spark({
       aria-hidden
       className={fluid ? "block overflow-visible chart-in" : "overflow-visible chart-in"}
     >
+      <defs>
+        <linearGradient id={`spark-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} style={{ stopOpacity: "calc(var(--chart-fade) * 1.5)" }} />
+          <stop offset="100%" stopColor={color} stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <path d={`${d}L${width},${height}L0,${height}Z`} fill={`url(#spark-${id})`} stroke="none" />
       <path
         d={d}
         fill="none"
-        stroke={up ? "rgb(var(--positive))" : "rgb(var(--negative))"}
+        stroke={color}
         strokeWidth={1.75}
         strokeLinejoin="round"
         strokeLinecap="round"

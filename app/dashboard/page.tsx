@@ -27,9 +27,8 @@ import { croreCap, price, rupees } from "@/app/lib/format";
 import { username } from "@/app/lib/session";
 import { companyName } from "@/app/lib/names";
 import { saveWatchlist } from "@/app/lib/watch-cache";
-import { INDICES, getIndexDay, indexByName, indexHref, type IndexId } from "@/app/lib/indices";
-import { Spark } from "@/app/components/landing/Spark";
-import { IndexIcon } from "@/app/components/ds/IndexIcon";
+import { INDICES, getIndexDay, type IndexId } from "@/app/lib/indices";
+import { IndexCards } from "@/app/components/ds/IndexCards";
 import { cn } from "@/app/lib/utils";
 import { InstallPrompt } from "@/app/components/pwa/InstallPrompt";
 
@@ -96,48 +95,7 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* Indices: small cards. Phones scroll them sideways; wider screens show all of them in a grid. */}
-          <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 overflow-x-auto overscroll-x-contain no-scrollbar snap-x snap-mandatory scroll-px-4 sm:scroll-px-6 md:mx-0 md:px-0 md:overflow-visible">
-            <div className="flex gap-3 w-max md:w-auto md:grid md:grid-cols-3">
-              {(indices ?? Array.from({ length: 5 }, () => null)).map((ix, i) => {
-                const info = ix ? indexByName(ix.name) : undefined;
-                const card = "w-[168px] shrink-0 snap-start md:w-auto rounded-[20px] border border-border p-4";
-                return ix ? (
-                  <Link
-                    key={ix.name}
-                    href={indexHref(ix.name) ?? "/stocks"}
-                    className={cn(card, "flex flex-col gap-3 hover:bg-muted/50 transition-colors")}
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      {info && <IndexIcon info={info} size={28} />}
-                      <span className="text-sm text-muted-foreground truncate">{ix.name}</span>
-                    </span>
-                    <span className="block">
-                      <span className="block num text-lg font-semibold leading-tight">{price(ix.value)}</span>
-                      <Change change={ix.change} changePct={ix.changePct} mode="pct" className="text-sm" />
-                    </span>
-                    {info && !indexDays[info.id] ? (
-                      <Skeleton className="h-7 w-full" />
-                    ) : (
-                      <Spark points={info ? indexDays[info.id] : []} up={ix.change >= 0} height={28} fluid />
-                    )}
-                  </Link>
-                ) : (
-                  <div key={i} className={cn(card, "flex flex-col gap-3")}>
-                    <span className="flex items-center gap-2.5">
-                      <Skeleton className="h-7 w-7 rounded-full shrink-0" />
-                      <Skeleton className="h-3 w-16" />
-                    </span>
-                    <span className="space-y-2">
-                      <Skeleton className="h-5 w-24" />
-                      <Skeleton className="h-3 w-12" />
-                    </span>
-                    <Skeleton className="h-7 w-full" />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <IndexCards indices={indices} days={indexDays} />
 
           {/* Movers */}
           <Section title="Top movers" action="See all" href="/topmovers">

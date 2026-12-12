@@ -121,6 +121,12 @@ jobs:
           cp "$GITHUB_WORKSPACE/branch/scripts/same-look.mjs" .
           set -o pipefail
           node same-look.mjs http://localhost:3001 http://localhost:3000 out | tee report.txt
+      - name: Hover shift
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/look
+        run: |
+          cp "$GITHUB_WORKSPACE/branch/scripts/hover-shift.mjs" .
+          node hover-shift.mjs http://localhost:3000
       - name: Summary
         if: always()
         working-directory: ${{ runner.temp }}/look

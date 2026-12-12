@@ -32,8 +32,8 @@ import {
 } from "@/app/lib/api";
 import { pct, price, rupees, signedRupees } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
-import { indexByName, indexHref } from "@/app/lib/indices";
-import { IndexIcon } from "@/app/components/ds/IndexIcon";
+import { INDICES, getIndexDay, type IndexId } from "@/app/lib/indices";
+import { IndexCards } from "@/app/components/ds/IndexCards";
 
 const REFRESH_MS = 60_000;
 const START_CASH = 250000;
@@ -48,12 +48,18 @@ function useLive() {
   const [tape, setTape] = useState<Mover[]>([]);
   const [hills, setHills] = useState<Point[]>([]);
   const [sparks, setSparks] = useState<Record<string, Point[]>>({});
+  const [days, setDays] = useState<Partial<Record<IndexId, Point[]>>>({});
   const [open, setOpen] = useState(true);
 
   useEffect(() => {
     let alive = true;
     async function load() {
       getIndices().then((x) => alive && setIndices(x)).catch(() => alive && setIndices([]));
+      INDICES.forEach((x) =>
+        getIndexDay(x.id)
+          .then((pts) => alive && setDays((d) => ({ ...d, [x.id]: pts })))
+          .catch(() => alive && setDays((d) => ({ ...d, [x.id]: d[x.id] ?? [] }))),
+      );
       getCandles(HILLS_SYMBOL)
         .then((c) => alive && setHills(c["1D"].length > 8 ? c["1D"] : c["1W"]))
         .catch(() => {});
@@ -102,7 +108,7 @@ function useLive() {
     };
   }, []);
 
-  return { leaders, hero, indices, movers, tape, hills, sparks, open };
+  return { leaders, hero, indices, days, movers, tape, hills, sparks, open };
 }
 
 export default function Landing() {
@@ -462,10 +468,10 @@ function HeroStock({ live }: { live: Live }) {
             <Skeleton className="h-3 w-20" />
           </div>
         </div>
-        <div className="text-[40px] font-semibold tracking-tight mt-5">
-          <Skeleton className="inline-block align-middle h-10 w-48" />
+        <div className="text-[40px] leading-none font-semibold tracking-tight mt-4">
+          <Skeleton className="inline-block align-top h-10 w-48" />
         </div>
-        <div className="text-sm mt-2 min-h-5">
+        <div className="text-sm leading-5 mt-2.5 min-h-5">
           <Skeleton className="inline-block align-middle h-3.5 w-32" />
         </div>
         <PriceChart className="mt-4" data={null} range="1D" onRange={() => {}} height={240} />
@@ -487,8 +493,8 @@ function HeroStock({ live }: { live: Live }) {
           <span className="block text-xs text-muted-foreground">{q.symbol} · NSE</span>
         </span>
       </Link>
-      <RollingNumber value={`₹${price(shown)}`} className="num block text-[40px] font-semibold tracking-tight mt-5" />
-      <Change change={delta} changePct={deltaPct} suffix={label} className="text-sm mt-2 block min-h-5" />
+      <RollingNumber value={`₹${price(shown)}`} className="num block text-[40px] leading-none font-semibold tracking-tight mt-4" />
+      <Change change={delta} changePct={deltaPct} suffix={label} className="text-sm leading-5 mt-2.5 block min-h-5 whitespace-nowrap" />
       <PriceChart
         className="mt-4"
         data={candles}
@@ -508,7 +514,6 @@ function HeroStock({ live }: { live: Live }) {
 /* ─── The market right now ───────────────────────────────────────────── */
 
 function Market({ live }: { live: Live }) {
-  const ix = (live.indices ?? []).filter((i) => i.name === "Nifty 50" || i.name === "Sensex");
   return (
     <section id="market" className="py-20 md:py-28 scroll-mt-16">
       <Wrap>
@@ -520,38 +525,8 @@ function Market({ live }: { live: Live }) {
           </span>
         </div>
 
-        {/* Phones: one line per index. Wider screens: side by side, large. */}
-        <div className="mt-10 md:flex md:gap-x-14">
-          {(ix.length ? ix : [null, null]).map((i, k) => (
-            <div key={i?.name ?? k} className="py-1 md:py-0">
-              {i ? (
-                <Link href={indexHref(i.name) ?? "/stocks"} className="flex flex-wrap items-center gap-x-3 md:block rounded-xl -mx-2 px-2 py-2 md:py-1 hover:bg-muted/50 transition-colors">
-                  <div className="flex items-center gap-3 min-w-0">
-                    {indexByName(i.name) && <IndexIcon info={indexByName(i.name)!} size={32} />}
-                    <span className="text-muted-foreground truncate">{i.name}</span>
-                  </div>
-                  <div className="ml-auto md:ml-0 flex items-baseline gap-3 md:block whitespace-nowrap">
-                    <div className="num text-lg md:text-3xl font-semibold md:mt-3">{price(i.value)}</div>
-                    <Change change={i.change} changePct={i.changePct} mode="pct" className="md:hidden" />
-                    <Change change={i.change} changePct={i.changePct} unit="points" className="hidden md:block mt-1" />
-                  </div>
-                </Link>
-              ) : (
-                <>
-                  <Skeleton className="h-8 my-2 w-full md:hidden" />
-                  <div className="hidden md:block space-y-2.5">
-                    <div className="flex items-center gap-3">
-                      <Skeleton className="h-8 w-8 rounded-full" />
-                      <Skeleton className="h-4 w-20" />
-                    </div>
-                    <Skeleton className="h-8 w-40" />
-                    <Skeleton className="h-4 w-28" />
-                  </div>
-                </>
-              )}
-            </div>
-          ))}
-        </div>
+        {/* Every index we follow, as the dashboard's small cards: phones scroll them sideways. */}
+        <IndexCards className="mt-10" indices={live.indices} days={live.days} cols="md:grid-cols-3 lg:grid-cols-5" />
 
         <div className="mt-12">
           <div className="hidden md:grid grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 text-sm text-muted-foreground pb-3">

@@ -9,9 +9,10 @@ import { Section, wrap } from "@/app/components/ds/Section";
 import { LinkButton } from "@/app/components/ds/Button";
 import { Skeleton } from "@/app/components/ds/Skeleton";
 import { IndexIcon } from "@/app/components/ds/IndexIcon";
+import { StockRow } from "@/app/components/ds/StockRow";
 import { AppBar } from "@/app/components/ds/AppBar";
 import { marketOpen } from "@/app/components/landing/market";
-import type { Candles, Range } from "@/app/lib/api";
+import { getMovers, type Candles, type Movers, type Range } from "@/app/lib/api";
 import {
   INDICES,
   getIndexCandles,
@@ -35,6 +36,12 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
   const [candles, setCandles] = useState<Candles | null>(null);
   const [range, setRange] = useState<Range>("1D");
   const [hover, setHover] = useState<{ t: number; v: number } | null>(null);
+  const [movers, setMovers] = useState<Movers | null>(null);
+
+  // The day's biggest movers, as in the stock page's side column.
+  useEffect(() => {
+    getMovers(6).then(setMovers).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!info) return;
@@ -175,7 +182,7 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
         </div>
 
         <aside className="min-w-0">
-          <div className="lg:sticky lg:top-24">
+          <div className="lg:sticky lg:top-24 space-y-12">
             <Section title="Other indices">
               {others.map((o) => {
                 const q = quotes?.[o.id];
@@ -209,6 +216,13 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
                 );
               })}
             </Section>
+            {movers && (
+              <Section title="Moving today" action="See all" href="/topmovers">
+                {[...movers.gainers.slice(0, 3), ...movers.losers.slice(0, 3)].map((m) => (
+                  <StockRow key={m.symbol} {...m} />
+                ))}
+              </Section>
+            )}
           </div>
         </aside>
       </div>

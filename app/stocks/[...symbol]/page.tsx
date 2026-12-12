@@ -2,7 +2,7 @@
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "@/app/components/ds/Toast";
-import { RotateCw, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { Avatar } from "@/app/components/ds/Avatar";
 import { Change } from "@/app/components/ds/Change";
 import { PriceChart } from "@/app/components/ds/PriceChart";
@@ -58,8 +58,8 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const [loginPrompt, setLoginPrompt] = useState(false);
   const [following, setFollowing] = useState<boolean | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [updated, setUpdated] = useState<number | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
+  // Ticks every minute, so "Live" turns to "Delayed" if the quotes stop coming.
+  const [now, setNow] = useState(() => Date.now());
   const loggedIn = useLoggedIn();
   const market = useMarketStatus();
 
@@ -67,14 +67,21 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
     if (!symbol) return;
     setFailed(false);
     getQuote(symbol)
-      .then((q) => {
-        setQuote(q);
-        setUpdated(Date.now());
-      })
+      .then(setQuote)
       .catch(() => setFailed(true));
     getCandles(symbol).then(setCandles).catch(() => setCandles({ "1D": [], "1W": [], "1M": [], "1Y": [] }));
     getMovers(6).then(setMovers).catch(() => {});
   }, [symbol, attempt]);
+
+  // While the market's open, keep the price current. A failed fetch keeps the last price.
+  useEffect(() => {
+    if (!symbol || !market?.open) return;
+    const t = setInterval(() => {
+      setNow(Date.now());
+      getQuote(symbol).then(setQuote).catch(() => {});
+    }, 60_000);
+    return () => clearInterval(t);
+  }, [symbol, market?.open]);
 
   // Whether this stock is on the watchlist: from this browser's copy when there is one.
   useEffect(() => {
@@ -186,20 +193,6 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
     );
   }
 
-  // Fetch the price again on request. A failure keeps the last price on screen.
-  const refreshQuote = () => {
-    if (refreshing) return;
-    haptic("select");
-    setRefreshing(true);
-    getQuote(symbol)
-      .then((q) => {
-        setQuote(q);
-        setUpdated(Date.now());
-      })
-      .catch(() => toast.error({ title: "Couldn't refresh the price" }))
-      .finally(() => setRefreshing(false));
-  };
-
   // While scrubbing the chart, the big number follows the finger.
   const shown = hover?.v ?? quote?.ltp ?? 0;
   const pts = candles?.[range] ?? [];
@@ -207,6 +200,8 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const delta = from != null ? shown - from : quote?.change ?? 0;
   const deltaPct = from ? (delta / from) * 100 : quote?.changePct ?? 0;
   const closed = market != null && !market.open;
+  // The feed's own time on the quote; over 15 minutes old while open reads as delayed.
+  const delayed = !!market?.open && !!quote?.time && now - quote.time > 15 * 60_000;
   const label = hover ? "" : { "1D": closed ? "at close" : "today", "1W": "past week", "1M": "past month", "1Y": "past year" }[range];
 
   const dayPos = quote && quote.high > quote.low ? ((quote.ltp - quote.low) / (quote.high - quote.low)) * 100 : 50;
@@ -223,12 +218,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               <h1 className="text-lg font-semibold leading-tight truncate">{name}</h1>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
                 <span>{symbol} · NSE</span>
-                {market && (
-                  <span className={cn("inline-flex items-center gap-1.5", market.open && "text-positive")}>
-                    <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", market.open ? "bg-positive" : "bg-muted-foreground")} />
-                    {market.open ? "Market open" : "Market closed"}
-                  </span>
-                )}
+                <Status market={market} delayed={delayed} />
               </p>
             </div>
           </div>
@@ -237,7 +227,10 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
             <Avatar symbol={symbol} size={44} />
             <div className="min-w-0 flex-1">
               <h1 className="font-semibold text-lg leading-tight truncate">{name}</h1>
-              <p className="text-sm text-muted-foreground">{symbol} · NSE</p>
+              <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                <span>{symbol} · NSE</span>
+                <Status market={market} delayed={delayed} />
+              </p>
             </div>
             <button
               onClick={watch}
@@ -256,21 +249,8 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 <RollingNumber value={`₹${price(shown)}`} className="num big-num block" />
                 <Change change={delta} changePct={deltaPct} suffix={label} className="mt-3 block text-base" />
                 {closed && (
-                  <p className="mt-1.5 text-sm text-muted-foreground">
-                    {/* Phones already show "Market closed" in a pill above, so only when it opens. */}
-                    <span className="hidden md:inline">{market?.label}</span>
-                    <span className="md:hidden">{opensLine(market?.label)}</span>
-                  </p>
-                )}
-                {updated && (
-                  <button
-                    onClick={refreshQuote}
-                    aria-label="Refresh the price"
-                    className="hit mt-1.5 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-                  >
-                    <RotateCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} strokeWidth={2} />
-                    Updated {new Date(updated).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
-                  </button>
+                  // "Market closed" already shows beside the ticker, so only when it opens.
+                  <p className="mt-1.5 text-sm text-muted-foreground">{opensLine(market?.label)}</p>
                 )}
               </>
             ) : (
@@ -388,6 +368,18 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
         <SignInNudge />
       </Sheet>
     </div>
+  );
+}
+
+/** Beside the ticker: "Live" while the market's open, "Delayed" if the last quote is old, else "Market closed". */
+function Status({ market, delayed }: { market: ReturnType<typeof useMarketStatus>; delayed: boolean }) {
+  if (!market) return null;
+  const live = market.open && !delayed;
+  return (
+    <span className={cn("inline-flex items-center gap-1.5", live && "text-positive")}>
+      <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", live ? "bg-positive" : market.open ? "bg-amber-500" : "bg-muted-foreground")} />
+      {live ? "Live" : market.open ? "Delayed" : "Market closed"}
+    </span>
   );
 }
 
