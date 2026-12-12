@@ -546,6 +546,28 @@ async function run() {
       .catch(() => 0);
     if (!targets) return [];
     const from = await page.evaluate(() => window.__load.shifts.length);
+    // A tooltip or crosshair that follows the pointer is placed out of the flow and moves
+    // on purpose, so only shifts of things in the flow count: those push their neighbours.
+    await page.evaluate(() => {
+      const out = (window.__hoverMoved = []);
+      const name = (n) => {
+        const cls = String(n.className?.baseVal ?? n.className ?? "").split(/\s+/).filter(Boolean).slice(0, 4).join(".");
+        const text = (n.innerText || n.getAttribute?.("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 40);
+        return `${n.tagName.toLowerCase()}${cls ? "." + cls : ""}${text ? ` «${text}»` : ""}`;
+      };
+      const floats = (n) => {
+        for (let p = n; p && p.nodeType === 1; p = p.parentElement) if (/absolute|fixed/.test(getComputedStyle(p).position)) return true;
+        return false;
+      };
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries())
+          for (const s of e.sources ?? []) {
+            if (!s.node || s.node.nodeType !== 1 || floats(s.node)) continue;
+            const r = (x) => [x.x, x.y, x.width, x.height].map(Math.round).join(",");
+            out.push(`${name(s.node)}  ${r(s.previousRect)} → ${r(s.currentRect)}`);
+          }
+      }).observe({ type: "layout-shift" });
+    });
     for (let i = 0; i < targets; i++) {
       const box = await page
         .evaluate((i) => {
@@ -566,13 +588,10 @@ async function run() {
       await page.waitForTimeout(200);
     }
     await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
-    const moved = await page.evaluate((n) => window.__load.shifts.slice(n), from).catch(() => []);
+    const moved = await page.evaluate(() => window.__hoverMoved).catch(() => []);
     // Keep these out of the load's CLS: they're reported on their own.
     await page.evaluate((n) => window.__load.shifts.splice(n), from).catch(() => {});
-    const out = new Set();
-    for (const s of moved) for (const src of s.sources.slice(0, 2)) out.add(`${src.node}  ${src.from.join(",")} → ${src.to.join(",")}`);
-    if (moved.length && !out.size) out.add(`shift ${moved.reduce((a, s) => a + s.value, 0).toFixed(4)}`);
-    return [...out].slice(0, 5);
+    return [...new Set(moved)].slice(0, 5);
   }
 
   async function runSize(w, h) {
