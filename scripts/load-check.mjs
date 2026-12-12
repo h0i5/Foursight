@@ -24,6 +24,9 @@
 //   - Square highlights: a hover or press background on anything that isn't the shared
 //     rounded row highlight (.row-hover in app/globals.css) or fully round, and a
 //     .row-hover that a box around it clips at the sides. Also fails even with REPORT_ONLY=1.
+//   - Moves on hover (the 1440 size, both themes): with the mouse resting on and sweeping
+//     across each chart, then leaving it, nothing on the page may move. Also fails even
+//     with REPORT_ONLY=1.
 // Screenshots of the first frames and the settled page are saved for every failure, and
 // for every page when SHOTS=1.
 // Exits 1 when anything fails, unless REPORT_ONLY=1.
@@ -513,6 +516,65 @@ async function run() {
   const rows = [];
   // One worker per screen size, side by side.
   await Promise.all(SIZES.map(([w, h]) => runSize(w, h)));
+  // Runs in the settled page, at desktop sizes in the first theme only (a mouse is what
+  // hovers, and a theme doesn't change sizes): rests the pointer on each chart, sweeps it
+  // across, and moves it away again. Anything that moves meanwhile fails, like the line
+  // under the landing price that lost its "today" on hover and pulled the page up 1px.
+  // A handful of charts per page and short waits keep it to about a second a page.
+  async function hoverShifts(page) {
+    const targets = await page
+      .evaluate(() => {
+        const shown = (el) => {
+          for (let p = el; p; p = p.parentElement) {
+            const cs = getComputedStyle(p);
+            if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
+            if (p.getAttribute?.("aria-hidden") === "true" || p.hasAttribute?.("inert")) return false;
+          }
+          return true;
+        };
+        const out = [];
+        for (const el of document.querySelectorAll("svg, canvas")) {
+          if (el.parentElement?.closest("svg")) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 200 || r.height < 80 || !shown(el)) continue;
+          out.push(el);
+          if (out.length >= 4) break;
+        }
+        window.__hover = out;
+        return out.length;
+      })
+      .catch(() => 0);
+    if (!targets) return [];
+    const from = await page.evaluate(() => window.__load.shifts.length);
+    for (let i = 0; i < targets; i++) {
+      const box = await page
+        .evaluate((i) => {
+          const el = window.__hover[i];
+          el.scrollIntoView({ block: "center" });
+          const r = el.getBoundingClientRect();
+          return { x: r.left, y: r.top, w: r.width, h: r.height };
+        }, i)
+        .catch(() => null);
+      if (!box) continue;
+      const y = box.y + box.h / 2;
+      await page.mouse.move(box.x + box.w * 0.5, y);
+      await page.waitForTimeout(150);
+      await page.mouse.move(box.x + box.w * 0.2, y, { steps: 4 });
+      await page.mouse.move(box.x + box.w * 0.8, y, { steps: 6 });
+      await page.waitForTimeout(150);
+      await page.mouse.move(1, 1);
+      await page.waitForTimeout(200);
+    }
+    await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
+    const moved = await page.evaluate((n) => window.__load.shifts.slice(n), from).catch(() => []);
+    // Keep these out of the load's CLS: they're reported on their own.
+    await page.evaluate((n) => window.__load.shifts.splice(n), from).catch(() => {});
+    const out = new Set();
+    for (const s of moved) for (const src of s.sources.slice(0, 2)) out.add(`${src.node}  ${src.from.join(",")} → ${src.to.join(",")}`);
+    if (moved.length && !out.size) out.add(`shift ${moved.reduce((a, s) => a + s.value, 0).toFixed(4)}`);
+    return [...out].slice(0, 5);
+  }
+
   async function runSize(w, h) {
   const jobs = [];
   for (const signedIn of [false, true])
@@ -582,8 +644,9 @@ async function run() {
           const result = await page.evaluate(() => window.__load).catch(() => ({ shifts: [], wrong: [] }));
           result.overlaps = await page.evaluate(OVERLAPS).catch(() => []);
           result.highlights = await page.evaluate(HIGHLIGHTS).catch(() => []);
+          result.hover = w >= 1024 && w < 1600 ? await hoverShifts(page) : [];
           const cls = result.shifts.reduce((s, e) => s + e.value, 0);
-          const failed = cls > LIMIT || result.wrong.length > 0 || result.overlaps.length > 0 || result.highlights.length > 0;
+          const failed = cls > LIMIT || result.wrong.length > 0 || result.overlaps.length > 0 || result.highlights.length > 0 || result.hover.length > 0;
           if (failed || process.env.SHOTS === "1") {
             if (early) fs.writeFileSync(`${OUT}/${tag}-1-first.png`, early);
             await page.screenshot({ path: `${OUT}/${tag}-2-settled.png` }).catch(() => {});
@@ -606,17 +669,18 @@ async function run() {
     for (const x of r.wrong) lines.push(`  wrong sign-in state at ${x.t}ms: ${x.el}`);
     for (const x of r.overlaps) lines.push(`  broken layout: ${x}`);
     for (const x of r.highlights) lines.push(`  square highlight: ${x}`);
+    for (const x of r.hover ?? []) lines.push(`  moves on hover: ${x}`);
     for (const s of [...r.shifts].sort((a, b) => b.value - a.value).slice(0, 4)) {
       lines.push(`  shift ${s.value.toFixed(4)} at ${s.t}ms`);
       for (const src of s.sources.slice(0, 3)) lines.push(`    ${src.node}  ${src.from.join(",")} → ${src.to.join(",")}`);
     }
   }
   lines.push("", "All loads:");
-  for (const r of rows) lines.push(`${r.failed ? "FAIL" : "ok  "} ${r.tag.padEnd(34)} CLS ${r.cls.toFixed(4)}${r.wrong.length ? `  wrong state: ${r.wrong.map((x) => x.el).join("; ")}` : ""}${r.overlaps.length ? `  layout problems: ${r.overlaps.length}` : ""}${r.highlights.length ? `  square highlights: ${r.highlights.length}` : ""}`);
+  for (const r of rows) lines.push(`${r.failed ? "FAIL" : "ok  "} ${r.tag.padEnd(34)} CLS ${r.cls.toFixed(4)}${r.wrong.length ? `  wrong state: ${r.wrong.map((x) => x.el).join("; ")}` : ""}${r.overlaps.length ? `  layout problems: ${r.overlaps.length}` : ""}${r.highlights.length ? `  square highlights: ${r.highlights.length}` : ""}${r.hover?.length ? `  moves on hover: ${r.hover.length}` : ""}`);
   console.log(lines.join("\n"));
   if (bad.length && process.env.REPORT_ONLY !== "1") process.exit(1);
-  if (rows.some((r) => r.overlaps.length || r.highlights.length)) {
-    console.log("\nOverlapping controls and square highlights fail the check even in report-only mode.");
+  if (rows.some((r) => r.overlaps.length || r.highlights.length || r.hover?.length)) {
+    console.log("\nOverlapping controls, square highlights and moving on hover fail the check even in report-only mode.");
     process.exit(1);
   }
 }
