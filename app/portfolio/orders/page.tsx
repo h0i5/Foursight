@@ -5,6 +5,7 @@ import { Page, PageTitle } from "@/app/components/ds/Section";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { RowSkeleton } from "@/app/components/ds/Skeleton";
 import { Empty } from "@/app/components/ds/Empty";
+import { LoadError } from "@/app/components/ds/LoadError";
 import { getOrders, type Order } from "@/app/lib/api";
 import { Button } from "@/app/components/ds/Button";
 import { OrderRow } from "../OrderRow";
@@ -27,14 +28,18 @@ function OrdersPageInner() {
       .catch(() => sileo.error({ title: "The download didn't work. Try again." }))
       .finally(() => setExporting(false));
   };
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    setFailed(false);
     getOrders()
       .then((p) => {
         setOrders(p.orders);
         setNext(p.nextBefore);
       })
-      .catch(() => setOrders([]));
-  }, []);
+      // An error isn't "no orders yet": say so and offer another try.
+      .catch(() => setFailed(true));
+  }, [attempt]);
 
   // Older orders load a page at a time, so opening this page reads only the newest 50.
   const loadOlder = () => {
@@ -86,7 +91,9 @@ function OrdersPageInner() {
         )}
       </div>
       <WaitingOrders />
-      {!orders ? (
+      {failed && !orders ? (
+        <LoadError what="your orders" onRetry={() => setAttempt((n) => n + 1)} />
+      ) : !orders ? (
         <RowSkeleton rows={8} />
       ) : days.length ? (
         <div className="space-y-8">
