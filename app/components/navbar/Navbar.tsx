@@ -94,17 +94,18 @@ function AccountMenu() {
   const [buzz, setBuzz] = useState<boolean | null>(null);
   useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
 
-  // Each row fills its whole height and the menu's full width on hover, icon in a circle, a short line under the label.
-  const item = "group flex w-full items-center gap-3.5 min-h-16 px-[18px] py-2.5 text-left text-foreground hover:bg-muted transition-colors";
+  // Rows run edge to edge, the first and last included, so the hover fills the menu's full
+  // width and height and the rounded corners clip it. Compact on phones, roomier on desktop.
+  const item = "group flex w-full items-center gap-3 md:gap-3.5 min-h-[52px] md:min-h-16 px-4 md:px-[18px] py-2 md:py-2.5 text-left text-foreground hover:bg-muted transition-colors";
   const icon = (I: typeof History) => (
-    <span className="h-9 w-9 shrink-0 grid place-items-center rounded-full bg-muted group-hover:bg-background transition-colors">
-      <I className="h-[18px] w-[18px]" strokeWidth={1.75} />
+    <span className="h-8 w-8 md:h-9 md:w-9 shrink-0 grid place-items-center rounded-full bg-muted group-hover:bg-background transition-colors">
+      <I className="h-4 w-4 md:h-[18px] md:w-[18px]" strokeWidth={1.75} />
     </span>
   );
   const text = (title: string, sub?: string) => (
     <span className="min-w-0">
-      <span className="block text-[15px] font-medium">{title}</span>
-      {sub && <span className="block text-[13px] text-muted-foreground">{sub}</span>}
+      <span className="block text-sm md:text-[15px] font-medium">{title}</span>
+      {sub && <span className="block text-xs md:text-[13px] text-muted-foreground">{sub}</span>}
     </span>
   );
   return (
@@ -121,7 +122,7 @@ function AccountMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-[300px] max-w-[calc(100vw-2rem)] py-2 rounded-[22px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
+          className="absolute right-0 mt-2 w-[240px] md:w-[300px] max-w-[calc(100vw-2rem)] rounded-[18px] md:rounded-[22px] bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] ring-1 ring-border z-50 overflow-hidden"
         >
           <Link role="menuitem" href="/portfolio/orders" className={item}>
             {icon(History)}
@@ -147,7 +148,7 @@ function AccountMenu() {
               {text("Vibration", buzz ? "On" : "Off")}
             </button>
           )}
-          <div className="h-px bg-border my-2 mx-[18px]" />
+          <div className="h-px bg-border" />
           <Link role="menuitem" href="/logout" className={item}>
             {icon(LogOut)}
             {text("Log out")}
