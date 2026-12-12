@@ -25,6 +25,7 @@
   --positive:         10 143 79;
   --negative:         207 32 47;
   --chart-fade:       0.10;
+  --chart-glow:       0.20;
   color-scheme: light;
 }
 
@@ -45,6 +46,7 @@
   --positive:         62 207 142;
   --negative:         240 97 109;
   --chart-fade:       0.12;
+  --chart-glow:       0.32;
   color-scheme: dark;
 }
 

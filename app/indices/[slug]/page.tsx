@@ -2,7 +2,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { Change } from "@/app/components/ds/Change";
-import { PriceChart } from "@/app/components/ds/PriceChart";
+import { PriceChart, measured, type Hover } from "@/app/components/ds/PriceChart";
 import { RollingNumber } from "@/app/components/ds/RollingNumber";
 import { StatGrid } from "@/app/components/ds/StatGrid";
 import { Section, wrap } from "@/app/components/ds/Section";
@@ -35,7 +35,7 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
   const [failed, setFailed] = useState(false);
   const [candles, setCandles] = useState<Candles | null>(null);
   const [range, setRange] = useState<Range>("1D");
-  const [hover, setHover] = useState<{ t: number; v: number } | null>(null);
+  const [hover, setHover] = useState<Hover>(null);
   const [movers, setMovers] = useState<Movers | null>(null);
 
   // The day's biggest movers, as in the stock page's side column.
@@ -94,6 +94,8 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
   const pts = candles?.[range] ?? [];
   const from = range === "1D" ? quote?.prevClose ?? undefined : pts[0]?.[1];
   const delta = from != null ? shown - from : quote?.change ?? 0;
+  // While measuring on the chart, the change between the two points takes the price's place.
+  const m = measured(hover, range);
   const deltaPct = from ? (delta / from) * 100 : quote?.changePct ?? 0;
   const label = hover ? "" : { "1D": "today", "1W": "past week", "1M": "past month", "1Y": "past year" }[range];
 
@@ -117,8 +119,15 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
           <div className="mt-5 min-h-[88px]">
             {quote ? (
               <>
-                <RollingNumber value={price(shown)} className="num big-num block" />
-                <Change change={delta} changePct={deltaPct} unit="points" suffix={label} className="mt-3 block text-base" />
+                <RollingNumber
+                  value={m ? m.big : price(shown)}
+                  className={cn("num big-num block", m && (m.up ? "text-positive" : "text-negative"))}
+                />
+                {m ? (
+                  <p className="mt-3 block text-base text-muted-foreground num">{m.sub}</p>
+                ) : (
+                  <Change change={delta} changePct={deltaPct} unit="points" suffix={label} className="mt-3 block text-base" />
+                )}
               </>
             ) : (
               <>

@@ -22,6 +22,41 @@ const RANGES: { value: Range; label: string }[] = [
   { value: "1Y", label: "1Y" },
 ];
 
+/** Short time for the pills on the chart: the time on 1D, the day otherwise. */
+function short(t: number, range: Range) {
+  const d = new Date(t);
+  if (range === "1D") return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  if (range === "1Y") return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "2-digit" });
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+function span(ms: number) {
+  const m = Math.round(ms / 60000);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return m % 60 ? `${h}h ${m % 60}m` : `${h}h`;
+  const d = Math.round(h / 24);
+  if (d < 60) return `${d} day${d === 1 ? "" : "s"}`;
+  const mo = Math.round(d / 30);
+  return `${mo} months`;
+}
+
+/**
+ * What a page shows in place of its price while someone measures on the chart:
+ * the change, large, and a line with the percentage, the two times and the span.
+ */
+export function measured(h: Hover, range: Range, rupees?: boolean) {
+  if (!h?.from) return null;
+  const d = h.v - h.from.v;
+  const up = d >= 0;
+  const sign = up ? "+" : "−";
+  return {
+    up,
+    big: `${sign}${rupees ? "₹" : ""}${price(Math.abs(d))}`,
+    sub: `${sign}${Math.abs((d / h.from.v) * 100).toFixed(2)}% · ${stamp(h.from.t, range)} to ${stamp(h.t, range)} · ${span(h.t - h.from.t)}`,
+  };
+}
+
 function stamp(t: number, range: Range) {
   const d = new Date(t);
   if (range === "1D") return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
@@ -29,17 +64,21 @@ function stamp(t: number, range: Range) {
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
-type Hover = { t: number; v: number } | null;
+/** The point under the cursor; while measuring, `from` is the start of the span. */
+export type Hover = { t: number; v: number; from?: { t: number; v: number } } | null;
 
 // Plot margins, shared by the chart and the scrub overlay so they line up.
-const M = { top: 12, right: 6, bottom: 4, left: 6 };
+// The top margin leaves room for the time pills over the plot.
+const M = { top: 32, right: 6, bottom: 4, left: 6 };
 
 /**
- * Coinbase-style price chart: one line coloured by direction, a fade under it,
- * no price axis, faint time labels underneath, a dotted line at the previous
- * close and a live dot on 1D. Hover or slide a finger to scrub (the time rides
- * along with the point); drag with the mouse or use two fingers to measure the
- * move between two points.
+ * Price chart: one line coloured by direction with a glow under it that fades
+ * out before the bottom, no price axis, faint time labels underneath, a dotted
+ * line at the previous close and a dot with a halo on the latest price (1D).
+ * Hover or slide a finger to scrub: a dotted line follows, the time rides along
+ * in a pill and the line after the point turns grey. Drag with the mouse or use
+ * two fingers to measure: the span stays lit, the rest turns grey, each end gets
+ * a thin line capped with its time, and the page shows the change (see `measured`).
  */
 export function PriceChart({
   data,
@@ -50,7 +89,6 @@ export function PriceChart({
   onHover,
   allowCandles,
   bleed,
-  rupees,
   className,
 }: {
   data: Record<Range, Point[]> | null;
@@ -63,7 +101,7 @@ export function PriceChart({
   allowCandles?: boolean;
   /** On phones, run the chart itself to the screen's edges (the controls keep the page margin). */
   bleed?: boolean;
-  /** Prices are in rupees (stocks), not index points. */
+  /** Prices are in rupees (stocks), not index points. Used by `measured`. */
   rupees?: boolean;
   className?: string;
 }) {
@@ -157,7 +195,8 @@ export function PriceChart({
       setPlotW(r.width);
       setIdx(i);
       setAnchor(a);
-      set(pts[Math.max(i, a ?? i)]);
+      const p = pts[Math.max(i, a ?? i)];
+      set(a != null && a !== i ? { ...p, from: pts[Math.min(i, a)] } : p);
     });
   };
   const stop = () => {
@@ -220,6 +259,8 @@ export function PriceChart({
   const from = measuring ? xPx(lo) : 0;
   const to = measuring ? xPx(hi) : idx != null ? xPx(idx) : 0;
   const lineColor = measuring ? mColor : color;
+  // Narrow span: the two end pills sit outside their lines so they don't overlap.
+  const tight = measuring && to - from < 76;
   const ticks = useMemo(() => timeTicks(pts.map((p) => p.t), range), [pts, range]);
 
   return (
@@ -266,14 +307,20 @@ export function PriceChart({
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={pts} margin={M}>
               <defs>
+                {/* The glow under the line: strongest at the line, gone before the bottom. */}
                 <linearGradient id={`fade-${id}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={color} stopOpacity="var(--chart-fade)" />
-                  <stop offset="100%" stopColor={color} stopOpacity={0} />
+                  <stop offset="0%" stopColor={color} stopOpacity="var(--chart-glow)" />
+                  <stop offset="85%" stopColor={color} stopOpacity={0} />
                 </linearGradient>
-                {/* While measuring: the span glows in the measured move's colour, a little brighter than the resting fill. */}
+                {/* While measuring: the span glows in the measured move's colour. */}
                 <linearGradient id={`glow-${id}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={mColor} style={{ stopOpacity: "calc(var(--chart-fade) * 1.6)" }} />
-                  <stop offset="100%" stopColor={mColor} stopOpacity={0} />
+                  <stop offset="0%" stopColor={mColor} stopOpacity="var(--chart-glow)" />
+                  <stop offset="85%" stopColor={mColor} stopOpacity={0} />
+                </linearGradient>
+                {/* Outside the span, or after the scrub point: a faint grey glow. */}
+                <linearGradient id={`grey-${id}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="rgb(var(--muted-foreground))" stopOpacity={0.1} />
+                  <stop offset="85%" stopColor="rgb(var(--muted-foreground))" stopOpacity={0} />
                 </linearGradient>
                 {/* While scrubbing: the line is coloured from `from` to `to` and grey elsewhere, and the fill dims outside it. */}
                 <linearGradient id={`line-${id}`} gradientUnits="userSpaceOnUse" x1={0} x2={Math.max(1, plotW)} y1="0" y2="0">
@@ -283,14 +330,29 @@ export function PriceChart({
                   <stop offset={to / Math.max(1, plotW)} stopColor="rgb(var(--muted-foreground))" stopOpacity={0.45} />
                 </linearGradient>
                 <mask id={`dim-${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
-                  <rect x="0" y="0" width="100%" height="100%" fill="white" fillOpacity={measuring ? 0.12 : 0.3} />
                   <rect x={from} y="0" width={Math.max(0, to - from)} height="100%" fill="white" />
+                </mask>
+                <mask id={`out-${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+                  <rect x="0" y="0" width="100%" height="100%" fill="white" />
+                  <rect x={from} y="0" width={Math.max(0, to - from)} height="100%" fill="black" />
                 </mask>
               </defs>
               <YAxis hide domain={[min, max]} />
               {range === "1D" && prevClose ? (
-                <ReferenceLine y={prevClose} stroke="rgb(var(--muted-foreground))" strokeOpacity={0.55} strokeDasharray="2 5" />
+                <ReferenceLine y={prevClose} stroke="rgb(var(--muted-foreground))" strokeOpacity={0.55} strokeDasharray="2 4" />
               ) : null}
+              {scrubbing && (
+                <Area
+                  type="monotone"
+                  dataKey="v"
+                  stroke="none"
+                  fill={`url(#grey-${id})`}
+                  className={`out-${id}`}
+                  activeDot={false}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              )}
               <Area
                 type="monotone"
                 dataKey="v"
@@ -308,34 +370,59 @@ export function PriceChart({
           </ResponsiveContainer>
           </div>
         )}
-        {scrubbing && !showCandles && <style>{`.dim-${id} .recharts-area-area{mask:url(#dim-${id})}`}</style>}
+        {scrubbing && !showCandles && (
+          <style>{`.dim-${id} .recharts-area-area{mask:url(#dim-${id})}.out-${id} .recharts-area-area{mask:url(#out-${id})}`}</style>
+        )}
         {pts.length > 1 && !showCandles && (
           <div
             className="absolute inset-0 touch-pan-y select-none cursor-crosshair"
             {...handlers}
           >
-            {/* Measuring: a thin line in the move's colour at each end, and no dots; the glow shows the span. */}
+            {/* Measuring: a thin line in the move's colour at each end, capped with its time. */}
             {measuring &&
-              [lo, hi].map((k) => (
-                <span
-                  key={k}
-                  aria-hidden
-                  className="absolute w-px pointer-events-none opacity-50"
-                  style={{ left: xCss(k), top: M.top, bottom: M.bottom, background: mColor }}
-                />
+              [lo, hi].map((k, n) => (
+                <span key={k}>
+                  <span
+                    aria-hidden
+                    className="absolute w-px pointer-events-none opacity-[0.55]"
+                    style={{ left: xCss(k), top: M.top - 8, bottom: M.bottom, background: mColor }}
+                  />
+                  <span
+                    className="absolute top-0 h-[22px] px-2.5 rounded-full whitespace-nowrap text-[11.5px] leading-[22px] font-medium num pointer-events-none"
+                    style={{
+                      left: `clamp(34px, ${xCss(k)}, calc(100% - 34px))`,
+                      transform: tight ? (n ? "translateX(2px)" : "translateX(calc(-100% - 2px))") : "translateX(-50%)",
+                      color: mColor,
+                      background: `rgb(var(--${delta >= 0 ? "positive" : "negative"}) / 0.16)`,
+                    }}
+                  >
+                    {short(pts[k].t, range)}
+                  </span>
+                </span>
               ))}
+            {/* Scrubbing: a dotted line and a dot with a soft halo on the line. */}
             {at &&
               !measuring &&
               [idx!].map((k) => (
                 <span key={k}>
                   <span
                     aria-hidden
-                    className="absolute w-px bg-muted-foreground/35 pointer-events-none"
-                    style={{ left: xCss(k), top: M.top, bottom: M.bottom }}
+                    className="absolute w-px pointer-events-none text-foreground opacity-50"
+                    style={{
+                      left: xCss(k),
+                      top: M.top - 8,
+                      bottom: M.bottom,
+                      backgroundImage: "repeating-linear-gradient(to bottom, currentColor 0 2px, transparent 2px 6px)",
+                    }}
                   />
                   <span
                     aria-hidden
-                    className="absolute h-2.5 w-2.5 rounded-full ring-2 ring-background pointer-events-none"
+                    className="absolute h-3.5 w-3.5 rounded-full pointer-events-none opacity-20"
+                    style={{ left: xCss(k), top: yCss(pts[k].v), transform: "translate(-50%, -50%)", background: lineColor }}
+                  />
+                  <span
+                    aria-hidden
+                    className="absolute h-[7px] w-[7px] rounded-full ring-[1.5px] ring-background pointer-events-none"
                     style={{ left: xCss(k), top: yCss(pts[k].v), transform: "translate(-50%, -50%)", background: lineColor }}
                   />
                 </span>
@@ -345,28 +432,11 @@ export function PriceChart({
         {range === "1D" && pts.length > 1 && !hover && !showCandles && (
           <LiveDot pts={pts} min={min} max={max} color={color} />
         )}
-        {/* The measured move between the two points, over the middle of the span. */}
-        {measuring && !showCandles && (
-          <div
-            className="absolute top-0 -translate-x-1/2 text-center whitespace-nowrap pointer-events-none rounded-lg bg-background/85 px-1.5"
-            style={{ left: `clamp(80px, ${xCss((lo + hi) / 2)}, calc(100% - 80px))` }}
-          >
-            <div className="num text-sm font-semibold" style={{ color: mColor }}>
-              {delta >= 0 ? "+" : "−"}
-              {rupees ? "₹" : ""}
-              {price(Math.abs(delta))} ({delta >= 0 ? "+" : "−"}
-              {Math.abs((delta / pts[lo].v) * 100).toFixed(2)}%)
-            </div>
-            <div className="num text-xs text-muted-foreground">
-              {stamp(pts[lo].t, range)} – {stamp(pts[hi].t, range)}
-            </div>
-          </div>
-        )}
         {/* The time of the scrub point, riding along with it. The candle view has no point position, so it stays centred. */}
         {hover && !measuring && (
           <div
-            className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-xs text-muted-foreground num pointer-events-none"
-            style={{ left: !showCandles && idx != null ? `clamp(52px, ${xCss(idx)}, calc(100% - 52px))` : "50%" }}
+            className="absolute top-0 -translate-x-1/2 h-[22px] px-2.5 rounded-full bg-muted whitespace-nowrap text-[11.5px] leading-[22px] text-foreground num pointer-events-none"
+            style={{ left: !showCandles && idx != null ? `clamp(56px, ${xCss(idx)}, calc(100% - 56px))` : "50%" }}
           >
             {stamp(hover.t, range)}
           </div>
@@ -394,7 +464,7 @@ export function PriceChart({
   );
 }
 
-/** Plain dot on the latest price. Placed with CSS percentages over the chart. */
+/** Dot on the latest price. Placed with CSS percentages over the chart. */
 function LiveDot({ pts, min, max, color }: { pts: { v: number }[]; min: number; max: number; color: string }) {
   const v = pts[pts.length - 1].v;
   const yPct = (1 - (v - min) / (max - min)) * 100;
@@ -402,9 +472,11 @@ function LiveDot({ pts, min, max, color }: { pts: { v: number }[]; min: number; 
     <span
       aria-hidden
       className="absolute right-[6px] pointer-events-none"
-      style={{ top: `calc(12px + (100% - 16px) * ${yPct / 100})`, transform: "translate(50%, -50%)", color }}
+      style={{ top: `calc(${M.top}px + (100% - ${M.top + M.bottom}px) * ${yPct / 100})`, transform: "translate(50%, -50%)" }}
     >
-      <span className="block h-2 w-2 rounded-full" style={{ background: color }} />
+      {/* The latest price: a dot with a soft halo. */}
+      <span className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.18]" style={{ background: color }} />
+      <span className="relative block h-[7px] w-[7px] rounded-full" style={{ background: color }} />
     </span>
   );
 }
