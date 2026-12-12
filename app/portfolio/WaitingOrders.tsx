@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "@/app/components/ds/Toast";
 import { Clock } from "lucide-react";
 import { cancelPending, getPending, type PendingOrder } from "@/app/lib/api";
 import { useMarketStatus } from "@/app/hooks/useMarketStatus";
@@ -41,10 +41,10 @@ export function WaitingOrders() {
     try {
       const ok = await cancelPending(id);
       setRows((rs) => rs.map((r) => (r.id === id ? { ...r, status: ok ? "cancelled" : "filled" } : r)));
-      if (ok) sileo.success({ title: "Order cancelled" });
-      else sileo.error({ title: "That order has already filled" });
+      if (ok) toast.success({ title: "Order cancelled" });
+      else toast.error({ title: "That order has already filled" });
     } catch {
-      sileo.error({ title: "Couldn't cancel. Try again." });
+      toast.error({ title: "Couldn't cancel. Try again." });
     } finally {
       setBusy(null);
     }

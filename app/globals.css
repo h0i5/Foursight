@@ -48,26 +48,78 @@
   color-scheme: dark;
 }
 
-[data-sileo-viewport] {
-    z-index: 99999 !important;
+/* Toasts (app/components/ds/Toast.tsx). Bottom right on wide screens; on phones and
+   tablets, centred and lifted above the bars pinned to the bottom (the tab bar, and
+   Buy and Sell on a stock page) so they never cover them. */
+.toaster {
+    position: fixed;
+    z-index: 100;
+    left: 16px;
+    right: 16px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
 }
-
-/* On phones and tablets, toasts rise above the bars pinned to the bottom (the tab bar,
-   and Buy and Sell on a stock page) instead of covering them. */
+@media (min-width: 768px) {
+    .toaster { left: auto; right: 24px; bottom: 24px; width: 380px; align-items: stretch; }
+}
 @media (max-width: 767px) {
-    body:has(.tab-bar):not(:has(.app-bar)) [data-sileo-viewport][data-position^=bottom] {
-        bottom: calc(4rem + env(safe-area-inset-bottom));
-    }
+    body:has(.tab-bar):not(:has(.app-bar)) .toaster { bottom: calc(4rem + 8px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 1023px) {
-    body:has(.trade-bar) [data-sileo-viewport][data-position^=bottom] {
-        bottom: calc(4.5rem + env(safe-area-inset-bottom));
-    }
+    body:has(.trade-bar) .toaster { bottom: calc(4.5rem + 8px + env(safe-area-inset-bottom)); }
 }
-
-[data-sileo-badge] {
-    border-radius: 9999px !important;
+.toast {
+    pointer-events: auto;
+    touch-action: none;
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px 8px 8px 10px;
+    border-radius: 9999px;
+    background: rgb(10 11 13);
+    color: rgb(255 255 255);
+    box-shadow: 0 10px 30px rgb(10 11 13 / 0.18), 0 2px 6px rgb(10 11 13 / 0.12);
+    animation: toast-in 340ms cubic-bezier(0.32, 0.72, 0, 1);
+    transition: transform 200ms ease-in, opacity 200ms ease-in;
 }
+/* With no action, keep the right edge as roomy as the left. */
+.toast:not(:has(.toast-action)) { padding-right: 18px; }
+.dark .toast {
+    background: rgb(34 36 42);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.toast[data-leaving] { transform: translateY(16px); opacity: 0; }
+@keyframes toast-in { from { transform: translateY(16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .toast { animation: none; transition: opacity 150ms; }
+    .toast[data-leaving] { transform: none; }
+}
+.toast-icon { flex: none; width: 32px; height: 32px; border-radius: 9999px; display: grid; place-items: center; }
+.toast-icon-success { background: rgb(62 207 142 / 0.16); color: rgb(62 207 142); }
+.toast-icon-error { background: rgb(240 97 109 / 0.16); color: rgb(240 97 109); }
+.toast-icon-info { background: rgb(255 255 255 / 0.1); color: rgb(255 255 255 / 0.8); }
+.toast-action {
+    flex: none;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: rgb(62 207 142);
+    background: rgb(255 255 255 / 0.06);
+    transition: background-color 150ms;
+}
+.toast-action:hover { background: rgb(255 255 255 / 0.12); }
+.toast-action:focus-visible { outline: 2px solid rgb(62 207 142); outline-offset: 2px; }
 
 /* Keep room for the scrollbar even while a sheet locks scrolling, so the page doesn't jump sideways. */
 html {

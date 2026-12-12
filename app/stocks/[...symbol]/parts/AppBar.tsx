@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { sileo } from "sileo";
+import { toast } from "@/app/components/ds/Toast";
 import { ChevronLeft, Search, Share, Star } from "lucide-react";
 import { haptic } from "@/app/lib/haptics";
 import { cn } from "@/app/lib/utils";
@@ -39,7 +39,7 @@ export function AppBar({
       if (navigator.share) await navigator.share({ title: `${name} (${symbol}) on Foursight`, url });
       else {
         await navigator.clipboard.writeText(url);
-        sileo.success({ title: "Link copied" });
+        toast.success({ title: "Link copied" });
       }
     } catch {
       // Closing the share sheet throws too; nothing to tell.
