@@ -22,15 +22,15 @@ const PORT = 4010;
 
 // [symbol, quantity, average buy price as a share of today's price]
 const HOLDINGS = [
-  ["RELIANCE", 12, 0.94],
-  ["HDFCBANK", 10, 1.03],
-  ["INFY", 8, 0.91],
-  ["ITC", 40, 0.97],
-  ["BHARTIARTL", 6, 0.88],
-  ["TITAN", 3, 1.05],
+  ["RELIANCE", 25, 0.94],
+  ["HDFCBANK", 30, 1.03],
+  ["INFY", 20, 0.91],
+  ["ITC", 100, 0.97],
+  ["BHARTIARTL", 15, 0.88],
+  ["TITAN", 8, 1.05],
 ];
 const WATCHLIST = ["TCS", "ICICIBANK", "SBIN", "LT", "SUNPHARMA", "MARUTI"];
-const START_CASH = 100000;
+const START_CASH = 250000; // what every new account starts with
 const DAY = 86400000;
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -100,9 +100,17 @@ async function sampleAccount() {
 }
 
 // Anything that reads or changes an account, other than the sample answers above, stays here.
-const ACCOUNT = /^\/(auth|me|transaction|getWatchList|login|register|logout)(\/|$)/;
+const ACCOUNT = /^\/(auth|me|transaction|getWatchList|getPortfolioDetails|login|register|logout)(\/|$)/;
 
 /* ─── Backend ──────────────────────────────────────────────────────── */
+
+const readBody = (req) =>
+  new Promise((resolve, reject) => {
+    const parts = [];
+    req.on("data", (c) => parts.push(c));
+    req.on("end", () => resolve(Buffer.concat(parts).toString("utf8")));
+    req.on("error", reject);
+  });
 
 if (process.argv[2] === "serve") {
   const account = await sampleAccount();
@@ -124,16 +132,25 @@ if (process.argv[2] === "serve") {
         res.writeHead(body ? 200 : 404, { ...cors, "content-type": "application/json" });
         return res.end(JSON.stringify(body ?? { message: "not in the sample account" }));
       }
-      if (req.method !== "GET") {
+      // Market routes: v2 ones are GETs, the older v1 ones are POSTs with a small JSON body.
+      if (req.method !== "GET" && req.method !== "POST") {
         res.writeHead(405, cors);
         return res.end();
       }
       try {
-        const up = await fetch(LIVE + url.pathname + url.search, { signal: AbortSignal.timeout(20000) });
+        const body = req.method === "POST" ? await readBody(req) : undefined;
+        const up = await fetch(LIVE + url.pathname + url.search, {
+          method: req.method,
+          headers: body ? { "content-type": "application/json" } : {},
+          body,
+          signal: AbortSignal.timeout(20000),
+        });
         const buf = Buffer.from(await up.arrayBuffer());
+        console.log(`${req.method} ${url.pathname} -> ${up.status}`);
         res.writeHead(up.status, { ...cors, "content-type": up.headers.get("content-type") ?? "application/json" });
         res.end(buf);
-      } catch {
+      } catch (e) {
+        console.log(`${req.method} ${url.pathname} failed: ${e.message}`);
         res.writeHead(502, cors);
         res.end();
       }
