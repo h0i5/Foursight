@@ -1,7 +1,6 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { Change } from "@/app/components/ds/Change";
 import { PriceChart } from "@/app/components/ds/PriceChart";
 import { RollingNumber } from "@/app/components/ds/RollingNumber";
@@ -95,15 +94,9 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
   const others = INDICES.filter((i) => i.id !== info.id);
 
   return (
-    <div className={cn(wrap, "pt-4 md:pt-8 pb-12")}>
+    <div className={cn(wrap, "pt-4 md:pt-10 pb-12")}>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-x-16 gap-y-12">
         <div className="min-w-0">
-          <div className="flex items-center mb-6">
-            <Link href="/stocks" className="hit inline-flex items-center gap-1 -ml-2 h-9 pl-1 pr-3 rounded-full text-sm text-muted-foreground hover:bg-muted">
-              <ChevronLeft className="h-4 w-4" /> Explore
-            </Link>
-          </div>
-
           <div className="flex items-center gap-4">
             <IndexIcon info={info} size={44} />
             <div className="min-w-0">
