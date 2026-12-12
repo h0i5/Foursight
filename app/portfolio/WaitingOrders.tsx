@@ -23,13 +23,16 @@ export function WaitingOrders() {
   const market = useMarketStatus();
 
   useEffect(() => {
+    // Rejected orders older than a day are dropped here, when they load, so rendering stays pure.
     getPending()
-      .then(setRows)
+      .then((all) => {
+        const dayAgo = Date.now() - 24 * 3600 * 1000;
+        setRows(all.filter((r) => r.status === "queued" || (r.status === "rejected" && (r.doneAt ?? 0) > dayAgo)));
+      })
       .catch(() => setRows([]));
   }, []);
 
-  const dayAgo = Date.now() - 24 * 3600 * 1000;
-  const shown = rows.filter((r) => r.status === "queued" || (r.status === "rejected" && (r.doneAt ?? 0) > dayAgo));
+  const shown = rows.filter((r) => r.status === "queued" || r.status === "rejected");
   if (!shown.length) return null;
 
   async function cancel(id: number) {
