@@ -44,6 +44,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ name: s
   const { name } = await params;
   const open = marketOpen();
   const page = Object.hasOwn(PAGES, name) ? PAGES[name] : PAGES.home;
-  const [copy, line] = await Promise.all([page(open), stockDay("NIFTYBEES")]);
+  const [copy, line] = await Promise.all([page(open), stockDay("NIFTYBEES").then((d) => d.closes)]);
   return ogImage(<HillsCard t={open ? DAY : NIGHT} series={line.length > 10 ? line : FALLBACK} {...copy} />);
 }

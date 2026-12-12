@@ -33,4 +33,6 @@ jobs:
           done
           curl -s http://localhost:3000/stocks/RELIANCE | grep -o '<meta property="og:image"[^>]*>' | head -2
           curl -s http://localhost:3000/ | grep -o '<meta property="og:image"[^>]*>' | head -2
+          echo "LOGO direct:"; curl -s -o /dev/null -w "%{http_code} %{content_type}\n" http://localhost:3000/logo/RELIANCE
+          echo "LOGO optimized:"; curl -s -o /dev/null -H "Accept: image/png,image/jpeg" -w "%{http_code} %{content_type}\n" "http://localhost:3000/_next/image?url=%2Flogo%2FRELIANCE&w=128&q=75"
           echo "--- server log"; tail -40 "$RUNNER_TEMP/next.log"

@@ -12,9 +12,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ symbol: 
   const symbol = decodeURIComponent(raw).toUpperCase().replace(/[^A-Z0-9&_-]/g, "").slice(0, 20);
   const full = companyName(symbol);
   const known = !!full;
-  const [quote, series, logo]: [OgQuote | null, number[], string | null] = known
+  const [quote, day, logo]: [OgQuote | null, { closes: number[]; last: number | null }, string | null] = known
     ? await Promise.all([stockQuote(symbol), stockDay(symbol), logoDataUrl(symbol, new URL(req.url).origin)])
-    : [null, [], null];
+    : [null, { closes: [], last: null }, null];
   const letter = symbol.charAt(0) || "?";
   return ogImage(
     <QuoteCard
@@ -25,8 +25,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ symbol: 
       value={quote ? rupees(quote.ltp) : null}
       up={(quote?.change ?? 0) >= 0}
       change={quote ? changeText(quote.change, quote.changePct) : null}
-      asOf={quote ? asOf(quote.time) : null}
-      series={series}
+      // The last candle is the last trade; the quote's own time can be the time it was asked for.
+      asOf={quote ? asOf(day.last ?? quote.time) : null}
+      series={day.closes}
       fallback="See the live chart and practice trading it with virtual money."
     />,
     quote ? undefined : 300,

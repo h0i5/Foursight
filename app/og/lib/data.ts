@@ -37,14 +37,18 @@ export async function stockQuote(symbol: string): Promise<OgQuote | null> {
   return { ltp, change: num(q.dayChange) ?? 0, changePct: num(q.dayChangePerc) ?? 0, time: num(q.tsInMillis) };
 }
 
-/** Closing prices of the latest session, oldest first. */
-export async function stockDay(symbol: string): Promise<number[]> {
+/** Closing prices of the latest session, oldest first, and the time of the last candle. */
+export async function stockDay(symbol: string): Promise<{ closes: number[]; last: number | null }> {
   const d = await post("/getCandles", { symbol: btoa(symbol) });
   const rows: unknown[] = d?.dailyCandles?.candles ?? d?.dailyCandles?.data?.candles ?? [];
-  return rows
+  const valid = rows
     .filter((c): c is unknown[] => Array.isArray(c) && c.length >= 2)
-    .map((c) => num(c[1]))
-    .filter((v): v is number => v !== null && v > 0);
+    .map((c) => ({ t: num(c[0]), v: num(c[1]) }))
+    .filter((c): c is { t: number | null; v: number } => c.v !== null && c.v > 0);
+  const t = valid.length ? valid[valid.length - 1].t : null;
+  // Candle times come in seconds or milliseconds.
+  const last = t === null ? null : t < 1e12 ? t * 1000 : t;
+  return { closes: valid.map((c) => c.v), last };
 }
 
 export type OgMover = { name: string; changePct: number };
@@ -91,6 +95,6 @@ export async function logoDataUrl(symbol: string, origin: string): Promise<strin
     const direct = await fetchImage(url);
     if (direct) return direct;
   }
-  const optimized = `${origin}/_next/image?url=${encodeURIComponent(`/logo/${symbol}`)}&w=128&q=80`;
+  const optimized = `${origin}/_next/image?url=${encodeURIComponent(`/logo/${symbol}`)}&w=128&q=75`;
   return fetchImage(optimized, { headers: { Accept: "image/png,image/jpeg" } });
 }
