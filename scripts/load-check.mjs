@@ -21,6 +21,9 @@
 //   - Overlapping controls: once the page has settled, any two buttons, links or fields
 //     whose boxes overlap (a Save button sliding out of its field onto the next line, say).
 //     This one fails the run even with REPORT_ONLY=1, since it is always a broken layout.
+//   - Square highlights: a hover or press background on anything that isn't the shared
+//     rounded row highlight (.row-hover in app/globals.css) or fully round, and a
+//     .row-hover that a box around it clips at the sides. Also fails even with REPORT_ONLY=1.
 // Screenshots of the first frames and the settled page are saved for every failure, and
 // for every page when SHOTS=1.
 // Exits 1 when anything fails, unless REPORT_ONLY=1.
@@ -426,6 +429,79 @@ async function run() {
     return out.slice(0, 10);
   };
 
+  // Runs in the settled page: every hover or press background must be the shared rounded
+  // row highlight (.row-hover) or sit on something fully round (a button, an icon, a tab).
+  // Reads the hover and press rules from the page's stylesheets, so it finds every element
+  // they would light up without moving the mouse, closed menus included. Then checks that
+  // no box that clips its content cuts the side off a .row-hover.
+  const HIGHLIGHTS = () => {
+    const name = (n) => {
+      const cls = String(n.className?.baseVal ?? n.className ?? "").split(/\s+/).filter(Boolean).slice(0, 4).join(".");
+      const text = (n.innerText || n.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 30);
+      return `${n.tagName.toLowerCase()}${cls ? "." + cls : ""}${text ? ` «${text}»` : ""}`;
+    };
+    // A background that draws nothing: transparent, or a colour at zero opacity.
+    const clear = (v) => !v || /^(transparent|inherit|initial|unset|none)$/.test(v.trim()) || /[/,]\s*0\)$/.test(v.trim());
+    const rules = [];
+    const walk = (list) => {
+      for (const r of list) {
+        if (r instanceof CSSStyleRule) {
+          if (/:(hover|active)/.test(r.selectorText)) {
+            const bg = r.style.getPropertyValue("background-color") || r.style.getPropertyValue("background");
+            if (!clear(bg)) rules.push(r.selectorText);
+          }
+          if (r.cssRules?.length) walk(r.cssRules);
+        } else if (r.cssRules) walk(r.cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      try {
+        walk(sheet.cssRules);
+      } catch {}
+    }
+    const out = new Set();
+    const seen = new Set();
+    for (const text of rules) {
+      for (const one of text.split(",")) {
+        const base = one.replace(/:(hover|active)/g, "").trim() || "*";
+        let els = [];
+        try {
+          els = document.querySelectorAll(base);
+        } catch {
+          continue;
+        }
+        for (const el of els) {
+          if (seen.has(el) || !el.getClientRects().length) continue;
+          seen.add(el);
+          if (el.classList.contains("row-hover")) continue;
+          const r = el.getBoundingClientRect();
+          const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+          if (radius >= Math.min(r.width, r.height) / 2 - 1) continue;
+          out.add(`${name(el)} has a hover or press background that isn't the shared row highlight (.row-hover) or fully round`);
+        }
+      }
+    }
+    for (const el of document.querySelectorAll(".row-hover")) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const cs = getComputedStyle(p);
+        // Inside a sideways scroller (the index cards on phones), part of a row out of view
+        // is scrolled away, not cut off.
+        if (/(auto|scroll)/.test(cs.overflowX)) break;
+        if (!/(hidden|clip)/.test(cs.overflowX)) continue;
+        const b = p.getBoundingClientRect();
+        const left = b.left + (parseFloat(cs.borderLeftWidth) || 0);
+        const right = b.right - (parseFloat(cs.borderRightWidth) || 0);
+        // Wholly outside is a closed or scrolled-away row, not a cut corner.
+        if (r.right <= left || r.left >= right) break;
+        if (r.left < left - 0.5 || r.right > right + 0.5) out.add(`${name(el)} has its highlight cut off at the side by ${name(p)} (give the clipping box .row-bleed)`);
+        break;
+      }
+    }
+    return [...out].slice(0, 10);
+  };
+
   const TINY_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -495,8 +571,9 @@ async function run() {
           await page.waitForTimeout(2500);
           const result = await page.evaluate(() => window.__load).catch(() => ({ shifts: [], wrong: [] }));
           result.overlaps = await page.evaluate(OVERLAPS).catch(() => []);
+          result.highlights = await page.evaluate(HIGHLIGHTS).catch(() => []);
           const cls = result.shifts.reduce((s, e) => s + e.value, 0);
-          const failed = cls > LIMIT || result.wrong.length > 0 || result.overlaps.length > 0;
+          const failed = cls > LIMIT || result.wrong.length > 0 || result.overlaps.length > 0 || result.highlights.length > 0;
           if (failed || process.env.SHOTS === "1") {
             if (early) fs.writeFileSync(`${OUT}/${tag}-1-first.png`, early);
             await page.screenshot({ path: `${OUT}/${tag}-2-settled.png` }).catch(() => {});
@@ -518,17 +595,18 @@ async function run() {
     lines.push(`FAIL ${r.tag}  CLS ${r.cls.toFixed(4)}`);
     for (const x of r.wrong) lines.push(`  wrong sign-in state at ${x.t}ms: ${x.el}`);
     for (const x of r.overlaps) lines.push(`  broken layout: ${x}`);
+    for (const x of r.highlights) lines.push(`  square highlight: ${x}`);
     for (const s of [...r.shifts].sort((a, b) => b.value - a.value).slice(0, 4)) {
       lines.push(`  shift ${s.value.toFixed(4)} at ${s.t}ms`);
       for (const src of s.sources.slice(0, 3)) lines.push(`    ${src.node}  ${src.from.join(",")} → ${src.to.join(",")}`);
     }
   }
   lines.push("", "All loads:");
-  for (const r of rows) lines.push(`${r.failed ? "FAIL" : "ok  "} ${r.tag.padEnd(34)} CLS ${r.cls.toFixed(4)}${r.wrong.length ? `  wrong state: ${r.wrong.map((x) => x.el).join("; ")}` : ""}${r.overlaps.length ? `  layout problems: ${r.overlaps.length}` : ""}`);
+  for (const r of rows) lines.push(`${r.failed ? "FAIL" : "ok  "} ${r.tag.padEnd(34)} CLS ${r.cls.toFixed(4)}${r.wrong.length ? `  wrong state: ${r.wrong.map((x) => x.el).join("; ")}` : ""}${r.overlaps.length ? `  layout problems: ${r.overlaps.length}` : ""}${r.highlights.length ? `  square highlights: ${r.highlights.length}` : ""}`);
   console.log(lines.join("\n"));
   if (bad.length && process.env.REPORT_ONLY !== "1") process.exit(1);
-  if (rows.some((r) => r.overlaps.length)) {
-    console.log("\nOverlapping controls fail the check even in report-only mode.");
+  if (rows.some((r) => r.overlaps.length || r.highlights.length)) {
+    console.log("\nOverlapping controls and square highlights fail the check even in report-only mode.");
     process.exit(1);
   }
 }

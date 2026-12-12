@@ -553,7 +553,7 @@ function Market({ live }: { live: Live }) {
               <Link
                 key={m.symbol}
                 href={`/stocks/${encodeURIComponent(m.symbol)}`}
-                className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 hover:bg-muted/50 -mx-4 px-4 transition-colors"
+                className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 items-center py-4 row-bleed row-hover"
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <Avatar symbol={m.symbol} />

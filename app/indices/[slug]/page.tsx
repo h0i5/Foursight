@@ -213,7 +213,7 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
                   <Link
                     key={o.id}
                     href={`/indices/${o.slug}`}
-                    className="flex items-center gap-4 py-3 -mx-3 px-3 rounded-2xl hover:bg-muted/60 transition-colors"
+                    className="flex items-center gap-4 py-3 row-bleed row-hover"
                   >
                     <IndexIcon info={o} size={40} />
                     <span className="min-w-0 flex-1">

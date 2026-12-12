@@ -87,8 +87,10 @@ function WatchlistPageInner() {
             <div>
               {items.map((w, i) => (
                 <Reveal key={w.symbol} show={!leaving.has(w.symbol)} className={cn(i > 0 && "border-t border-border")}>
-                <div className="flex items-center gap-2">
+                {/* The highlight covers the whole row, the remove button included. */}
+                <div className="flex items-center gap-2 row-bleed row-hover">
                   <StockRow
+                    plain
                     className="flex-1 min-w-0"
                     symbol={w.symbol}
                     name={companyName(w.symbol)}

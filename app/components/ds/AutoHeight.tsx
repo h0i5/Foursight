@@ -39,11 +39,14 @@ export function useAutoHeight<T extends HTMLElement = HTMLDivElement>(off = fals
   return { inner, style };
 }
 
-/** A box whose height slides to fit what's in it. */
+/**
+ * A box whose height slides to fit what's in it. It clips while it slides, so it takes
+ * .row-bleed: room at the sides for the row highlight, which would otherwise lose its corners.
+ */
 export function AutoHeight({ children, className }: { children: React.ReactNode; className?: string }) {
   const { inner, style } = useAutoHeight();
   return (
-    <div className={cn("overflow-hidden", className)} style={style}>
+    <div className={cn("overflow-hidden row-bleed", className)} style={style}>
       <div ref={inner} className="flow-root">
         {children}
       </div>
@@ -65,7 +68,8 @@ export function Reveal({ show, children, className }: { show: boolean; children:
       className={cn("grid", className)}
       style={{ gridTemplateRows: show ? "1fr" : "0fr", opacity: show ? 1 : 0, transition: `grid-template-rows ${SLIDE}, opacity ${SLIDE}` }}
     >
-      <div className="min-h-0 overflow-hidden">{show ? children : kept}</div>
+      {/* Clips while it opens and closes; .row-bleed keeps room for a row's rounded highlight. */}
+      <div className="min-h-0 overflow-hidden row-bleed">{show ? children : kept}</div>
     </div>
   );
 }

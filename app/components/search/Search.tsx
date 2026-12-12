@@ -104,7 +104,7 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
       replace
       onClick={() => rememberSearch(r.symbol)}
       onMouseMove={() => i !== active && setActive(i)}
-      className={cn("mx-0 rounded-2xl px-3", i === active ? "bg-muted" : "hover:bg-transparent")}
+      className={cn("mx-0 px-3", i === active ? "bg-muted" : "hover:bg-transparent")}
     />
   );
 

@@ -189,6 +189,37 @@ body {
 .hit { position: relative; }
 .hit::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 
+/* ─── Row highlight ───────────────────────────────────────────────────────
+   The one highlight for everything you tap that isn't a button: stock and order rows,
+   index rows and cards, menu rows, the landing page's market table. Buttons, icons and
+   tabs are fully round and keep their own.
+   - .row-hover: the highlight. Rounded (--row-radius), shown on hover only where there is a
+     real pointer, and on press everywhere, so a phone tap gives feedback and doesn't leave a
+     stuck hover behind. Keyboard focus draws an inset ring, which nothing can clip.
+   - .row-bleed: lets the highlight reach --row-bleed past the row's text on both sides,
+     while the text stays lined up with the headings above it. A box that clips its
+     content (an animated height, a closing row) takes .row-bleed too, so it has room for
+     the highlight and never cuts a corner off.
+   Inside a rounded box (the account menu), rows sit inset and set --row-radius to the
+   box's radius minus the inset, so the corners run parallel.
+   Override the colours with --row-hl and --row-press (Log out turns them red).
+   The load check fails on a hover or press background anywhere else that isn't round,
+   and on a .row-hover clipped by a box around it (scripts/load-check.mjs). */
+:root { --row-radius: 16px; --row-bleed: 12px; }
+@layer components {
+    .row-hover {
+        border-radius: var(--row-radius);
+        transition: background-color 150ms ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+    @media (hover: hover) {
+        .row-hover:hover { background-color: var(--row-hl, rgb(var(--muted) / 0.6)); }
+    }
+    .row-hover:active { background-color: var(--row-press, rgb(var(--muted))); }
+    .row-hover:focus-visible { outline: 2px solid rgb(var(--ring)); outline-offset: -2px; }
+    .row-bleed { margin-inline: calc(var(--row-bleed) * -1); padding-inline: var(--row-bleed); }
+}
+
 .big-num {
     font-size: clamp(1.75rem, 9vw, 2.25rem);
     line-height: 1;
