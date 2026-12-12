@@ -81,7 +81,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   const ctx = await ctxFor(390, 844, "light");
   const page = await ctx.newPage();
   await go(page, "/dashboard");
-  await page.locator('a[href="/search"]').first().tap();
+  await page.locator('a[href="/search"]:visible').first().tap();
   await page.waitForTimeout(800);
   await page.keyboard.type("infosys");
   await page.waitForTimeout(800);
