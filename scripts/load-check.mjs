@@ -606,7 +606,9 @@ async function motion() {
     const full = await page.evaluate(measure);
 
     // Shrink on scroll down.
-    await page.evaluate(() => (window.__p = window.__catchBar()));
+    await page.evaluate(() => {
+      window.__p = window.__catchBar();
+    });
     await page.evaluate(() => window.scrollTo(0, 600));
     const down = await film(page, `${theme}-shrink`, w, h, await page.evaluate(measure));
     if (down) {
@@ -617,7 +619,9 @@ async function motion() {
       if (last.label > 0.01) fail(`${theme}-shrink: labels still showing on the small bar`);
     }
     // Grow back on scroll up.
-    await page.evaluate(() => (window.__p = window.__catchBar()));
+    await page.evaluate(() => {
+      window.__p = window.__catchBar();
+    });
     await page.evaluate(() => window.scrollTo(0, 300));
     const up = await film(page, `${theme}-grow`, w, h, await page.evaluate(measure));
     if (up) {
@@ -630,7 +634,9 @@ async function motion() {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(500);
     const from = await page.evaluate(measure);
-    await page.evaluate(() => (window.__p = window.__catchBar()));
+    await page.evaluate(() => {
+      window.__p = window.__catchBar();
+    });
     await page.locator('nav.tab-bar a[href="/portfolio"]').click();
     const slide = await film(page, `${theme}-slide`, w, h, { docH: null });
     // The new page has its own height, so only the bar is checked here: two tabs to the right.
