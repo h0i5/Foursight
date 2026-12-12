@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   CandlestickSeries,
   ColorType,
@@ -48,7 +48,9 @@ export default function CandleChart({
   const series = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const byTime = useRef(new Map<number, Candle>());
   const hover = useRef(onHover);
-  hover.current = onHover;
+  useLayoutEffect(() => {
+    hover.current = onHover;
+  });
 
   useEffect(() => {
     const el = box.current;
