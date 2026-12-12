@@ -334,7 +334,8 @@ async function run() {
   // Runs in the settled page: pairs of visible controls whose boxes overlap, which a
   // broken layout shows (a Save button sliding out of its field onto the next line, say).
   // Not counted, since they overlap on purpose: nested controls, controls that ignore the
-  // pointer, anything in a fixed or sticky bar (content scrolls under it), and a control
+  // pointer, anything in a fixed or sticky bar (content scrolls under it), slivers under a
+  // quarter of the smaller control, and a control
   // positioned over another one (like a remove button over a row link), unless one of the
   // two is a text field.
   const OVERLAPS = () => {
@@ -373,7 +374,10 @@ async function run() {
         if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
         const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
         const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        // A sliver (a row's hover padding running under a button) isn't a broken layout:
+        // count only overlaps that cover at least a quarter of the smaller control.
         if (w <= 2 || h <= 2) continue;
+        if (w * h < 0.25 * Math.min(a.r.width * a.r.height, b.r.width * b.r.height)) continue;
         const stop = common(a.el, b.el);
         if (!isField(a.el) && !isField(b.el) && (floats(a.el, stop) || floats(b.el, stop))) continue;
         out.push(`${name(a.el)} overlaps ${name(b.el)}`);
