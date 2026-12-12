@@ -43,8 +43,8 @@ export function Spark({
     >
       <defs>
         <linearGradient id={`spark-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} style={{ stopOpacity: "calc(var(--chart-fade) * 1.5)" }} />
-          <stop offset="100%" stopColor={color} stopOpacity={0} />
+          <stop offset="0%" stopColor={color} stopOpacity="var(--chart-glow)" />
+          <stop offset="85%" stopColor={color} stopOpacity={0} />
         </linearGradient>
       </defs>
       <path d={`${d}L${width},${height}L0,${height}Z`} fill={`url(#spark-${id})`} stroke="none" />

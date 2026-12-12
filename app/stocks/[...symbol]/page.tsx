@@ -5,7 +5,7 @@ import { toast } from "@/app/components/ds/Toast";
 import { Star } from "lucide-react";
 import { Avatar } from "@/app/components/ds/Avatar";
 import { Change } from "@/app/components/ds/Change";
-import { PriceChart } from "@/app/components/ds/PriceChart";
+import { PriceChart, measured, type Hover } from "@/app/components/ds/PriceChart";
 import { RollingNumber } from "@/app/components/ds/RollingNumber";
 import { StatGrid } from "@/app/components/ds/StatGrid";
 import { Section, wrap } from "@/app/components/ds/Section";
@@ -51,7 +51,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const [failed, setFailed] = useState(false);
   const [candles, setCandles] = useState<Candles | null>(null);
   const [range, setRange] = useState<Range>("1D");
-  const [hover, setHover] = useState<{ t: number; v: number } | null>(null);
+  const [hover, setHover] = useState<Hover>(null);
   const [movers, setMovers] = useState<Movers | null>(null);
   const [side, setSide] = useState<Side>("BUY");
   const [sheet, setSheet] = useState(false);
@@ -195,6 +195,8 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
 
   // While scrubbing the chart, the big number follows the finger.
   const shown = hover?.v ?? quote?.ltp ?? 0;
+  // While measuring on the chart, the change between the two points takes the price's place.
+  const m = measured(hover, range, true);
   const pts = candles?.[range] ?? [];
   const from = range === "1D" ? quote?.prevClose : pts[0]?.[1];
   const delta = from != null ? shown - from : quote?.change ?? 0;
@@ -246,8 +248,15 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
           <div className="mt-5 min-h-[88px]">
             {quote ? (
               <>
-                <RollingNumber value={`₹${price(shown)}`} className="num big-num block" />
-                <Change change={delta} changePct={deltaPct} suffix={label} className="mt-3 block text-base" />
+                <RollingNumber
+                  value={m ? m.big : `₹${price(shown)}`}
+                  className={cn("num big-num block", m && (m.up ? "text-positive" : "text-negative"))}
+                />
+                {m ? (
+                  <p className="mt-3 block text-base text-muted-foreground num">{m.sub}</p>
+                ) : (
+                  <Change change={delta} changePct={deltaPct} suffix={label} className="mt-3 block text-base" />
+                )}
                 {closed && (
                   // "Market closed" already shows beside the ticker, so only when it opens.
                   <p className="mt-1.5 text-sm text-muted-foreground">{opensLine(market?.label)}</p>
