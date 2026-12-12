@@ -348,7 +348,9 @@ async function run() {
     const shown = (el) => {
       for (let p = el; p; p = p.parentElement) {
         const cs = getComputedStyle(p);
-        if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0 || cs.pointerEvents === "none") return false;
+        // A disabled control ignores the pointer but is still on screen, so it still counts.
+        if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
+        if (cs.pointerEvents === "none" && !(p === el && el.disabled)) return false;
         if (cs.position === "fixed" || cs.position === "sticky") return false;
         if (p.getAttribute?.("aria-hidden") === "true" || p.hasAttribute?.("data-closed") || p.hasAttribute?.("inert")) return false;
       }
@@ -399,6 +401,14 @@ async function run() {
         if (r.left < b.left - 2 || r.right > b.right + 2 || r.top < b.top - 2 || r.bottom > b.bottom + 2) out.push(`${name(el)} sticks out of ${name(p)}`);
         break;
       }
+    }
+    // An element whose class pins it in place (absolute, fixed, sticky) that some other
+    // style has put back in the normal flow. That's how the Settings Save buttons fell out
+    // of their fields: an unlayered `.hit { position: relative }` beat Tailwind's `absolute`.
+    for (const el of document.querySelectorAll(".absolute,.fixed,.sticky")) {
+      const want = ["absolute", "fixed", "sticky"].find((c) => el.classList.contains(c));
+      const got = getComputedStyle(el).position;
+      if (got !== want && !(want === "absolute" && got === "fixed") && el.getClientRects().length) out.push(`${name(el)} is meant to be ${want} but is ${got}`);
     }
     return out.slice(0, 10);
   };
