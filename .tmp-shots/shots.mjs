@@ -16,6 +16,17 @@ async function ctxFor(w, h, theme) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: w < 768 ? 2 : 1, isMobile: w < 768, hasTouch: w < 1024 });
   await ctx.addCookies([{ name: "token", value: token, url: "http://localhost:3000" }, { name: "username", value: "harsh", url: "http://localhost:3000" }]);
   await ctx.addInitScript((t) => localStorage.setItem("theme", t), theme);
+  await ctx.addInitScript(() => {
+    window.__t = [];
+    const mark = (e) => { window.__t0 = performance.now(); window.__ev = e.type; };
+    addEventListener("pointerdown", mark, true);
+    addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "k") mark(e); }, true);
+    new MutationObserver(() => {
+      const d = document.querySelector('[role="dialog"][aria-label="Search stocks"]');
+      if (d && !window.__seen) { window.__seen = true; window.__t.push([window.__ev, Math.round(performance.now() - window.__t0)]); }
+      if (!d) window.__seen = false;
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  });
   await ctx.route(FAKE + "/**", async (route) => {
     const url = route.request().url();
     const cors = { "access-control-allow-origin": "http://localhost:3000", "access-control-allow-credentials": "true", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
@@ -30,10 +41,15 @@ async function ctxFor(w, h, theme) {
   return ctx;
 }
 const timeOpen = async (page, trigger) => {
+  const loaded = await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => r.name.includes("/_next/static/chunks/")).length);
   const t0 = Date.now();
   await trigger();
-  await page.locator('[role="dialog"][aria-label="Search stocks"]').waitFor({ state: "visible", timeout: 10000 });
-  return Date.now() - t0;
+  await page.locator('[role="dialog"][aria-label="Search stocks"]').waitFor({ state: "attached", timeout: 10000 });
+  const outer = Date.now() - t0;
+  await page.waitForTimeout(100);
+  const inner = await page.evaluate(() => JSON.stringify(window.__t.slice(-1)));
+  const after = await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => r.name.includes("/_next/static/chunks/")).length);
+  return `playwright ${outer}ms, in page ${inner}, chunks before ${loaded} after ${after}`;
 };
 for (const theme of ["light", "dark"]) {
   const ctx = await ctxFor(1440, 900, theme);
