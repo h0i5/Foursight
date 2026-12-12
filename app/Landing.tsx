@@ -404,7 +404,7 @@ function TryCard({ live }: { live: Live }) {
       .then((c) => setCharts((x) => ({ ...x, [symbol]: c })))
       .catch(() => {});
   }, [symbol, charts]);
-  if (!cur) return <Skeleton className="h-[560px] w-full !rounded-[28px]" />;
+  if (!cur) return <TryCardLoading />;
   const most = Math.max(1, Math.min(99, Math.floor(START_CASH / cur.ltp)));
   const step = "h-11 w-11 grid place-items-center rounded-full bg-background hover:bg-background/70 disabled:opacity-40";
   return (
@@ -477,6 +477,33 @@ function TryCard({ live }: { live: Live }) {
           <p className="mt-3 text-center text-xs text-muted-foreground">Pretend money. No account needed.</p>
         </>
       )}
+    </div>
+  );
+}
+
+/** TryCard before the prices arrive: the same boxes, line for line, so the hero beside it never moves. */
+function TryCardLoading() {
+  return (
+    <div aria-hidden className="w-full rounded-[28px] bg-muted/60 p-5 md:p-6 min-w-0">
+      <div className="flex gap-2 overflow-hidden -mx-1 px-1 pb-1">
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} className="h-10 w-32 shrink-0 rounded-full bg-background" />
+        ))}
+      </div>
+      <SkeletonText className="mt-6 text-sm font-semibold" bar="w-40" />
+      <SkeletonText className="num text-[32px] leading-none font-semibold tracking-tight mt-2" bar="w-44" />
+      <SkeletonText className="text-sm mt-2" bar="w-40" />
+      <PriceChart className="mt-3" data={null} range="1D" onRange={() => {}} height={150} />
+      <div className="mt-6 flex items-center justify-between">
+        <span className="h-11 w-11 rounded-full bg-background" />
+        <span className="text-center">
+          <SkeletonText className="num text-[40px] leading-none font-semibold tracking-tight" bar="w-8" />
+          <span className="text-xs text-muted-foreground">shares</span>
+        </span>
+        <span className="h-11 w-11 rounded-full bg-background" />
+      </div>
+      <span className={buttonClass("secondary", "lg", "mt-6 w-full pointer-events-none")}>&nbsp;</span>
+      <p className="mt-3 text-center text-xs text-muted-foreground">Pretend money. No account needed.</p>
     </div>
   );
 }
