@@ -468,10 +468,10 @@ function HeroStock({ live }: { live: Live }) {
             <Skeleton className="h-3 w-20" />
           </div>
         </div>
-        <div className="text-[40px] font-semibold tracking-tight mt-5">
-          <Skeleton className="inline-block align-middle h-10 w-48" />
+        <div className="text-[40px] leading-none font-semibold tracking-tight mt-4">
+          <Skeleton className="inline-block align-top h-10 w-48" />
         </div>
-        <div className="text-sm mt-2 min-h-5">
+        <div className="text-sm leading-5 mt-2.5 min-h-5">
           <Skeleton className="inline-block align-middle h-3.5 w-32" />
         </div>
         <PriceChart className="mt-4" data={null} range="1D" onRange={() => {}} height={240} />
@@ -493,8 +493,8 @@ function HeroStock({ live }: { live: Live }) {
           <span className="block text-xs text-muted-foreground">{q.symbol} · NSE</span>
         </span>
       </Link>
-      <RollingNumber value={`₹${price(shown)}`} className="num block text-[40px] font-semibold tracking-tight mt-5" />
-      <Change change={delta} changePct={deltaPct} suffix={label} className="text-sm mt-2 block min-h-5" />
+      <RollingNumber value={`₹${price(shown)}`} className="num block text-[40px] leading-none font-semibold tracking-tight mt-4" />
+      <Change change={delta} changePct={deltaPct} suffix={label} className="text-sm leading-5 mt-2.5 block min-h-5 whitespace-nowrap" />
       <PriceChart
         className="mt-4"
         data={candles}

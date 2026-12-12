@@ -4,7 +4,10 @@
 //
 // Opens pages with a line chart at phone and desktop widths, slides the mouse across the
 // first chart from left to right, and lists every element whose box moved or resized,
-// plus any layout shifts the browser reports. Uses live data. Exits 1 if anything moved.
+// plus any layout shifts the browser reports. Ignores what is meant to move or change: the
+// scrolling ticker, the chart's own overlays (the scrub label and dots), elements that were
+// replaced, and text that only got wider or narrower in place. Uses live data. Exits 1 if
+// anything moved.
 // It needs playwright installed beside it.
 import { chromium } from "playwright";
 
@@ -44,14 +47,16 @@ for (const [name, path, [w, h]] of CASES) {
     new PerformanceObserver((l) => {
       for (const e of l.getEntries())
         window.__shifts.push(
-          ...e.sources.map((s) => ({
+          ...e.sources.filter((s) => !window.__ignore(s.node)).map((s) => ({
             node: s.node ? `${s.node.nodeName.toLowerCase()}.${String(s.node.className?.baseVal ?? s.node.className ?? "").slice(0, 60)} «${(s.node.textContent || "").trim().slice(0, 30)}»` : "?",
             from: [s.previousRect.x, s.previousRect.y, s.previousRect.width, s.previousRect.height].map(Math.round),
             to: [s.currentRect.x, s.currentRect.y, s.currentRect.width, s.currentRect.height].map(Math.round),
           })),
         );
     }).observe({ type: "layout-shift" });
-    const all = [...document.querySelectorAll("main *, section *, h1, h2")].filter((el) => !el.closest(".cursor-crosshair"));
+    const chartBits = (el) => el.closest(".cursor-crosshair") || (el.closest(".absolute") && el.closest("div.relative")?.querySelector(".cursor-crosshair"));
+    const all = [...document.querySelectorAll("main *, section *, h1, h2")].filter((el) => !chartBits(el) && !el.closest(".ticker, svg"));
+    window.__ignore = (node) => !node || !node.isConnected || node.closest?.(".ticker") || chartBits(node);
     window.__els = all;
     window.__before = all.map((el) => {
       const r = el.getBoundingClientRect();
@@ -66,10 +71,13 @@ for (const [name, path, [w, h]] of CASES) {
     const diff = await page.evaluate(() =>
       window.__els
         .map((el, k) => {
+          if (!el.isConnected) return null;
           const r = el.getBoundingClientRect();
           const now = [r.x, r.y, r.width, r.height].map(Math.round);
           const was = window.__before[k];
-          if (now.every((v, j) => Math.abs(v - was[j]) <= 1)) return null;
+          // Gone, or only its own size changed with its start in place: content, not a shift.
+          if (!now[2] && !now[3]) return null;
+          if (Math.abs(now[0] - was[0]) <= 1 && Math.abs(now[1] - was[1]) <= 1) return null;
           const cls = String(el.className?.baseVal ?? el.className ?? "").slice(0, 60);
           return `${el.nodeName.toLowerCase()}.${cls} «${(el.textContent || "").trim().slice(0, 24)}» ${was.join(",")} -> ${now.join(",")}`;
         })

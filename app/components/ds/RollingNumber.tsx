@@ -6,7 +6,8 @@ import { useEffect, useRef } from "react";
  * the new one sharpens in, in the same cell, so nothing moves up or down and
  * the blur is never cut off. Digits that didn't change stay still. Digits are
  * keyed from the right, so the ones place stays the ones place as the number
- * grows. Use with tabular numbers so every digit has the same width.
+ * grows. Each digit sits in a fixed-width cell, so the number keeps its width
+ * as digits change even in fonts without tabular figures.
  */
 export function RollingNumber({ value, className }: { value: string; className?: string }) {
   const chars = value.split("");
@@ -59,7 +60,9 @@ function Digit({ d }: { d: string }) {
   }, [d]);
 
   return (
-    <span ref={cell} className="relative inline-block">
+    // A fixed-width cell: the display font's digits differ in width, so without it the
+    // number would shift sideways as it changes under a finger or a live update.
+    <span ref={cell} className="relative inline-block text-center" style={{ width: "0.625em" }}>
       <span className="inline-block">{d}</span>
     </span>
   );
