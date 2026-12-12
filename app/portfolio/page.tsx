@@ -54,7 +54,12 @@ function PortfolioPageInner() {
             {sum ? (
               <>
                 <div className="num big-num mt-2">{rupees(sum.total)}</div>
-                <Change change={sum.pnl} changePct={sum.pnlPct} suffix="all time" className="mt-3 block text-base" />
+                {sum.positions.length > 0 && (
+                  <>
+                    <Change change={sum.dayChange} changePct={sum.dayChangePct} suffix="today" className="mt-3 block text-base" />
+                    <Change change={sum.pnl} changePct={sum.pnlPct} suffix="on what you hold" className="mt-1 block text-base" />
+                  </>
+                )}
               </>
             ) : (
               <>
@@ -89,7 +94,7 @@ function PortfolioPageInner() {
                   { label: "Cash", value: rupees(sum.cash) },
                   { label: "Invested", value: rupees(sum.invested) },
                   { label: "Current value", value: rupees(sum.holdingsValue) },
-                  { label: "Profit or loss", value: <span className={sum.pnl >= 0 ? "text-positive" : "text-negative"}>{signedRupees(sum.pnl)}</span> },
+                  { label: "Return on holdings", value: <span className={sum.pnl >= 0 ? "text-positive" : "text-negative"}>{signedRupees(sum.pnl)}</span> },
                 ]}
               />
             )}

@@ -25,6 +25,7 @@ import { summarize, type Summary } from "@/app/lib/portfolio";
 import { croreCap, price, rupees } from "@/app/lib/format";
 import { username } from "@/app/lib/session";
 import { companyName } from "@/app/lib/names";
+import { saveWatchlist } from "@/app/lib/watch-cache";
 import { indexHref } from "@/app/lib/indices";
 
 function greeting() {
@@ -52,7 +53,12 @@ export default function DashboardPage() {
     getIndices().then(setIndices).catch(() => setIndices([]));
     getMoversByCap().then(setMovers).catch(() => {});
     getMarketCapLeaders().then(setCaps).catch(() => setCaps([]));
-    getWatchlist().then(setWatch).catch(() => setWatch([]));
+    getWatchlist()
+      .then((xs) => {
+        setWatch(xs);
+        saveWatchlist(xs.map((x) => x.symbol));
+      })
+      .catch(() => setWatch([]));
   }, []);
 
   const list = movers?.[dir][cap] ?? [];
@@ -68,7 +74,11 @@ export default function DashboardPage() {
               <Link href="/portfolio" className="group inline-block mt-2">
                 <span className="num big-num block">{rupees(sum.total)}</span>
                 <span className="mt-3 flex items-center gap-2">
-                  <Change change={sum.pnl} changePct={sum.pnlPct} suffix="all time" />
+                  {sum.positions.length > 0 ? (
+                    <Change change={sum.dayChange} changePct={sum.dayChangePct} suffix="today" />
+                  ) : (
+                    <span className="text-muted-foreground">Your portfolio</span>
+                  )}
                   <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground" />
                 </span>
               </Link>

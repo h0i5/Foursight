@@ -63,7 +63,8 @@ export type Account = {
   invested: number;
   cash: number;
 };
-export type HoldingProfit = { symbol: string; ltp: number; profit: number; profitPerShare: number };
+/** dayChange is per share, from the previous close. */
+export type HoldingProfit = { symbol: string; ltp: number; profit: number; profitPerShare: number; dayChange: number; dayChangePct: number };
 export type Profit = { overall: number; bySymbol: Record<string, HoldingProfit> };
 
 export type WatchItem = { symbol: string; ltp: number; change: number; changePct: number };
@@ -280,6 +281,8 @@ export async function getProfit(): Promise<Profit> {
       ltp: num(p.ltp),
       profit: num(p.profit),
       profitPerShare: num(p.profitPerShare),
+      dayChange: num(p.dayChange),
+      dayChangePct: num(p.dayChangePerc),
     };
   }
   return { overall: num(d?.overallProfit), bySymbol };
