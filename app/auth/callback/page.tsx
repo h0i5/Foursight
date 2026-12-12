@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { saveSession } from "@/app/lib/session";
-import Loading from "@/app/components/Loading";
 import { Suspense } from "react";
+import { StatusScreen } from "@/app/components/ds/StatusScreen";
 
 function AuthCallbackContent() {
   const router = useRouter();
@@ -42,30 +42,17 @@ function AuthCallbackContent() {
     }
   }, [router]);
 
-  return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <div className="flex-grow flex items-center justify-center">
-        <div className="text-center">
-          <Loading />
-          <p className="mt-4 text-sm font-mono text-foreground/60">Completing sign in...</p>
-        </div>
-      </div>
-    </div>
-  );
+  return <SigningIn />;
+}
+
+/** The same screen while the page loads and while it reads the sign-in, so nothing swaps. */
+function SigningIn() {
+  return <StatusScreen busy title="Signing you in" />;
 }
 
 export default function AuthCallback() {
   return (
-    <Suspense fallback={
-      <div className="flex flex-col min-h-screen bg-background">
-        <div className="flex-grow flex items-center justify-center">
-          <div className="text-center">
-            <Loading />
-            <p className="mt-4 text-sm font-mono text-foreground/60">Loading...</p>
-          </div>
-        </div>
-      </div>
-    }>
+    <Suspense fallback={<SigningIn />}>
       <AuthCallbackContent />
     </Suspense>
   );
