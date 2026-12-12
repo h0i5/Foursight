@@ -143,7 +143,7 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
           </div>
 
           <PriceChart
-            className="mt-6"
+            className="mt-4"
             data={candles}
             range={range}
             onRange={(r) => {
@@ -152,7 +152,6 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
             }}
             prevClose={quote?.prevClose ?? undefined}
             onHover={setHover}
-            allowCandles
           />
 
           <div className="mt-14 space-y-14">
