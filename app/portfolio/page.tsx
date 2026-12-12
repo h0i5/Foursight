@@ -121,7 +121,8 @@ function PortfolioPageInner() {
                         <span className="num text-muted-foreground hidden md:block">₹{price(p.avgPrice)}</span>
                         <span className="num font-semibold">{rupees(p.value)}</span>
                         <span className={`num text-sm md:text-base ${p.pnl >= 0 ? "text-positive" : "text-negative"}`}>
-                          {signedRupees(p.pnl)} <span className="hidden md:inline">({pct(p.pnlPct)})</span>
+                          <span className="whitespace-nowrap">{signedRupees(p.pnl)}</span>
+                          <span className="hidden md:block whitespace-nowrap">({pct(p.pnlPct)})</span>
                         </span>
                       </div>
                     }
