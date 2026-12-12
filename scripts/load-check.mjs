@@ -605,6 +605,49 @@ async function motion() {
     });
     const full = await page.evaluate(measure);
 
+    // Is the glass really blurring? Put hard black-and-white stripes behind the bar, and a
+    // second plain glass square beside it as a control, and measure how much the stripes
+    // still show through each (0 = fully smoothed, 1 = as sharp as without glass).
+    const sharp = await page.evaluate(async () => {
+      const nav = document.querySelector("nav.tab-bar");
+      const r = nav.getBoundingClientRect();
+      const stripes = document.createElement("div");
+      stripes.style.cssText = `position:fixed;left:0;right:0;top:${r.top - 30}px;height:${r.height + 60}px;z-index:39;background:repeating-linear-gradient(90deg,#000 0 3px,#fff 3px 6px)`;
+      const control = document.createElement("div");
+      control.style.cssText = `position:fixed;left:8px;top:${r.top - 26}px;width:40px;height:20px;z-index:41;background:rgb(128 128 128/.2);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)`;
+      document.body.append(stripes, control);
+      await new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d)));
+      window.__stripes = [stripes, control];
+      return { bar: { x: r.left + r.width * 0.5 + 4, y: r.top + 3, w: 30, h: 8 }, control: { x: 16, y: r.top - 22, w: 24, h: 10 }, open: { x: 16, y: r.top - 29, w: 24, h: 2 } };
+    });
+    const spread = async (box) => {
+      const png = await page.screenshot({ clip: { x: box.x, y: box.y, width: box.w, height: box.h } });
+      return page.evaluate(async (b64) => {
+        const img = new Image();
+        img.src = "data:image/png;base64," + b64;
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        const g = c.getContext("2d");
+        g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let lo = 255, hi = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const v = (d[i] + d[i + 1] + d[i + 2]) / 3;
+          lo = Math.min(lo, v);
+          hi = Math.max(hi, v);
+        }
+        return hi - lo;
+      }, png.toString("base64"));
+    };
+    const ref = await spread(sharp.open);
+    const through = (await spread(sharp.bar)) / ref;
+    const ctrl = (await spread(sharp.control)) / ref;
+    await page.evaluate(() => window.__stripes.forEach((e) => e.remove()));
+    notes.push(`${theme}: stripes showing through the glass ${through.toFixed(2)} (control glass ${ctrl.toFixed(2)}; 0 = fully blurred, 1 = no blur)`);
+    if (ctrl < 0.2 && through > 0.2) fail(`${theme}: the bar's glass isn't blurring (stripes show through at ${through.toFixed(2)}, a plain glass square at ${ctrl.toFixed(2)})`);
+
     // Shrink on scroll down.
     await page.evaluate(() => {
       window.__p = window.__catchBar();
