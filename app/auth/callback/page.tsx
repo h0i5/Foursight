@@ -2,8 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { setCookie } from "cookies-next";
-import { cookieOptions } from "@/app/lib/session";
+import { saveSession } from "@/app/lib/session";
 import Loading from "@/app/components/Loading";
 import { Suspense } from "react";
 
@@ -35,11 +34,7 @@ function AuthCallbackContent() {
     }
 
     if (token && clientID && username) {
-      const opts = cookieOptions(token);
-      setCookie("token", token, opts);
-      setCookie("clientID", clientID, opts);
-      setCookie("username", username, opts);
-      if (email) setCookie("email", email, opts);
+      saveSession({ token, clientID, username, email });
       // replace, not push: Back shouldn't return to this page.
       router.replace("/dashboard");
     } else {

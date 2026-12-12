@@ -1,9 +1,10 @@
 "use client";
 import { usernameRegex } from "../components/regexHandlers";
 import { useState, useEffect, Suspense } from "react";
-import { googleAuthURL, login } from "@/app/lib/api";
+import { login } from "@/app/lib/api";
 import { cookieOptions } from "@/app/lib/session";
-import { AuthShell, AuthLink, Field, GoogleButton, Or } from "@/app/components/ds/Auth";
+import { AuthShell, AuthLink, Field, Or } from "@/app/components/ds/Auth";
+import { GoogleSignIn } from "@/app/components/ds/GoogleSignIn";
 import { Button } from "@/app/components/ds/Button";
 import { useRouter, useSearchParams } from "next/navigation";
 var crypto = require("crypto");
@@ -28,11 +29,6 @@ function LoginContent() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-
-  function handleGoogleLogin() {
-    // Redirect to backend OAuth endpoint
-    window.location.href = googleAuthURL();
-  }
 
   async function loginHandler(e: React.FormEvent) {
     e.preventDefault();
@@ -74,7 +70,7 @@ function LoginContent() {
       title="Sign in to Foursight"
       footer={<>New to Foursight? <AuthLink href="/signup">Create an account</AuthLink></>}
     >
-      <GoogleButton onClick={handleGoogleLogin} label="Continue with Google" />
+      <GoogleSignIn context="signin" label="Continue with Google" />
       <Or />
       <form onSubmit={loginHandler} className="space-y-5">
         <Field id="username" label="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />

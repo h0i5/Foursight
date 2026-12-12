@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import { usernameRegex, emailRegex } from "../components/regexHandlers";
-import { googleAuthURL, register } from "@/app/lib/api";
-import { AuthShell, AuthLink, Field, GoogleButton, Or } from "@/app/components/ds/Auth";
+import { register } from "@/app/lib/api";
+import { AuthShell, AuthLink, Field, Or } from "@/app/components/ds/Auth";
+import { GoogleSignIn } from "@/app/components/ds/GoogleSignIn";
 import { Button } from "@/app/components/ds/Button";
 var crypto = require("crypto");
 import { toast } from "@/app/components/ds/Toast";
@@ -14,11 +15,6 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-
-  function handleGoogleLogin() {
-    // Redirect to backend OAuth endpoint
-    window.location.href = googleAuthURL();
-  }
 
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -72,7 +68,7 @@ export default function SignUpPage() {
       sub="You start with ₹2.5 lakh of practice money to trade NSE stocks."
       footer={<>Already have an account? <AuthLink href="/login">Sign in</AuthLink></>}
     >
-      <GoogleButton onClick={handleGoogleLogin} label="Continue with Google" />
+      <GoogleSignIn context="signup" label="Continue with Google" />
       <Or />
       <form onSubmit={handleFormSubmit} className="space-y-5">
         <Field id="username" label="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
