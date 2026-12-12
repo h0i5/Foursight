@@ -2,7 +2,7 @@
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "@/app/components/ds/Toast";
-import { RotateCw, Star } from "lucide-react";
+import { ChevronLeft, RotateCw, Star } from "lucide-react";
 import { Avatar } from "@/app/components/ds/Avatar";
 import { Change } from "@/app/components/ds/Change";
 import { PriceChart } from "@/app/components/ds/PriceChart";
@@ -212,7 +212,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const dayPos = quote && quote.high > quote.low ? ((quote.ltp - quote.low) / (quote.high - quote.low)) * 100 : 50;
 
   return (
-    <div className={cn(wrap, "md:pt-10 lg:pb-12")}>
+    <div className={cn(wrap, "md:pt-8 lg:pb-12")}>
       <AppBar symbol={symbol} name={name} following={following} onFollow={watch} />
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
         <div className="min-w-0">
@@ -231,6 +231,13 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 )}
               </p>
             </div>
+          </div>
+
+          {/* Wider screens: the same Explore link as the index pages. Phones have the back button in the top bar. */}
+          <div className="hidden md:flex items-center mb-6">
+            <Link href="/stocks" className="hit inline-flex items-center gap-1 -ml-2 h-9 pl-1 pr-3 rounded-full text-sm text-muted-foreground hover:bg-muted">
+              <ChevronLeft className="h-4 w-4" /> Explore
+            </Link>
           </div>
 
           <div className="hidden md:flex items-center gap-3">
