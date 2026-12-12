@@ -4,8 +4,10 @@
 // Usage: node scripts/load-check-pages.mjs [baseRef]   (default HEAD^1: the pull
 //        request's base, when Actions checks out its merge commit)
 // Prints for $GITHUB_OUTPUT:
-//   pages=<names from scripts/load-check.mjs, comma separated, or "all">
+//   pages=<names from scripts/load-check.mjs, comma separated, "all" or "none">
 //   motion=1|0     whether the tab bar motion check runs
+//   shards=<JSON>  the Actions jobs to split it into (see shards() below)
+// With --all in place of baseRef, it prints the full run.
 //
 // How it decides, file by file (git diff --name-only base HEAD):
 //   - Anything every page loads runs everything: the root layout and all it imports
@@ -20,7 +22,8 @@
 //     redirects, icons) run nothing.
 //   - A file it can't place runs everything, so a new page or a path it doesn't
 //     understand never slips past.
-// If no page is picked, the landing page and the signed-in home run as a quick smoke test.
+// If no page is picked, the page check doesn't run: those pages are the same as on main,
+// which ran every page after its last merge.
 // The tab bar motion check runs on a full run, or when a change reaches home, portfolio or
 // watchlist, since it steps the bar between those three.
 import fs from "node:fs";
@@ -215,22 +218,44 @@ export function pick(changed) {
   }
 
   if (all) return { pages: "all", motion: true, reasons };
-  const motion = ["home", "portfolio", "watchlist"].some((n) => picked.has(n));
   if (!picked.size) {
-    picked.add("landing");
-    picked.add("home");
-    reasons.push("nothing a page loads changed: landing and home as a quick check");
+    reasons.push("nothing a page loads changed, so no page check (main runs every page after merging)");
+    return { pages: "none", motion: false, reasons };
   }
+  const motion = ["home", "portfolio", "watchlist"].some((n) => picked.has(n));
   return { pages: [...picked].sort().join(","), motion, reasons };
 }
 
+// How the Load check splits the work across Actions jobs. Every page, or more than three, runs
+// as six jobs side by side, one per screen size and theme, three pages at a time in each, the
+// same load per runner as before. A few pages run as one job, all sizes side by side, so a small
+// change doesn't take six runners. The motion check rides along with one job.
+const SIZES = ["390x844", "1440x900", "1920x1080"];
+const THEMES = ["light", "dark"];
+export function shards({ pages, motion }) {
+  if (pages === "none") return [];
+  const few = pages !== "all" && pages.split(",").length <= 3;
+  if (few) return [{ name: "pages", sizes: SIZES.join(","), themes: THEMES.join(","), workers: 1, motion }];
+  return SIZES.flatMap((size) =>
+    THEMES.map((theme) => ({ name: `${size.split("x")[0]}-${theme}`, sizes: size, themes: theme, workers: 3, motion: motion && size === "390x844" && theme === "dark" })),
+  );
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
+  if (process.argv[2] === "--all") {
+    console.error("every page");
+    const all = { pages: "all", motion: true };
+    console.log("pages=all\nmotion=1");
+    console.log(`shards=${JSON.stringify(shards(all))}`);
+    process.exit(0);
+  }
   const base = process.argv[2] || "HEAD^1";
   const changed = execFileSync("git", ["diff", "--name-only", base, "HEAD"], { encoding: "utf8" })
     .split("\n")
     .filter(Boolean);
-  const { pages, motion, reasons } = pick(changed);
-  for (const r of reasons) console.error(r);
-  console.log(`pages=${pages}`);
-  console.log(`motion=${motion ? 1 : 0}`);
+  const picked = pick(changed);
+  for (const r of picked.reasons) console.error(r);
+  console.log(`pages=${picked.pages}`);
+  console.log(`motion=${picked.motion ? 1 : 0}`);
+  console.log(`shards=${JSON.stringify(shards(picked))}`);
 }
