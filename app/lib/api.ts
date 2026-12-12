@@ -401,3 +401,17 @@ export async function register(body: Record<string, string>) {
 }
 
 export const googleAuthURL = () => API_URL + "/auth/oauth/google";
+
+export type Session = { token: string; clientID: string; username: string; email?: string };
+
+/** Client ID and a fresh signed nonce for Google's sign-in library (FedCM). */
+export async function googleFedcmConfig(): Promise<{ clientId: string; nonce: string }> {
+  const { data } = await axios.get(API_URL + "/auth/oauth/google/fedcm", { timeout: 5000 });
+  return data;
+}
+
+/** Trades Google's ID token for a Foursight session. */
+export async function googleIdTokenSignIn(credential: string, nonce: string): Promise<Session> {
+  const { data } = await axios.post(API_URL + "/auth/oauth/google/idtoken", { credential, nonce });
+  return data;
+}

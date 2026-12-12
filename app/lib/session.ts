@@ -1,4 +1,4 @@
-import { getCookie } from "cookies-next";
+import { getCookie, setCookie } from "cookies-next";
 
 export type TokenClaims = {
   username?: string;
@@ -50,4 +50,13 @@ export function username(): string {
 export function cookieOptions(token: string) {
   const https = typeof location !== "undefined" && location.protocol === "https:";
   return { expires: tokenExpiry(token), sameSite: "lax" as const, secure: https, path: "/" };
+}
+
+/** Stores a signed-in session in the cookies the rest of the site reads. */
+export function saveSession(s: { token: string; clientID: string; username: string; email?: string | null }) {
+  const opts = cookieOptions(s.token);
+  setCookie("token", s.token, opts);
+  setCookie("clientID", s.clientID, opts);
+  setCookie("username", s.username, opts);
+  if (s.email) setCookie("email", s.email, opts);
 }
