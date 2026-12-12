@@ -539,7 +539,7 @@ function Market({ live }: { live: Live }) {
         </div>
 
         {/* Every index we follow, as the dashboard's small cards: phones scroll them sideways. */}
-        <IndexCards className="mt-10" indices={live.indices} days={live.days} cols="md:grid-cols-3 lg:grid-cols-5" />
+        <IndexCards className="mt-10" indices={live.indices} days={live.days} layout="row" />
 
         <div className="mt-12">
           <div className="hidden md:grid grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 text-sm text-muted-foreground pb-3">

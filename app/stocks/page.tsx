@@ -58,7 +58,7 @@ function Explore() {
         <span className="flex-1 text-base">Search stocks, like Infosys or TCS</span>
       </Link>
 
-      {indices?.length !== 0 && <IndexCards className="mt-10" indices={indices} days={days} cols="md:grid-cols-3 lg:grid-cols-5" />}
+      {indices?.length !== 0 && <IndexCards className="mt-10" indices={indices} days={days} layout="row" />}
 
       {failed && !movers ? (
         <div className="mt-12">
