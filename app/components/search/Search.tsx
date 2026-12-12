@@ -108,7 +108,8 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
     />
   );
 
-  const heading = "px-3 pt-4 pb-1 text-sm font-medium text-muted-foreground";
+  // The first heading sits closer to the field; the list's own top inset makes up the rest.
+  const heading = "px-3 pt-4 pb-1 first:pt-2 text-sm font-medium text-muted-foreground";
   const isWide = useSyncExternalStore(onWide, wide, () => false);
   const { inner: growRef, style: growStyle } = useAutoHeight(variant !== "overlay" || !isWide);
 
@@ -155,7 +156,9 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
         style={growStyle}
         className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", growStyle && "basis-auto grow-0", variant !== "overlay" && "mt-4")}
       >
-        <div ref={growRef} className={cn(variant === "overlay" && "px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:pb-2")}>
+        {/* In the box the rows sit 8px in from the divider, the sides and the bottom, and their
+            highlight rounds at the box's 28px less that 8px, so the corners run parallel. */}
+        <div ref={growRef} className={cn(variant === "overlay" && "px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:pb-2 sm:[--row-radius:20px]")}>
         {typing ? (
           results.length ? (
             results.map(row)
