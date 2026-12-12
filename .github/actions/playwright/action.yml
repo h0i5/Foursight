@@ -1,0 +1,41 @@
+# Installs Playwright in a folder under $RUNNER_TEMP and Chromium's headless shell, the
+# browser every check script launches. The browser is cached between runs (keyed on the
+# Playwright version), so a run with the cache only installs the system libraries.
+name: Install Playwright and Chromium
+description: Playwright plus a cached Chromium headless shell
+inputs:
+  dir:
+    description: Folder under $RUNNER_TEMP to install Playwright into
+    required: true
+  packages:
+    description: Extra npm packages to install beside it
+    default: ""
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      env:
+        DIR: ${{ inputs.dir }}
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        mkdir -p "$DIR" && cd "$DIR"
+        npm init -y >/dev/null
+        npm install --no-audit --no-fund playwright@1 $PACKAGES
+        echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-shell-${{ runner.os }}-${{ steps.install.outputs.version }}
+    - name: Download Chromium
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: ${{ runner.temp }}/${{ inputs.dir }}
+      run: npx playwright install --with-deps --only-shell chromium
+    - name: System libraries for Chromium
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      working-directory: ${{ runner.temp }}/${{ inputs.dir }}
+      run: npx playwright install-deps chromium

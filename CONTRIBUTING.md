@@ -8,6 +8,12 @@ signed-out page, even for one frame. The **Load check** workflow
 a big screen, in light and dark, with slow prices, fonts and logos. It fails a pull request on
 any layout shift or wrong sign-in state. Keep it green when you add, change or remove things.
 
+On a pull request it loads only the pages your change can reach (`scripts/load-check-pages.mjs`
+follows imports from each page). A change to anything every page loads, such as the root
+layout, navbar, tab bar, shared code, styles, `public/` or config, loads every page, and so
+does every push to main. A new page must be added to `scripts/load-check.mjs`; until it is, a
+change to it loads every page.
+
 ### Sign-in state
 
 - An inline script in `<head>` (`app/lib/auth-script.ts`) sets `<html data-auth="in|out">`

@@ -5,10 +5,17 @@
 # doesn't match the real layout, a font swap or a logo popping in all show up.
 # Uses a fake backend and a made-up test token; no secrets, no live site.
 # See scripts/load-check.mjs and the "Loading without layout shift" section of CONTRIBUTING.md.
+#
+# On a pull request it opens only the pages the change can reach (scripts/load-check-pages.mjs):
+# a change to one page runs that page, signed in and out, at every size and in both themes.
+# Anything every page loads (root layout, navbar, tab bar, shared code, styles, config, this
+# check itself) runs every page. Every push to main, and a run by hand, runs every page.
 name: Load check
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       print_frames:
@@ -31,10 +38,26 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The pull request's merge commit and its base, to see what changed.
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - name: Pick the pages to check
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            # If the picker can't decide, run every page rather than fewer.
+            node scripts/load-check-pages.mjs HEAD^1 2> why.txt >> "$GITHUB_OUTPUT" \
+              || { echo "Couldn't pick pages, so every page" >> why.txt; printf 'pages=all\nmotion=1\n' >> "$GITHUB_OUTPUT"; }
+          else
+            echo "Every page on ${{ github.event_name }}" > why.txt
+            printf 'pages=all\nmotion=1\n' >> "$GITHUB_OUTPUT"
+          fi
+          cat why.txt
+          { echo "### Pages checked"; echo "\`\`\`"; cat why.txt; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"
       - name: Start the fake backend
         run: (node scripts/load-check.mjs serve > "$RUNNER_TEMP/backend.log" 2>&1 &) && sleep 1
       - name: Build and serve the branch against it
@@ -46,17 +69,16 @@ jobs:
           (npm run start -- -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &)
           for i in $(seq 1 60); do curl -sf http://localhost:3000/login >/dev/null && break; sleep 1; done
       - name: Install Playwright and Chromium
-        working-directory: ${{ runner.temp }}
-        run: |
-          mkdir load && cd load
-          npm init -y >/dev/null
-          npm install --no-audit --no-fund playwright@1
-          npx playwright install --with-deps chromium
+        uses: ./.github/actions/playwright
+        with:
+          dir: load
       - name: Check every page loads still
         working-directory: ${{ runner.temp }}/load
         env:
           # Fails the check when a page moves while loading or shows the wrong sign-in state.
           REPORT_ONLY: "0"
+          # Empty means every page.
+          PAGES: ${{ steps.pick.outputs.pages != 'all' && steps.pick.outputs.pages || '' }}
         run: |
           cp "$GITHUB_WORKSPACE/scripts/load-check.mjs" .
           set -o pipefail
@@ -64,7 +86,7 @@ jobs:
       # The phone tab bar stepped through each movement one frame at a time (see motion() in
       # scripts/load-check.mjs). Fails if anything jumps, overshoots or animates layout.
       - name: Check the tab bar's motion frame by frame
-        if: always()
+        if: always() && steps.pick.outputs.motion == '1'
         working-directory: ${{ runner.temp }}/load
         env:
           MOTION_PRINT: ${{ github.event.inputs.print_frames || '0' }}
@@ -77,7 +99,8 @@ jobs:
       - name: Summary
         if: always()
         working-directory: ${{ runner.temp }}/load
-        run: '{ echo "### Load check"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null; echo; echo; cat motion.txt 2>/dev/null; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
+        # motion.txt is missing when the motion check didn't run, which mustn't fail this step.
+        run: '{ echo "### Load check"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null; echo; echo; cat motion.txt 2>/dev/null || echo "Tab bar motion: not run (the change reaches no page it opens)"; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

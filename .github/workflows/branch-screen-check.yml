@@ -36,12 +36,9 @@ jobs:
           (npm run start -- -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &)
           for i in $(seq 1 60); do curl -sf http://localhost:3000/ >/dev/null && break; sleep 1; done
       - name: Install Playwright and Chromium
-        working-directory: ${{ runner.temp }}
-        run: |
-          mkdir pw && cd pw
-          npm init -y >/dev/null
-          npm install --no-audit --no-fund playwright@1
-          npx playwright install --with-deps chromium
+        uses: ./.github/actions/playwright
+        with:
+          dir: pw
       - name: Check the pages
         working-directory: ${{ runner.temp }}/pw
         env:

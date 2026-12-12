@@ -60,12 +60,9 @@ jobs:
           (npm run start -- -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &)
           for i in $(seq 1 60); do curl -sf http://localhost:3000/login >/dev/null && break; sleep 1; done
       - name: Install Playwright and Chromium
-        working-directory: ${{ runner.temp }}
-        run: |
-          mkdir pwa && cd pwa
-          npm init -y >/dev/null
-          npm install --no-audit --no-fund playwright@1
-          npx playwright install --with-deps chromium
+        uses: ./.github/actions/playwright
+        with:
+          dir: pwa
       - name: Check the app installs
         working-directory: ${{ runner.temp }}/pwa
         run: |
@@ -107,12 +104,10 @@ jobs:
             for i in $(seq 1 60); do curl -sf "http://localhost:$port/login" >/dev/null && break; sleep 1; done
           done
       - name: Install Playwright and Chromium
-        working-directory: ${{ runner.temp }}
-        run: |
-          mkdir look && cd look
-          npm init -y >/dev/null
-          npm install --no-audit --no-fund playwright@1 pixelmatch@7 pngjs@7
-          npx playwright install --with-deps chromium
+        uses: ./branch/.github/actions/playwright
+        with:
+          dir: look
+          packages: pixelmatch@7 pngjs@7
       - name: Compare
         id: compare
         continue-on-error: true
