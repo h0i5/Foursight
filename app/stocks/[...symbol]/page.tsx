@@ -216,25 +216,20 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
       <AppBar symbol={symbol} name={name} following={following} onFollow={watch} />
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-12">
         <div className="min-w-0">
-          {/* Phones: ticker, exchange and market status, then the company's logo and name, as in a broker's app. */}
-          <div className="md:hidden pt-2">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-semibold">{symbol}</span>
-              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">NSE</span>
-              {market && (
-                <span
-                  className={cn(
-                    "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                    market.open ? "bg-positive/10 text-positive" : "bg-muted text-muted-foreground"
-                  )}
-                >
-                  {market.open ? "Market open" : "Market closed"}
-                </span>
-              )}
-            </div>
-            <div className="mt-3 flex items-center gap-3">
-              <Avatar symbol={symbol} size={40} />
-              <h1 className="min-w-0 flex-1 text-xl font-semibold leading-tight">{name}</h1>
+          {/* Phones: the company's logo beside its name, with ticker, exchange and market status under the name. */}
+          <div className="md:hidden pt-3 flex items-center gap-3">
+            <Avatar symbol={symbol} size={44} />
+            <div className="min-w-0 flex-1">
+              <h1 className="text-lg font-semibold leading-tight truncate">{name}</h1>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                <span>{symbol} · NSE</span>
+                {market && (
+                  <span className={cn("inline-flex items-center gap-1.5", market.open && "text-positive")}>
+                    <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", market.open ? "bg-positive" : "bg-muted-foreground")} />
+                    {market.open ? "Market open" : "Market closed"}
+                  </span>
+                )}
+              </p>
             </div>
           </div>
 
@@ -255,7 +250,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
             </button>
           </div>
 
-          <div className="mt-1 md:mt-5 min-h-[88px]">
+          <div className="mt-5 min-h-[88px]">
             {quote ? (
               <>
                 <RollingNumber value={`₹${price(shown)}`} className="num big-num block" />
