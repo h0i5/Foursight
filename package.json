@@ -8,7 +8,12 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "symbols": "node scripts/update-symbols.mjs"
+    "symbols": "node scripts/update-symbols.mjs",
+    "cf:fonts": "node -e \"const fs=require('fs');fs.mkdirSync('public/og-fonts',{recursive:true});for(const f of fs.readdirSync('app/og/fonts'))if(f.endsWith('.ttf'))fs.copyFileSync('app/og/fonts/'+f,'public/og-fonts/'+f)\"",
+    "cf:build": "npm run cf:fonts && opennextjs-cloudflare build",
+    "cf:dev": "npm run cf:build && wrangler dev",
+    "cf:upload": "wrangler versions upload",
+    "cf:deploy": "wrangler deploy"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
@@ -29,6 +34,7 @@
     "tailwindcss-animate": "^1.0.7"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.0",
     "@types/node": "^25",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -36,7 +42,8 @@
     "eslint-config-next": "16.2.6",
     "postcss": "^8",
     "tailwindcss": "^3",
-    "typescript": "^6"
+    "typescript": "^6",
+    "wrangler": "^4.173.1"
   },
   "overrides": {
     "tar": "^7.5.7"

@@ -42,8 +42,6 @@ import { WaitingNote } from "@/app/portfolio/WaitingOrders";
 import { PastYear } from "./parts/PastYear";
 import { AppBar } from "@/app/components/ds/AppBar";
 
-export const runtime = "edge";
-
 export default function StockPage({ params }: { params: Promise<{ symbol: string | string[] }> }) {
   const p = use(params);
   const raw = Array.isArray(p.symbol) ? p.symbol[0] : p.symbol;

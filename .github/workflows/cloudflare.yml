@@ -1,0 +1,61 @@
+# Builds the site for Cloudflare Workers (OpenNext) and, when the Cloudflare secrets are set,
+# deploys the branch to a separate test Worker, foursight-site-preview, on
+# https://foursight-site-preview.harshiyer.workers.dev. Production stays on Vercel until the
+# cutover: this workflow never touches foursight.harshiyer.in.
+#
+# Secrets (repo settings > Secrets and variables > Actions), the same two the server repo uses:
+#   CLOUDFLARE_API_TOKEN   needs Workers Scripts: Edit
+#   CLOUDFLARE_ACCOUNT_ID
+# Without them the workflow only builds, which still checks the Cloudflare build works.
+name: Cloudflare
+
+on:
+  push:
+    branches: [cloudflare-workers]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  WRANGLER_SEND_METRICS: "false"
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Build for Workers
+        run: npm run cf:build
+      - name: Worker size
+        run: npx wrangler deploy --dry-run --outdir dist-check | grep -E "Total Upload"
+
+      - name: Deploy the test Worker
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: npx wrangler deploy --name foursight-site-preview
+
+      - name: Smoke test
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: |
+          base=https://foursight-site-preview.harshiyer.workers.dev
+          sleep 10
+          fail=0
+          for p in / /login /stocks /stocks/RELIANCE /indices/nifty-50 /topmovers /sitemap.xml /og/stock/RELIANCE /og/page/home; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$base$p")
+            echo "$code $p"
+            [ "$code" = "200" ] || fail=1
+          done
+          exit $fail
