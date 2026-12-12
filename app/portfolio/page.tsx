@@ -1,6 +1,7 @@
 "use client";
 import { RequireLogin } from "@/app/components/ds/RequireLogin";
 import { useEffect, useState } from "react";
+import { Segmented } from "@/app/components/ds/Segmented";
 import { Page, Section } from "@/app/components/ds/Section";
 import { Change } from "@/app/components/ds/Change";
 import { StockRow } from "@/app/components/ds/StockRow";
@@ -16,6 +17,7 @@ function PortfolioPageInner() {
   const [sum, setSum] = useState<Summary | null>(null);
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<"total" | "today">("total");
 
   useEffect(() => {
     Promise.all([getAccount(6), getProfit().catch(() => null)])
@@ -34,18 +36,20 @@ function PortfolioPageInner() {
     );
   }
 
-  // Allocation as one bar: the three biggest holdings, the rest as one share, then cash.
-  // Holdings under half a percent are too thin to see, so they're left out.
+  // Allocation as one bar with every holding and cash, each labelled below, so nothing is
+  // folded away. Each holding's row repeats its share beside a dot of the same colour.
   const share = (v: number) => (sum && sum.total > 0 ? (v / sum.total) * 100 : 0);
-  const visible = sum ? sum.positions.filter((p) => share(p.value) >= 0.5) : [];
-  const rest = visible.slice(3);
+  const colorOf = (i: number) => ALLOC_COLORS[i % ALLOC_COLORS.length];
   const parts = sum
     ? [
-        ...visible.slice(0, 3).map((p, i) => ({ label: p.symbol, value: p.value, color: ALLOC_COLORS[i % ALLOC_COLORS.length] })),
-        ...(rest.length ? [{ label: `${rest.length} more`, value: rest.reduce((s, p) => s + p.value, 0), color: "rgb(var(--muted-foreground))" }] : []),
+        ...sum.positions.map((p, i) => ({ label: p.symbol, value: p.value, color: colorOf(i) })),
         { label: "Cash", value: sum.cash, color: "rgb(var(--border))" },
       ].filter((x) => x.value > 0)
     : [];
+  const shareText = (v: number) => {
+    const x = share(v);
+    return x > 0 && x < 1 ? "<1%" : `${Math.round(x)}%`;
+  };
 
   return (
     <Page>
@@ -74,7 +78,7 @@ function PortfolioPageInner() {
               <div className="mt-7">
                 <div className="flex h-1.5 gap-0.5 rounded-full overflow-hidden">
                   {parts.map((p) => (
-                    <div key={p.label} style={{ flex: p.value, background: p.color }} title={p.label} />
+                    <div key={p.label} className="min-w-[3px]" style={{ flex: p.value, background: p.color }} title={`${p.label} ${shareText(p.value)}`} />
                   ))}
                 </div>
                 <ul className="mt-3 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px]">
@@ -82,7 +86,7 @@ function PortfolioPageInner() {
                     <li key={p.label} className="flex items-center gap-1.5">
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: p.color }} />
                       <span>{p.label}</span>
-                      <span className="num text-muted-foreground">{Math.round(share(p.value))}%</span>
+                      <span className="num text-muted-foreground">{shareText(p.value)}</span>
                     </li>
                   ))}
                 </ul>
@@ -99,6 +103,9 @@ function PortfolioPageInner() {
                   <div className={sum.pnl >= 0 ? "text-positive" : "text-negative"}>
                     <span className="num">{signedRupees(sum.pnl)}</span> ({pct(sum.pnlPct)}) overall
                   </div>
+                  <div className="text-muted-foreground">
+                    <span className="num">{rupees(sum.invested)}</span> invested
+                  </div>
                 </div>
               ) : undefined
             }
@@ -107,29 +114,53 @@ function PortfolioPageInner() {
               <RowSkeleton />
             ) : sum.positions.length ? (
               <div>
-                <div className="hidden md:grid grid-cols-[minmax(0,1fr)_110px_120px_140px] gap-4 text-sm text-muted-foreground pb-2 border-b border-border">
-                  <span>Stock</span>
-                  <span className="text-right">Avg price</span>
-                  <span className="text-right">Value</span>
-                  <span className="text-right">Return</span>
-                </div>
-                {sum.positions.map((p) => (
-                  <StockRow
-                    key={p.symbol}
-                    symbol={p.symbol}
-                    name={`${p.quantity} ${p.quantity === 1 ? "share" : "shares"}`}
-                    right={
-                      <div className="flex md:grid md:grid-cols-[110px_120px_140px] gap-x-4 text-right shrink-0 flex-col">
-                        <span className="num text-muted-foreground hidden md:block">₹{price(p.avgPrice)}</span>
-                        <span className="num font-semibold">{rupees(p.value)}</span>
-                        <span className={`num text-sm md:text-base ${p.pnl >= 0 ? "text-positive" : "text-negative"}`}>
-                          <span className="whitespace-nowrap">{signedRupees(p.pnl)}</span>
-                          <span className="hidden md:block whitespace-nowrap">({pct(p.pnlPct)})</span>
-                        </span>
-                      </div>
-                    }
+                {/* One header row on every screen. The last column switches between the
+                    return since buying and today's change, as Groww and Kite let you. */}
+                <div className="flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_110px_120px_150px] gap-4 text-sm text-muted-foreground pb-2 border-b border-border">
+                  <span>{sum.positions.length} {sum.positions.length === 1 ? "stock" : "stocks"}</span>
+                  <span className="hidden md:block text-right">Avg price</span>
+                  <span className="hidden md:block text-right">Value</span>
+                  <Segmented
+                    className="md:justify-self-end -my-1"
+                    label="Show return"
+                    value={view}
+                    onChange={setView}
+                    options={[
+                      { value: "total", label: "Return" },
+                      { value: "today", label: "Today" },
+                    ]}
                   />
-                ))}
+                </div>
+                {sum.positions.map((p, i) => {
+                  const amt = view === "total" ? p.pnl : p.dayChange;
+                  const before = p.value - p.dayChange;
+                  const rate = view === "total" ? p.pnlPct : before > 0 ? (p.dayChange / before) * 100 : 0;
+                  const tone = amt > 0 ? "text-positive" : amt < 0 ? "text-negative" : "text-muted-foreground";
+                  return (
+                    <StockRow
+                      key={p.symbol}
+                      symbol={p.symbol}
+                      sub={
+                        <>
+                          {p.quantity} {p.quantity === 1 ? "share" : "shares"}
+                          <span className="mx-1.5">·</span>
+                          <span className="inline-block h-2 w-2 rounded-full align-middle mr-1 -mt-0.5" style={{ background: colorOf(i) }} aria-hidden />
+                          <span className="num">{shareText(p.value)}</span>
+                          <span className="sr-only"> of your portfolio</span>
+                        </>
+                      }
+                      right={
+                        <div className="flex flex-col md:grid md:grid-cols-[110px_120px_150px] md:items-center gap-x-4 text-right shrink-0">
+                          <span className="num text-muted-foreground hidden md:block">₹{price(p.avgPrice)}</span>
+                          <span className="num font-semibold">{rupees(p.value)}</span>
+                          <span className={`num text-sm md:text-base whitespace-nowrap ${tone}`}>
+                            {signedRupees(amt)} <span className="md:block md:text-sm">({pct(rate)})</span>
+                          </span>
+                        </div>
+                      }
+                    />
+                  );
+                })}
               </div>
             ) : (
               <Empty title="You don't own any stocks yet" body="Find a company you know and buy a few shares with your practice money." action="Explore stocks" href="/stocks" />

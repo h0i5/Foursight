@@ -18,6 +18,7 @@ export function StockRow({
   change,
   changePct,
   right,
+  sub,
   className,
   ...rest
 }: {
@@ -27,6 +28,8 @@ export function StockRow({
   change?: number;
   changePct?: number;
   right?: React.ReactNode;
+  /** Takes the place of the company name line, as written. */
+  sub?: React.ReactNode;
   className?: string;
 } & Omit<React.ComponentProps<typeof Link>, "href" | "className" | "children">) {
   const label = name && name !== symbol ? name : companyName(symbol);
@@ -39,7 +42,11 @@ export function StockRow({
       <Avatar symbol={symbol} />
       <div className="min-w-0 flex-1">
         <div className="font-semibold truncate">{symbol}</div>
-        {label && <div className="text-sm text-muted-foreground truncate">{titleCase(label)}</div>}
+        {sub ? (
+          <div className="text-sm text-muted-foreground truncate">{sub}</div>
+        ) : (
+          label && <div className="text-sm text-muted-foreground truncate">{titleCase(label)}</div>
+        )}
       </div>
       {right ?? (
         <div className="text-right shrink-0">
