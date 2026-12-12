@@ -28,6 +28,7 @@ import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/Footer";
 import TabBar from "./components/navbar/TabBar";
 import { PwaSetup } from "./components/pwa/PwaSetup";
+import { AUTH_SCRIPT, AuthSync } from "./components/auth/AuthState";
 import { AUTHOR_URL, DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "./lib/site";
 import { HOME_CARD } from "./lib/seo";
 
@@ -106,6 +107,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Sets <html data-auth> from the sign-in cookie before anything paints. */}
+        <script dangerouslySetInnerHTML={{ __html: AUTH_SCRIPT }} />
+      </head>
       <body className={`${display.variable} ${sans.variable} ${mono.variable} font-sans`}>
         <ThemeProvider>
           <div className="flex flex-col min-h-screen bg-background overflow-x-clip">
@@ -118,6 +123,7 @@ export default function RootLayout({
             {modal}
             <SearchHost />
           </div>
+          <AuthSync />
           <Toaster />
           <PwaSetup />
           <Analytics />

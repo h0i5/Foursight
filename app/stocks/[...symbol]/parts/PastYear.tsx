@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { SignedOut } from "@/app/components/auth/AuthState";
 import { Section } from "@/app/components/ds/Section";
 import type { Point, Quote } from "@/app/lib/api";
 import { pct, price, rupees } from "@/app/lib/format";
@@ -10,7 +11,7 @@ import { cn } from "@/app/lib/utils";
  * and high, and what ₹10,000 put in a year ago would be worth now. Logged out, it ends
  * with a way to try it with practice money (laptops have that beside the chart already).
  */
-export function PastYear({ year, quote, loggedIn }: { year: Point[] | undefined; quote: Quote | null; loggedIn: boolean | null }) {
+export function PastYear({ year, quote }: { year: Point[] | undefined; quote: Quote | null }) {
   if (!quote || !year || year.length < 20) return null;
   // The year's closes, plus today's own low and high, which the closes can miss.
   const closes = year.map((p) => p[1]).filter((v) => v > 0);
@@ -41,11 +42,11 @@ export function PastYear({ year, quote, loggedIn }: { year: Point[] | undefined;
         <span className="num font-semibold text-foreground">{rupees(worth)}</span> today,{" "}
         <span className={cn("num", growth >= 0 ? "text-positive" : "text-negative")}>{pct(growth)}</span>.
       </p>
-      {loggedIn === false && (
+      <SignedOut>
         <Link href="/signup" className="lg:hidden mt-2 inline-block font-semibold text-brand">
           Try it with ₹2.5 lakh of practice money
         </Link>
-      )}
+      </SignedOut>
     </Section>
   );
 }
