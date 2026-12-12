@@ -1,5 +1,7 @@
 # Checks every pull request before it merges (a merge to main deploys to production):
 #   check:     type check, lint and a production build of the branch.
+#   changes:   which pages the change can reach (scripts/load-check-pages.mjs). A change no
+#              page loads skips pwa and same-look; same-look opens only the pages reached.
 #   same-look: builds main and the branch, opens the same pages at a phone and a desktop
 #              width on both, with the same fixed market data, and compares the screenshots
 #              pixel by pixel (scripts/same-look.mjs). A pull request that shouldn't change
@@ -26,6 +28,24 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
+  # Which pages the change can reach (scripts/load-check-pages.mjs, shared with the Load check).
+  # A change no page loads (docs, other workflows) skips the app install and same-look checks.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      pages: ${{ steps.pick.outputs.pages }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pick
+        run: node scripts/load-check-pages.mjs HEAD^1 >> "$GITHUB_OUTPUT" || echo "pages=all" >> "$GITHUB_OUTPUT"
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -44,7 +64,8 @@ jobs:
         run: npm run build
 
   pwa:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: needs.changes.outputs.pages != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -75,7 +96,8 @@ jobs:
         run: '{ echo "### App install check"; echo "\`\`\`"; cat report.txt 2>/dev/null; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
 
   same-look:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: needs.changes.outputs.pages != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -115,6 +137,8 @@ jobs:
         run: |
           cp "$GITHUB_WORKSPACE/branch/scripts/same-look.mjs" .
           set -o pipefail
+          # Only the pages the change can reach; every page when it reaches all of them.
+          export PAGES="${{ needs.changes.outputs.pages != 'all' && needs.changes.outputs.pages || '' }}"
           node same-look.mjs http://localhost:3001 http://localhost:3000 out | tee report.txt
       - name: Hover shift
         continue-on-error: true

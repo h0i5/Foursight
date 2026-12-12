@@ -11,7 +11,8 @@ any layout shift or wrong sign-in state. Keep it green when you add, change or r
 On a pull request it loads only the pages your change can reach (`scripts/load-check-pages.mjs`
 follows imports from each page). A change to anything every page loads, such as the root
 layout, navbar, tab bar, shared code, styles, `public/` or config, loads every page, and so
-does every push to main. A new page must be added to `scripts/load-check.mjs`; until it is, a
+does every push to main. A change no page loads (docs, other workflows and scripts) skips it.
+Every page runs as six jobs side by side, one per screen size and theme. A new page must be added to `scripts/load-check.mjs`; until it is, a
 change to it loads every page.
 
 ### Sign-in state
