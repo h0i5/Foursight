@@ -1,0 +1,51 @@
+# After each production deploy on Vercel, tells IndexNow (Bing and others) which public pages
+# are new or changed, so search engines and Bing-backed AI search pick them up quickly.
+# The last submitted sitemap and commit are kept in the Actions cache to work out what changed.
+name: IndexNow
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Restore the last submission
+        uses: actions/cache/restore@v4
+        with:
+          path: .indexnow
+          key: indexnow-${{ github.run_id }}
+          restore-keys: indexnow-
+
+      - name: Submit new and changed pages
+        run: |
+          BEFORE=$(cat .indexnow/sha.txt 2>/dev/null || true)
+          export BEFORE AFTER="$GITHUB_SHA"
+          node scripts/indexnow.mjs
+
+      - name: Save this submission
+        uses: actions/cache/save@v4
+        with:
+          path: .indexnow
+          key: indexnow-${{ github.run_id }}
