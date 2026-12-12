@@ -171,17 +171,11 @@ async function shoot() {
 
   // [name, path, signed in, devices], as the README uses them.
   const PAGES = [
-    ["landing", "/", false, ["desktop"]],
-    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
+    ["lander", "/", false, ["desktop", "phone"]],
   ];
   const DEVICES = {
-    desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
-    phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, width: 780, isMobile: true, hasTouch: true },
+    desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, width: 1440 },
+    phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, width: 780, isMobile: true, hasTouch: true },
   };
   const ONLY = process.env.SHOTS ? new Set(process.env.SHOTS.split(",")) : null;
 
@@ -224,9 +218,12 @@ async function shoot() {
           await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
         } catch {}
         await page.waitForTimeout(3500);
-        const png = await page.screenshot();
-        const file = `${OUT}/${name}-${device}-${theme}.webp`;
-        await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
+        // Scroll through once so anything that loads on view has loaded, then back to the top.
+        await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } window.scrollTo(0, 0); });
+        await page.waitForTimeout(1500);
+        const png = await page.screenshot({ fullPage: true });
+        const file = `${OUT}/${name}-${device}-${theme}.jpg`;
+        await sharp(png).resize({ width: d.width }).jpeg({ quality: 78 }).toFile(file);
         console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
         await ctx.close();
       }
