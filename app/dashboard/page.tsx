@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Page, Section } from "@/app/components/ds/Section";
-import { Segmented } from "@/app/components/ds/Segmented";
+import { TextTabs } from "@/app/components/ds/TextTabs";
 import { StockRow } from "@/app/components/ds/StockRow";
 import { RowSkeleton, Skeleton } from "@/app/components/ds/Skeleton";
 import { Change } from "@/app/components/ds/Change";
@@ -47,7 +47,6 @@ export default function DashboardPage() {
   const [movers, setMovers] = useState<MoversByCap | null>(null);
   const [caps, setCaps] = useState<MarketCapRow[] | null>(null);
   const [watch, setWatch] = useState<WatchItem[] | null>(null);
-  const [dir, setDir] = useState<"gainers" | "losers">("gainers");
   const [cap, setCap] = useState<CapBucket>("large");
 
   useEffect(() => {
@@ -69,7 +68,6 @@ export default function DashboardPage() {
       .catch(() => setWatch([]));
   }, []);
 
-  const list = movers?.[dir][cap] ?? [];
 
   return (
     <Page>
@@ -143,38 +141,40 @@ export default function DashboardPage() {
 
           {/* Movers */}
           <Section title="Top movers" action="See all" href="/topmovers">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-              <Segmented
-                label="Gainers or losers"
-                value={dir}
-                onChange={setDir}
-                options={[
-                  { value: "gainers", label: "Gainers" },
-                  { value: "losers", label: "Losers" },
-                ]}
-              />
-              <Segmented
-                label="Company size"
-                value={cap}
-                onChange={setCap}
-                options={[
-                  { value: "large", label: "Large" },
-                  { value: "mid", label: "Mid" },
-                  { value: "small", label: "Small" },
-                ]}
-              />
+            <TextTabs
+              className="mb-2"
+              label="Company size"
+              value={cap}
+              onChange={setCap}
+              options={[
+                { value: "large", label: "Large cap" },
+                { value: "mid", label: "Mid cap" },
+                { value: "small", label: "Small cap" },
+              ]}
+            />
+            {/* Gainers and losers side by side on laptops, one under the other on phones. */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
+              {(
+                [
+                  ["gainers", "Gainers", "text-positive"],
+                  ["losers", "Losers", "text-negative"],
+                ] as const
+              ).map(([key, title, tone]) => {
+                const list = movers?.[key][cap] ?? [];
+                return (
+                  <div key={key} className="min-w-0">
+                    <h3 className={cn("text-sm font-semibold mt-2 mb-1", tone)}>{title}</h3>
+                    {!movers ? (
+                      <RowSkeleton rows={4} />
+                    ) : list.length ? (
+                      list.slice(0, 4).map((m) => <StockRow key={m.symbol} {...m} />)
+                    ) : (
+                      <p className="text-muted-foreground py-6">Nothing to show here yet today.</p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-            {!movers ? (
-              <RowSkeleton />
-            ) : list.length ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10">
-                {list.slice(0, 8).map((m) => (
-                  <StockRow key={m.symbol} {...m} />
-                ))}
-              </div>
-            ) : (
-              <p className="text-muted-foreground py-6">Nothing to show here yet today.</p>
-            )}
           </Section>
 
           {/* Market cap */}
