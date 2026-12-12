@@ -12,6 +12,7 @@ import { ALLOC_COLORS, summarize, type Summary } from "@/app/lib/portfolio";
 import { pct, price, rupees, signedRupees } from "@/app/lib/format";
 import { OrderRow } from "./OrderRow";
 import { MarketToday } from "./MarketToday";
+import { WaitingNote } from "./WaitingOrders";
 
 function PortfolioPageInner() {
   const [sum, setSum] = useState<Summary | null>(null);
@@ -66,6 +67,7 @@ function PortfolioPageInner() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   <span className="num">{rupees(sum.cash)}</span> cash to trade
                 </p>
+                <WaitingNote className="mt-5 rounded-2xl bg-muted px-4 py-3" />
               </>
             ) : (
               <>

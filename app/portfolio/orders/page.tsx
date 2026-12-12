@@ -91,7 +91,7 @@ function OrdersPageInner() {
           </Button>
         )}
       </div>
-      <WaitingOrders />
+      <WaitingOrders side={side} />
       <AutoHeight>
       {failed && !orders ? (
         <LoadError what="your orders" onRetry={() => setAttempt((n) => n + 1)} />

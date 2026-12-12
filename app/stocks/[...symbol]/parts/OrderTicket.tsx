@@ -1,5 +1,6 @@
 "use client";
 import { Reveal } from "@/app/components/ds/AutoHeight";
+import { PENDING_CHANGED } from "@/app/lib/pending";
 import { useEffect, useState } from "react";
 import { toast } from "@/app/components/ds/Toast";
 import { Minus, Plus } from "lucide-react";
@@ -72,7 +73,8 @@ export function OrderTicket({
     setBusy(false);
     haptic(res === "ok" ? "success" : "error");
     if (res === "queued") {
-      toast.info({ title: `${buy ? "Buy" : "Sell"} order for ${qty} ${symbol} placed`, description: "It fills when the market opens", action: { label: "View", href: "/portfolio" } });
+      toast.info({ title: `${buy ? "Buy" : "Sell"} order for ${qty} ${symbol} placed`, description: "It fills when the market opens", action: { label: "View", href: "/portfolio/orders" } });
+      window.dispatchEvent(new Event(PENDING_CHANGED));
       onDone?.();
     } else if (res === "ok") {
       toast.success({ title: `${buy ? "Bought" : "Sold"} ${qty} ${symbol}`, action: { label: "View", href: "/portfolio" } });

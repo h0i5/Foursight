@@ -1,46 +1,61 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import Link from "next/link";
 import { toast } from "@/app/components/ds/Toast";
-import { Clock } from "lucide-react";
-import { cancelPending, getPending, type PendingOrder } from "@/app/lib/api";
+import { ArrowDownLeft, ArrowUpRight, Ban, Clock, CircleAlert } from "lucide-react";
+import { cancelPending, type PendingOrder } from "@/app/lib/api";
+import { setPendingStatus, usePending } from "@/app/lib/pending";
 import { useMarketStatus } from "@/app/hooks/useMarketStatus";
 import { haptic } from "@/app/lib/haptics";
 import { price } from "@/app/lib/format";
+import { cn } from "@/app/lib/utils";
 
 const REASONS: Record<string, string> = {
-  insufficient_funds: "Not enough cash at the open",
-  insufficient_shares: "You no longer held enough shares",
-  no_price: "No price at the open",
+  insufficient_funds: "not enough cash at the open",
+  insufficient_shares: "you no longer held enough shares",
+  no_price: "no price at the open",
+};
+
+const DAY = 24 * 3600 * 1000;
+
+function when(t: number | null) {
+  if (!t) return "";
+  return new Date(t).toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" });
+}
+
+const STATUS: Record<PendingOrder["status"], { label: string; chip: string; circle: string }> = {
+  queued: { label: "Waiting", chip: "bg-foreground/[0.07] text-foreground", circle: "bg-muted text-muted-foreground" },
+  filled: { label: "Filled", chip: "bg-positive/10 text-positive", circle: "" },
+  cancelled: { label: "Cancelled", chip: "bg-muted text-muted-foreground", circle: "bg-muted text-muted-foreground" },
+  rejected: { label: "Didn't fill", chip: "bg-negative/10 text-negative", circle: "bg-negative/10 text-negative" },
 };
 
 /**
- * Orders placed while the market was closed: waiting ones with Cancel, and any that
- * didn't fill in the last day, with why. Shows nothing when there are none.
+ * Orders placed while the market was closed. Waiting ones stay here with Cancel until the
+ * open; for a day after, each shows how it ended (filled, cancelled or why it didn't fill),
+ * so nobody has to guess whether an after-hours order went through. Shows nothing when
+ * there are none.
  */
-export function WaitingOrders() {
-  const [rows, setRows] = useState<PendingOrder[]>([]);
+export function WaitingOrders({ side = "ALL" }: { side?: "ALL" | "BUY" | "SELL" }) {
+  const all = usePending();
   const [busy, setBusy] = useState<number | null>(null);
   const market = useMarketStatus();
-
-  useEffect(() => {
-    // Rejected orders older than a day are dropped here, when they load, so rendering stays pure.
-    getPending()
-      .then((all) => {
-        const dayAgo = Date.now() - 24 * 3600 * 1000;
-        setRows(all.filter((r) => r.status === "queued" || (r.status === "rejected" && (r.doneAt ?? 0) > dayAgo)));
-      })
-      .catch(() => setRows([]));
-  }, []);
-
-  const shown = rows.filter((r) => r.status === "queued" || r.status === "rejected");
+  // "opens Mon at 9:15 AM", from "Market closed · opens Mon at 9:15 AM".
+  const opens = market && !market.open ? market.label.split(" · ")[1] : null;
+  // Read once: a row that ages past a day while the page is open can stay until the next visit.
+  const [now] = useState(() => Date.now());
+  const shown = (all ?? []).filter(
+    (r) => (side === "ALL" || r.side === side) && (r.status === "queued" || now - (r.doneAt ?? r.createdAt) < DAY),
+  );
   if (!shown.length) return null;
+  const count = shown.filter((r) => r.status === "queued").length;
 
   async function cancel(id: number) {
     setBusy(id);
     haptic("select");
     try {
       const ok = await cancelPending(id);
-      setRows((rs) => rs.map((r) => (r.id === id ? { ...r, status: ok ? "cancelled" : "filled" } : r)));
+      setPendingStatus(id, ok ? "cancelled" : "filled");
       if (ok) toast.success({ title: "Order cancelled" });
       else toast.error({ title: "That order has already filled" });
     } catch {
@@ -51,36 +66,71 @@ export function WaitingOrders() {
   }
 
   return (
-    <section className="mb-10">
-      <h2 className="text-sm text-muted-foreground pb-2 border-b border-border">
-        Waiting for the open{market && !market.open ? ` · ${market.label.replace(/^Market closed( for [^·]+)? · /, "")}` : ""}
+    <section className="mb-10" aria-label="After-hours orders">
+      <h2 className="flex items-baseline justify-between gap-3 text-sm text-muted-foreground pb-2 border-b border-border">
+        <span>After-hours orders</span>
+        {count > 0 && <span>{count} waiting</span>}
       </h2>
-      {shown.map((o) => (
-        <div key={o.id} className="flex items-center gap-3 py-3">
-          <span className="h-10 w-10 rounded-full grid place-items-center shrink-0 bg-muted text-muted-foreground">
-            <Clock className="h-[18px] w-[18px]" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="font-semibold truncate">
-              {o.side === "BUY" ? "Buy" : "Sell"} {o.quantity} {o.symbol}
+      {shown.map((o) => {
+        const s = STATUS[o.status];
+        const buy = o.side === "BUY";
+        const Icon = o.status === "queued" ? Clock : o.status === "cancelled" ? Ban : o.status === "rejected" ? CircleAlert : buy ? ArrowDownLeft : ArrowUpRight;
+        const circle = o.status === "filled" ? (buy ? "bg-positive/10 text-positive" : "bg-negative/10 text-negative") : s.circle;
+        const detail =
+          o.status === "queued"
+            ? `Placed ${when(o.createdAt)} · fills at the opening price${opens ? `, ${opens}` : ""}`
+            : o.status === "filled"
+              ? `Filled at ₹${price(o.price ?? 0)} · ${when(o.doneAt)}`
+              : o.status === "cancelled"
+                ? `Cancelled ${when(o.doneAt)}`
+                : `Didn't fill: ${REASONS[o.reason ?? ""] ?? "it couldn't be placed"}`;
+        return (
+          <div key={o.id} className="flex items-center gap-3 py-3">
+            <span className={cn("h-10 w-10 rounded-full grid place-items-center shrink-0", circle)}>
+              <Icon className="h-[18px] w-[18px]" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Link href={`/stocks/${encodeURIComponent(o.symbol)}`} className="block font-semibold truncate hover:underline underline-offset-4">
+                {buy ? "Buy" : "Sell"} {o.quantity} {o.symbol}
+              </Link>
+              <div className="text-sm text-muted-foreground">{detail}</div>
             </div>
-            <div className="text-sm text-muted-foreground truncate">
-              {o.status === "queued"
-                ? "Fills at the opening price"
-                : `Didn't fill: ${REASONS[o.reason ?? ""] ?? "it couldn't be placed"}${o.price ? ` (₹${price(o.price)})` : ""}`}
+            <div className="shrink-0 flex flex-col items-end gap-1">
+              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", s.chip)}>{s.label}</span>
+              {o.status === "queued" && (
+                <button
+                  onClick={() => cancel(o.id)}
+                  disabled={busy === o.id}
+                  className="hit text-sm font-medium text-negative hover:underline underline-offset-4 disabled:opacity-50"
+                >
+                  {busy === o.id ? "Cancelling…" : "Cancel"}
+                </button>
+              )}
             </div>
           </div>
-          {o.status === "queued" && (
-            <button
-              onClick={() => cancel(o.id)}
-              disabled={busy === o.id}
-              className="hit shrink-0 text-sm font-medium text-negative hover:underline underline-offset-4 disabled:opacity-50"
-            >
-              {busy === o.id ? "Cancelling…" : "Cancel"}
-            </button>
-          )}
-        </div>
-      ))}
+        );
+      })}
     </section>
+  );
+}
+
+/**
+ * One line pointing to waiting orders, for pages other than order history. Pass a symbol
+ * to count only that stock's. Shows nothing when none are waiting.
+ */
+export function WaitingNote({ symbol, className }: { symbol?: string; className?: string }) {
+  const n = (usePending() ?? []).filter((r) => r.status === "queued" && (!symbol || r.symbol === symbol)).length;
+  if (!n) return null;
+  return (
+    <Link
+      href="/portfolio/orders"
+      className={cn("flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors", className)}
+    >
+      <Clock className="h-4 w-4 shrink-0" />
+      <span className="flex-1">
+        {n} {n === 1 ? "order" : "orders"} waiting for the open
+      </span>
+      <span className="font-medium text-foreground">View</span>
+    </Link>
   );
 }

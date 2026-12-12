@@ -9,6 +9,7 @@ import { History, LogOut, Palette, Search, TrendingUp, User, Vibrate } from "luc
 import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
 import { useLoggedIn } from "@/app/hooks/useLoggedIn";
+import { usePending, waiting } from "@/app/lib/pending";
 import { cn } from "@/app/lib/utils";
 import { LogoMark } from "@/app/components/ds/Logo";
 import { wrap } from "@/app/components/ds/Section";
@@ -112,6 +113,11 @@ function AccountMenu() {
   // Vibration on/off, shown only on phones that can vibrate. Read after mount, since the
   // server can't know the device or the saved choice.
   const [buzz, setBuzz] = useState<boolean | null>(null);
+  // Orders waiting for the open, read the first time the menu opens, so Order history says
+  // where they are.
+  const [opened, setOpened] = useState(false);
+  if (open && !opened) setOpened(true);
+  const waitingCount = waiting(usePending(opened)).length;
   useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
 
   // Rows run edge to edge, the first and last included, so the hover fills the menu's full
@@ -151,7 +157,7 @@ function AccountMenu() {
         >
           <Link role="menuitem" href="/portfolio/orders" className={item}>
             {icon(History)}
-            {text("Order history", "Every order you’ve placed")}
+            {text("Order history", waitingCount ? `${waitingCount} waiting for the open` : "Every order you’ve placed")}
           </Link>
           <Link role="menuitem" href="/topmovers" className={item}>
             {icon(TrendingUp)}

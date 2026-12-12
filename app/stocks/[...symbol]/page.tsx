@@ -37,6 +37,7 @@ import { companyName, retiredSymbol } from "@/app/lib/names";
 import { OrderTicket, type Side } from "./parts/OrderTicket";
 import { Depth } from "./parts/Depth";
 import { YourPosition } from "./parts/YourPosition";
+import { WaitingNote } from "@/app/portfolio/WaitingOrders";
 import { PastYear } from "./parts/PastYear";
 import { AppBar } from "@/app/components/ds/AppBar";
 
@@ -293,6 +294,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
           />
 
           <div className="mt-14 space-y-14">
+            {loggedIn && <WaitingNote symbol={symbol} className="rounded-2xl bg-muted px-4 py-3" />}
             {loggedIn && <YourPosition symbol={symbol} quote={quote} />}
             <Section title="Today">
               {quote && (
