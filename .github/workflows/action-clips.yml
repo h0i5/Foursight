@@ -45,6 +45,9 @@ jobs:
           done
           rm -rf out/tmp-*
           ls -la out
+          # The artifact store can't be reached from where the clips are reviewed, so they're
+          # also printed here.
+          for f in out/*; do echo "BEGIN-FILE $(basename "$f")"; base64 -w 0 "$f"; echo; echo "END-FILE"; done
       - uses: actions/upload-artifact@v4
         with:
           name: action-clips
