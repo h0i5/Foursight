@@ -95,6 +95,8 @@ async function orderFlow(name, side, opts) {
   await done();
 }
 
+const safe = (fn) => fn().catch((e) => console.log(`FAILED: ${e.message.split("\n")[0]}`));
+
 // 1-3: buying, a night order, and a failed one.
 await orderFlow("1-buy", "Buy", { order: 200 });
 await orderFlow("2-sell-at-night", "Sell", { order: 202 });
@@ -102,7 +104,7 @@ await orderFlow("3-order-fails", "Buy", { order: 500 });
 await orderFlow("4-buy-light", "Buy", { order: 200, light: true });
 
 // 5: the watchlist star, on then off.
-{
+await safe(async () => {
   const { page, done } = await session("5-watchlist-star");
   await stock(page);
   const star = page.locator(".app-bar button[aria-pressed]");
@@ -111,10 +113,10 @@ await orderFlow("4-buy-light", "Buy", { order: 200, light: true });
   await star.click();
   await sleep(2400);
   await done();
-}
+});
 
 // 6: cancelling an after-hours order.
-{
+await safe(async () => {
   const now = Date.now();
   const { page, done } = await session("6-cancel-order", {
     pending: [{ id: 7, symbol: "INFY", side: "BUY", quantity: 4, status: "queued", reason: null, price: null, createdAt: now - 600000, doneAt: null }],
@@ -125,10 +127,10 @@ await orderFlow("4-buy-light", "Buy", { order: 200, light: true });
   await page.getByRole("button", { name: "Cancel" }).click();
   await sleep(2600);
   await done();
-}
+});
 
 // 7: saving a setting.
-{
+await safe(async () => {
   const { page, done } = await session("7-settings-save");
   await page.goto(`${BASE}/settings`, { waitUntil: "networkidle" }).catch(() => {});
   const f = page.locator("#displayName");
@@ -139,7 +141,7 @@ await orderFlow("4-buy-light", "Buy", { order: 200, light: true });
   await page.locator("form", { has: f }).locator('button[type="submit"]').click();
   await sleep(2600);
   await done();
-}
+});
 
 // 8: every toast, at 320px, before and after. Each line must fit without an ellipsis.
 const BEFORE = [
@@ -219,3 +221,4 @@ for (const [label, list, clamp] of [["before", BEFORE, false], ["after", AFTER, 
 }
 writeFileSync(`${OUT}/toasts.json`, JSON.stringify(report, null, 2));
 for (const { label, res } of report) for (const r of res) console.log(`${label}\t${r.lines} lines${r.cut ? " CUT" : ""}\t${r.title} | ${r.desc}`);
+process.exit(0);
