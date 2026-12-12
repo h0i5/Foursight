@@ -1,11 +1,12 @@
 "use client";
 import { Reveal } from "@/app/components/ds/AutoHeight";
 import { PENDING_CHANGED } from "@/app/lib/pending";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ActionLabel, useAction } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
 import { Minus, Plus } from "lucide-react";
 import { Segmented } from "@/app/components/ds/Segmented";
-import { Button } from "@/app/components/ds/Button";
+import { Button, LinkButton } from "@/app/components/ds/Button";
 import { haptic } from "@/app/lib/haptics";
 import { ACCOUNT_CHANGED, getAccount, ordersWaitForOpen, placeOrder, MAX_ORDER_QUANTITY, type Account } from "@/app/lib/api";
 import { rupees, price } from "@/app/lib/format";
@@ -35,7 +36,12 @@ export function OrderTicket({
 }) {
   const [qty, setQty] = useState(1);
   const [acct, setAcct] = useState<Account | null>(null);
-  const [busy, setBusy] = useState(false);
+  const action = useAction({ hold: 520 });
+  const busy = action.phase !== "idle";
+  // After an order goes through, the form gives way to a receipt in the same space.
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const [height, setHeight] = useState<number>();
 
   const refresh = () => getAccount(0).then(setAcct).catch(() => setAcct(null));
   useEffect(() => {
@@ -63,36 +69,58 @@ export function OrderTicket({
       : 0
     : Math.min(MAX_ORDER_QUANTITY, held);
 
-  async function submit(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
     if (qty <= 0 || busy) return;
-    setBusy(true);
     // A light tap as the order goes, while the finger is still on the button.
     haptic("select");
-    const res = await placeOrder(side, symbol, qty);
-    setBusy(false);
-    haptic(res === "ok" ? "success" : "error");
-    if (res === "queued") {
-      toast.info({ title: `${buy ? "Buy" : "Sell"} order for ${qty} ${symbol} placed`, description: "It fills when the market opens", action: { label: "View", href: "/portfolio/orders" } });
-      window.dispatchEvent(new Event(PENDING_CHANGED));
-      onDone?.();
-    } else if (res === "ok") {
-      toast.success({ title: `${buy ? "Bought" : "Sold"} ${qty} ${symbol}`, action: { label: "View", href: "/portfolio" } });
-      refresh();
-      window.dispatchEvent(new Event(ACCOUNT_CHANGED));
-      onDone?.();
-    } else if (res === "signedOut") {
-      toast.error({ title: "Sign in again to place orders" });
-    } else if (res === "insufficient") {
-      toast.error({ title: buy ? "Not enough cash for this order" : acct ? `You hold ${shares(held)} of ${symbol}` : `You don't hold that many ${symbol}` });
-      refresh();
-    } else {
-      toast.error({ title: "The order didn't go through. Try again." });
-    }
+    let res: Awaited<ReturnType<typeof placeOrder>> = "error";
+    const placed = { side, qty, symbol, price: ltp };
+    action.run(
+      async () => {
+        res = await placeOrder(side, symbol, qty);
+        if (res === "ok" || res === "queued") return true;
+        if (res === "signedOut") toast.error({ title: "Sign in again to trade" });
+        else if (res === "insufficient") {
+          toast.error(buy ? { title: "Not enough cash", description: `You have ${acct ? rupees(acct.cash) : "less than this order"}` } : { title: "Not enough shares", description: acct ? `You hold ${shares(held)}` : undefined });
+          refresh();
+        } else toast.error({ title: "Order didn't go through", description: "Try again in a moment" });
+        return false;
+      },
+      () => {
+        // Keep the box the size the form was, so nothing below or around it moves.
+        setHeight(form.current?.offsetHeight);
+        setReceipt({ ...placed, queued: res === "queued" });
+        if (res === "queued") window.dispatchEvent(new Event(PENDING_CHANGED));
+        else {
+          refresh();
+          window.dispatchEvent(new Event(ACCOUNT_CHANGED));
+        }
+      }
+    );
   }
 
+  // Choosing the other side (or another stock) starts a new order.
+  const [orderFor, setOrderFor] = useState(side + symbol);
+  if (orderFor !== side + symbol) {
+    setOrderFor(side + symbol);
+    setReceipt(null);
+  }
+
+  if (receipt)
+    return (
+      <OrderReceipt
+        r={receipt}
+        style={{ minHeight: height }}
+        onDone={() => {
+          setReceipt(null);
+          onDone?.();
+        }}
+      />
+    );
+
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
+    <form ref={form} onSubmit={submit} className="flex flex-col gap-5">
       <Segmented
         look="solid"
         className="w-full"
@@ -180,8 +208,8 @@ export function OrderTicket({
               : "The market's closed, so this fills now at the last price."}
           </p>
         </Reveal>
-        <Button type="submit" size="lg" className="w-full" variant={buy ? "primary" : "danger"} disabled={busy || qty <= 0 || tooMuch}>
-          {busy ? "Placing order…" : `${buy ? "Buy" : "Sell"} ${qty || ""} ${symbol}`}
+        <Button type="submit" size="lg" className="w-full" variant={buy ? "primary" : "danger"} disabled={qty <= 0 || tooMuch} {...action.buttonProps}>
+          <ActionLabel phase={action.phase}>{`${buy ? "Buy" : "Sell"} ${qty || ""} ${symbol}`}</ActionLabel>
         </Button>
         <Reveal show={tooMuch}>
           <p className="text-sm text-negative text-center pt-3">
@@ -190,5 +218,57 @@ export function OrderTicket({
         </Reveal>
       </div>
     </form>
+  );
+}
+
+type Receipt = { side: Side; qty: number; symbol: string; price: number; queued: boolean };
+
+/**
+ * What an order came to, shown where the form was: a mark that settles and draws its tick,
+ * then what happened in one line and the money in another. Done goes back (or closes the
+ * sheet); the second button goes where the order now lives.
+ */
+function OrderReceipt({ r, style, onDone }: { r: Receipt; style?: React.CSSProperties; onDone: () => void }) {
+  const buy = r.side === "BUY";
+  const total = r.qty * r.price;
+  const n = r.qty.toLocaleString("en-IN");
+  const title = r.queued ? `${buy ? "Buy" : "Sell"} order placed` : `${buy ? "Bought" : "Sold"} ${n} ${r.symbol}`;
+  const line = r.queued ? `${n} ${r.symbol}, fills when the market opens` : `${rupees(total)} at ₹${price(r.price)} a share`;
+  const doneRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => doneRef.current?.focus({ preventScroll: true }), []);
+  return (
+    <div style={style} className="flex flex-col items-center justify-center text-center py-4" role="status" aria-live="polite">
+      <span className={cn("receipt-mark", r.queued ? "bg-muted text-foreground" : "bg-positive text-white")}>
+        <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="relative">
+          {r.queued ? (
+            <>
+              <circle cx="17" cy="17" r="10.5" strokeWidth="2.6" opacity="0.9" />
+              <path d="M17 11.5V17l3.6 2.4" pathLength={1} strokeWidth="2.6" />
+            </>
+          ) : (
+            <path d="M9.5 17.5l5 5 10-11" pathLength={1} />
+          )}
+        </svg>
+      </span>
+      <p className="receipt-line mt-6 font-display text-2xl font-semibold tracking-tight" style={{ animationDelay: "300ms" }}>
+        {title}
+      </p>
+      <p className="receipt-line mt-1.5 num text-muted-foreground" style={{ animationDelay: "380ms" }}>
+        {line}
+      </p>
+      <div className="receipt-line mt-8 grid w-full grid-cols-2 gap-3" style={{ animationDelay: "460ms" }}>
+        <LinkButton
+          href={r.queued ? "/portfolio/orders" : "/portfolio"}
+          variant="secondary"
+          size="lg"
+          onClick={onDone}
+        >
+          {r.queued ? "View order" : "Portfolio"}
+        </LinkButton>
+        <Button ref={doneRef} type="button" size="lg" onClick={onDone}>
+          Done
+        </Button>
+      </div>
+    </div>
   );
 }

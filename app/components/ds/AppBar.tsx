@@ -3,7 +3,8 @@ import Link from "next/link";
 import { onSearchLinkClick, warmSearch } from "@/app/components/search/open";
 import { useRouter } from "next/navigation";
 import { toast } from "@/app/components/ds/Toast";
-import { ChevronLeft, Search, Share, Star } from "lucide-react";
+import { ChevronLeft, Search, Share } from "lucide-react";
+import { WatchStar } from "./WatchStar";
 import { haptic } from "@/app/lib/haptics";
 import { cn } from "@/app/lib/utils";
 
@@ -63,7 +64,7 @@ export function AppBar({
             aria-pressed={!!following}
             className={icon}
           >
-            <Star className={cn("h-5 w-5 transition-colors", following && "fill-brand text-brand")} strokeWidth={1.75} />
+            <WatchStar on={following} />
           </button>
         )}
         <button onClick={share} aria-label="Share" className={icon}>

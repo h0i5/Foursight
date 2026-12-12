@@ -9,6 +9,11 @@ import { cn } from "@/app/lib/utils";
  * there's somewhere to go. On phones it rises above the tab bar and the Buy/Sell bar
  * (see .toaster in globals.css). Slides in on the drawers' curve, stays about four
  * seconds (longer while a finger or the pointer rests on it), and swipes down to go.
+ *
+ * Two lines at most: a title of a few words and, if needed, one line of detail. Write both
+ * to fit a 320px phone (about 18 characters for a title beside an action, 26 without); a
+ * longer one is cut with an ellipsis rather than wrapping. A success the person can see
+ * where they pressed (a tick on the button, a receipt) needs no toast.
  */
 
 type Kind = "success" | "error" | "info";
@@ -132,7 +137,11 @@ function ToastView({ item }: { item: Item }) {
         <p data-toast-title className="text-[15px] font-medium leading-tight">
           {item.title}
         </p>
-        {item.description && <p className="mt-0.5 text-[13px] leading-tight text-white/60">{item.description}</p>}
+        {item.description && (
+          <p data-toast-detail className="mt-0.5 text-[13px] leading-tight text-white/60">
+            {item.description}
+          </p>
+        )}
       </div>
       {a &&
         (a.href ? (
