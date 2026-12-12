@@ -26,7 +26,7 @@ export function buttonClass(variant: Variant = "primary", size: Size = "md", cla
   return cn(base, variants[variant], sizes[size], className);
 }
 
-type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size };
+type ButtonProps = React.ComponentProps<"button"> & { variant?: Variant; size?: Size };
 
 export function Button({ variant = "primary", size = "md", className, ...props }: ButtonProps) {
   return <button className={buttonClass(variant, size, className)} {...props} />;
