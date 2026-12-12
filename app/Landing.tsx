@@ -262,7 +262,7 @@ function Ticket({ live }: { live: Live }) {
                 <button type="button" aria-label="One share fewer" className={step} disabled={qty <= 1} onClick={() => setQty((n) => Math.max(1, n - 1))}>
                   <Minus className="h-4 w-4" />
                 </button>
-                <RollingNumber value={String(qty)} className="num text-[64px] font-semibold tracking-tight" />
+                <RollingNumber value={String(qty)} className="num text-[48px] md:text-[64px] font-semibold tracking-tight" />
                 <button type="button" aria-label="One share more" className={step} disabled={qty >= most} onClick={() => setQty((n) => Math.min(most, n + 1))}>
                   <Plus className="h-4 w-4" />
                 </button>
@@ -334,7 +334,7 @@ function Portfolio({ live }: { live: Live }) {
             <div className="text-sm text-muted-foreground">Your portfolio</div>
             {picks.length ? (
               <>
-                <div className="num text-[40px] font-semibold tracking-tight mt-1">{rupees(cash + value)}</div>
+                <div className="num text-[32px] md:text-[40px] font-semibold tracking-tight mt-1">{rupees(cash + value)}</div>
                 <Change change={value - cost} changePct={cost ? ((value - cost) / cost) * 100 : 0} suffix="all time" className="text-sm block mt-2" />
                 <div className="flex h-2 gap-0.5 mt-6">
                   {holdings.map((h, i) => (
@@ -468,7 +468,7 @@ function HeroStock({ live }: { live: Live }) {
             <Skeleton className="h-3 w-20" />
           </div>
         </div>
-        <div className="text-[40px] leading-none font-semibold tracking-tight mt-4">
+        <div className="text-[32px] md:text-[40px] leading-none font-semibold tracking-tight mt-4">
           <Skeleton className="inline-block align-top h-10 w-48" />
         </div>
         <div className="text-sm leading-5 mt-2.5 min-h-5">
@@ -496,7 +496,7 @@ function HeroStock({ live }: { live: Live }) {
       </Link>
       <RollingNumber
         value={m ? m.big : `₹${price(shown)}`}
-        className={cn("num block text-[40px] leading-none font-semibold tracking-tight mt-4", m && (m.up ? "text-positive" : "text-negative"))}
+        className={cn("num block text-[32px] md:text-[40px] leading-none font-semibold tracking-tight mt-4", m && (m.up ? "text-positive" : "text-negative"))}
       />
       {m ? (
         <p className="text-sm leading-5 mt-2.5 block min-h-5 whitespace-nowrap overflow-hidden text-ellipsis text-muted-foreground num">{m.sub}</p>
