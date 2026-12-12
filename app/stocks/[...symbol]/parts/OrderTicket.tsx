@@ -60,7 +60,10 @@ export function OrderTicket({
     const res = await placeOrder(side, symbol, qty);
     setBusy(false);
     haptic(res === "ok" ? "success" : "error");
-    if (res === "ok") {
+    if (res === "queued") {
+      sileo.success({ title: `${buy ? "Buy" : "Sell"} order for ${qty} ${symbol} placed. It fills when the market opens.` });
+      onDone?.();
+    } else if (res === "ok") {
       sileo.success({ title: `${buy ? "Bought" : "Sold"} ${qty} ${symbol}` });
       refresh();
       onDone?.();
@@ -154,6 +157,8 @@ export function OrderTicket({
         </div>
       </dl>
 
+      {/* Until the server's ORDERS_OUTSIDE_HOURS switch is set to "queue", closed-market orders fill at once.
+          When it flips, change this to: this order waits and fills at the open. You can cancel it until then. */}
       {market && !market.open && (
         <p className="text-sm text-muted-foreground -mb-2">The market's closed, so this fills now at the last price.</p>
       )}
