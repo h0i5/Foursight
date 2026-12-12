@@ -43,6 +43,40 @@ jobs:
       - name: Build
         run: npm run build
 
+  pwa:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build and serve the branch
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          (npm run start -- -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/login >/dev/null && break; sleep 1; done
+      - name: Install Playwright and Chromium
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir pwa && cd pwa
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - name: Check the app installs
+        working-directory: ${{ runner.temp }}/pwa
+        run: |
+          cp "$GITHUB_WORKSPACE/scripts/pwa-check.mjs" .
+          set -o pipefail
+          node pwa-check.mjs http://localhost:3000 | tee report.txt
+      - name: Summary
+        if: always()
+        working-directory: ${{ runner.temp }}/pwa
+        run: '{ echo "### App install check"; echo "\`\`\`"; cat report.txt 2>/dev/null; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
+
   same-look:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
