@@ -696,6 +696,12 @@ async function motion() {
       .join("");
     await page.setContent(`<style>body{margin:0;background:#222;font:12px system-ui;color:#aaa}figure{margin:0 0 4px;position:relative}img{width:390px;display:block}figcaption{position:absolute;left:6px;top:4px;background:#000a;color:#fff;padding:1px 5px;border-radius:9px}</style>${rows}`);
     await page.screenshot({ path: `${OUT}/strip-${s.name}.png`, fullPage: true });
+    // MOTION_PRINT=1 also writes each strip into the log as a base64 JPEG, for reading the
+    // frames where the artifact can't be downloaded. Run the workflow by hand to turn it on.
+    if (process.env.MOTION_PRINT === "1") {
+      const jpg = await page.screenshot({ type: "jpeg", quality: 82, fullPage: true });
+      console.log(`strip-jpeg ${s.name} ${jpg.toString("base64")}`);
+    }
   }
   await page.context().browser().close();
   fs.writeFileSync(

@@ -10,6 +10,10 @@ name: Load check
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      print_frames:
+        description: "Also print the tab bar motion strips into the log (1 or 0)"
+        default: "0"
 
 permissions:
   contents: read
@@ -62,9 +66,14 @@ jobs:
       - name: Check the tab bar's motion frame by frame
         if: always()
         working-directory: ${{ runner.temp }}/load
+        env:
+          MOTION_PRINT: ${{ github.event.inputs.print_frames || '0' }}
         run: |
-          set -o pipefail
-          node load-check.mjs motion http://localhost:3000 motion | tee motion.txt
+          code=0
+          node load-check.mjs motion http://localhost:3000 motion > motion-full.txt || code=$?
+          grep -v '^strip-jpeg ' motion-full.txt > motion.txt || true
+          if [ "$MOTION_PRINT" = 1 ]; then cat motion-full.txt; else cat motion.txt; fi
+          exit $code
       - name: Summary
         if: always()
         working-directory: ${{ runner.temp }}/load
