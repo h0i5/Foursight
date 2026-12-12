@@ -1,6 +1,7 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { onSearchLinkClick, warmSearch } from "@/app/components/search/open";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { Page, Section } from "@/app/components/ds/Section";
@@ -32,6 +33,10 @@ function Explore() {
       <Link
         href="/search"
         scroll={false}
+        prefetch={false}
+        onClick={onSearchLinkClick}
+        onPointerEnter={warmSearch}
+        onPointerDown={warmSearch}
         className="flex items-center gap-3 h-14 max-w-2xl rounded-full bg-muted px-5 text-muted-foreground hover:text-foreground transition-colors"
       >
         <Search className="h-5 w-5 shrink-0" />

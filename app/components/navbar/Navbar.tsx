@@ -1,7 +1,9 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { openSearch, warmSearch } from "@/app/components/search/open";
+import { SearchShortcut } from "@/app/components/ds/Kbd";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { History, LogOut, Search, TrendingUp, User, Vibrate } from "lucide-react";
 import { ThemeToggle } from "@/app/components/theme/ThemeToggle";
@@ -35,35 +37,53 @@ export function Logo({ className }: { className?: string }) {
 }
 
 /**
- * Opens search at /search. On laptops it looks like a field; on phones it's an icon. Either way
- * the search opens over the current page. ⌘K or Ctrl+K opens it from anywhere.
+ * Opens search over the current page, straight away in the browser. On laptops it looks
+ * like a field; on phones it's an icon. ⌘K or Ctrl+K opens it from anywhere. The links
+ * still point at /search, for a new tab or a middle click.
  */
 function SearchButton() {
-  const router = useRouter();
   const pathname = usePathname();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && pathname !== "/search") {
         e.preventDefault();
-        router.push("/search", { scroll: false });
+        openSearch();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pathname, router]);
+  }, [pathname]);
+
+  const onClick = (e: React.MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || pathname === "/search") return;
+    e.preventDefault();
+    openSearch();
+  };
 
   return (
     <>
       <Link
         href="/search"
         scroll={false}
-        className="hidden md:flex items-center gap-2 h-10 w-56 lg:w-72 rounded-full bg-muted px-4 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        prefetch={false}
+        onClick={onClick}
+        onPointerEnter={warmSearch}
+        onFocus={warmSearch}
+        className="hidden md:flex items-center gap-2 h-10 w-56 lg:w-72 rounded-full bg-muted pl-4 pr-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
       >
         <Search className="h-4 w-4 shrink-0" strokeWidth={2} />
         <span className="flex-1">Search stocks</span>
-        <kbd className="hidden lg:inline text-[11px] font-medium">⌘K</kbd>
+        <SearchShortcut className="hidden lg:inline-flex" />
       </Link>
-      <Link href="/search" scroll={false} aria-label="Search stocks" className="hit md:hidden h-10 w-10 grid place-items-center rounded-full hover:bg-muted">
+      <Link
+        href="/search"
+        scroll={false}
+        prefetch={false}
+        onClick={onClick}
+        onPointerDown={warmSearch}
+        aria-label="Search stocks"
+        className="hit md:hidden h-10 w-10 grid place-items-center rounded-full hover:bg-muted"
+      >
         <Search className="h-[18px] w-[18px]" strokeWidth={1.75} />
       </Link>
     </>

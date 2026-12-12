@@ -9,6 +9,7 @@ import { clearRecentSearches, rememberSearch, recentSearches, searchStocks } fro
 import { cn } from "@/app/lib/utils";
 import { haptic } from "@/app/lib/haptics";
 import { isPhone, useSheetMotion } from "@/app/components/ds/sheet-motion";
+import { Kbd } from "@/app/components/ds/Kbd";
 
 // Top movers for the empty state, kept for a minute so reopening search doesn't refetch.
 let moversCache: { at: number; list: Mover[] } | null = null;
@@ -18,6 +19,11 @@ async function loadMovers(): Promise<Mover[]> {
   const list = [...m.gainers.slice(0, 3), ...m.losers.slice(0, 3)];
   moversCache = { at: Date.now(), list };
   return list;
+}
+
+/** Starts loading today's movers before search opens. */
+export function warmSearch() {
+  loadMovers().catch(() => {});
 }
 
 type Row = { symbol: string; name?: string; mover?: Mover };
@@ -126,7 +132,7 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
             Cancel
           </button>
         )}
-        {variant === "overlay" && <kbd className="hidden sm:inline text-xs font-medium text-muted-foreground">Esc</kbd>}
+        {variant === "overlay" && <Kbd className="hidden sm:inline-grid">Esc</Kbd>}
       </div>
 
       <div
@@ -182,13 +188,17 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
  * screens, a centred box over a dimmed page; Escape, ⌘K or a click outside closes it.
  * It lives at /search, so closing is going back, once the close has played out.
  */
-export function SearchOverlay({ initial }: { initial?: string }) {
+export function SearchOverlay({ initial, shut, onHidden }: { initial?: string; shut?: boolean; onHidden?: () => void }) {
   const router = useRouter();
   const [open, setOpen] = useState(true);
   const panel = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
-  const motion = useSheetMotion({ open, panel, scrim, onHidden: () => router.back(), scale: 0.98 });
+  const motion = useSheetMotion({ open, panel, scrim, onHidden: onHidden ?? (() => router.back()), scale: 0.98 });
   const close = () => setOpen(false);
+  // Closed from outside, by the back button.
+  useEffect(() => {
+    if (shut) setOpen(false);
+  }, [shut]);
 
   useEffect(() => {
     const html = document.documentElement;
