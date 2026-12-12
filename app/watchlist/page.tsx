@@ -1,4 +1,6 @@
 "use client";
+import { cn } from "@/app/lib/utils";
+import { Reveal } from "@/app/components/ds/AutoHeight";
 import { RequireLogin } from "@/app/components/ds/RequireLogin";
 import { useEffect, useState } from "react";
 import { toast } from "@/app/components/ds/Toast";
@@ -17,6 +19,7 @@ import { rememberFollow, saveWatchlist } from "@/app/lib/watch-cache";
 
 function WatchlistPageInner() {
   const [items, setItems] = useState<WatchItem[] | null>(null);
+  const [leaving, setLeaving] = useState<Set<string>>(() => new Set());
   const [movers, setMovers] = useState<Mover[] | null>(null);
   useEffect(() => {
     getMovers(8)
@@ -35,13 +38,29 @@ function WatchlistPageInner() {
   async function remove(symbol: string) {
     const before = items;
     haptic("select");
-    setItems((xs) => xs?.filter((x) => x.symbol !== symbol) ?? null);
+    // The row folds away first, then leaves the list.
+    let failed = false;
+    setLeaving((s) => new Set(s).add(symbol));
+    setTimeout(() => {
+      if (!failed) setItems((xs) => xs?.filter((x) => x.symbol !== symbol) ?? null);
+      setLeaving((s) => {
+        const n = new Set(s);
+        n.delete(symbol);
+        return n;
+      });
+    }, 260);
     try {
       await removeFromWatchlist(symbol);
       rememberFollow(symbol, false);
       toast.success({ title: `Removed ${symbol}` });
     } catch {
       haptic("error");
+      failed = true;
+      setLeaving((s) => {
+        const n = new Set(s);
+        n.delete(symbol);
+        return n;
+      });
       setItems(before);
       toast.error({ title: `Couldn't remove ${symbol}. Try again.` });
     }
@@ -64,9 +83,10 @@ function WatchlistPageInner() {
           {!items ? (
             <RowSkeleton rows={6} />
           ) : items.length ? (
-            <div className="divide-y divide-border">
-              {items.map((w) => (
-                <div key={w.symbol} className="flex items-center gap-2">
+            <div>
+              {items.map((w, i) => (
+                <Reveal key={w.symbol} show={!leaving.has(w.symbol)} className={cn(i > 0 && "border-t border-border")}>
+                <div className="flex items-center gap-2">
                   <StockRow
                     className="flex-1 min-w-0"
                     symbol={w.symbol}
@@ -86,6 +106,7 @@ function WatchlistPageInner() {
                     <X className="h-4 w-4" />
                   </button>
                 </div>
+                </Reveal>
               ))}
             </div>
           ) : (

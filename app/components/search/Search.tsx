@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Search as SearchIcon, X } from "lucide-react";
 import { StockRow } from "@/app/components/ds/StockRow";
@@ -10,6 +10,16 @@ import { cn } from "@/app/lib/utils";
 import { haptic } from "@/app/lib/haptics";
 import { isPhone, useSheetMotion } from "@/app/components/ds/sheet-motion";
 import { Kbd } from "@/app/components/ds/Kbd";
+import { useAutoHeight } from "@/app/components/ds/AutoHeight";
+
+// From 640px up search is a box over the page whose height follows the results; on phones
+// it fills the screen, so its height never changes.
+const wide = () => window.matchMedia("(min-width: 640px)").matches;
+const onWide = (cb: () => void) => {
+  const m = window.matchMedia("(min-width: 640px)");
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
 
 // Top movers for the empty state, kept for a minute so reopening search doesn't refetch.
 let moversCache: { at: number; list: Mover[] } | null = null;
@@ -99,6 +109,8 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
   );
 
   const heading = "px-3 pt-4 pb-1 text-sm font-medium text-muted-foreground";
+  const isWide = useSyncExternalStore(onWide, wide, () => false);
+  const { inner: growRef, style: growStyle } = useAutoHeight(variant !== "overlay" || !isWide);
 
   return (
     <div className="flex flex-col min-h-0 flex-1">
@@ -140,8 +152,10 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
         id="search-list"
         role="listbox"
         aria-label={typing ? "Matching stocks" : "Recent searches and top movers"}
-        className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", variant === "overlay" ? "px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:pb-2" : "mt-4")}
+        style={growStyle}
+        className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", growStyle && "basis-auto grow-0", variant !== "overlay" && "mt-4")}
       >
+        <div ref={growRef} className={cn(variant === "overlay" && "px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:pb-2")}>
         {typing ? (
           results.length ? (
             results.map(row)
@@ -177,6 +191,7 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
             )}
           </>
         )}
+        </div>
       </div>
     </div>
   );
