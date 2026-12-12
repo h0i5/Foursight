@@ -54,6 +54,8 @@ async function session(name, { light = false, width = 390, height = 844, order =
     return route.fetch({ url: REAL + p + url.search }).then((r) => route.fulfill({ response: r })).catch(() => route.abort());
   });
   const page = await ctx.newPage();
+  lastPage = page;
+  page.on("console", (m) => m.type() === "error" && console.log(`console[${name}]: ${m.text().slice(0, 200)}`));
   const done = async () => {
     await ctx.close();
     await browser.close();
@@ -95,7 +97,12 @@ async function orderFlow(name, side, opts) {
   await done();
 }
 
-const safe = (fn) => fn().catch((e) => console.log(`FAILED: ${e.message.split("\n")[0]}`));
+let lastPage = null;
+const safe = (fn) =>
+  fn().catch(async (e) => {
+    console.log(`FAILED: ${e.message.split("\n")[0]} at ${lastPage?.url()}`);
+    await lastPage?.screenshot({ path: `${OUT}/failed-${Date.now()}.png` }).catch(() => {});
+  });
 
 // 1-3: buying, a night order, and a failed one.
 await orderFlow("1-buy", "Buy", { order: 200 });
