@@ -26,7 +26,8 @@ import { croreCap, price, rupees } from "@/app/lib/format";
 import { username } from "@/app/lib/session";
 import { companyName } from "@/app/lib/names";
 import { saveWatchlist } from "@/app/lib/watch-cache";
-import { indexHref } from "@/app/lib/indices";
+import { indexByName, indexHref } from "@/app/lib/indices";
+import { IndexIcon } from "@/app/components/ds/IndexIcon";
 
 function greeting() {
   const h = new Date().getHours();
@@ -96,16 +97,22 @@ export default function DashboardPage() {
               {(indices ?? Array.from({ length: 5 }, () => null)).map((ix, i) => (
                 <div key={ix?.name ?? i} className="pr-8 pl-8 first:pl-0">
                   {ix ? (
-                    <Link href={indexHref(ix.name) ?? "/stocks"} className="block rounded-xl -mx-2 px-2 py-1 hover:bg-muted/50 transition-colors">
-                      <div className="text-sm text-muted-foreground">{ix.name}</div>
-                      <div className="num text-lg font-semibold mt-1">{price(ix.value)}</div>
-                      <Change change={ix.change} changePct={ix.changePct} mode="pct" className="text-sm" />
+                    <Link href={indexHref(ix.name) ?? "/stocks"} className="flex items-center gap-4 rounded-xl -mx-2 px-2 py-1 hover:bg-muted/50 transition-colors">
+                      {indexByName(ix.name) && <IndexIcon info={indexByName(ix.name)!} size={32} />}
+                      <span className="block">
+                        <span className="block text-sm text-muted-foreground">{ix.name}</span>
+                        <span className="block num text-lg font-semibold mt-1">{price(ix.value)}</span>
+                        <Change change={ix.change} changePct={ix.changePct} mode="pct" className="text-sm" />
+                      </span>
                     </Link>
                   ) : (
-                    <div className="space-y-2 w-28">
-                      <Skeleton className="h-3 w-16" />
-                      <Skeleton className="h-4 w-24" />
-                      <Skeleton className="h-3 w-12" />
+                    <div className="flex items-center gap-4">
+                      <Skeleton className="h-8 w-8 shrink-0" />
+                      <div className="space-y-2 w-28">
+                        <Skeleton className="h-3 w-16" />
+                        <Skeleton className="h-4 w-24" />
+                        <Skeleton className="h-3 w-12" />
+                      </div>
                     </div>
                   )}
                 </div>
