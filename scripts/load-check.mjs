@@ -383,6 +383,23 @@ async function run() {
         out.push(`${name(a.el)} overlaps ${name(b.el)}`);
       }
     }
+    // A control that sticks out of the nearest box drawn around it (a background or a
+    // border), like a Save button that drops below its rounded field. Boxes that clip or
+    // scroll their content are skipped, since what sticks out there is cut off or scrolls.
+    const drawn = (cs) =>
+      !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(cs.backgroundColor) ||
+      cs.backgroundImage !== "none" ||
+      ["Top", "Right", "Bottom", "Left"].some((k) => parseFloat(cs[`border${k}Width`]) > 0 && cs[`border${k}Style`] !== "none");
+    for (const { el, r } of els) {
+      for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+        const cs = getComputedStyle(p);
+        if (/(hidden|auto|scroll|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) break;
+        if (!drawn(cs)) continue;
+        const b = p.getBoundingClientRect();
+        if (r.left < b.left - 2 || r.right > b.right + 2 || r.top < b.top - 2 || r.bottom > b.bottom + 2) out.push(`${name(el)} sticks out of ${name(p)}`);
+        break;
+      }
+    }
     return out.slice(0, 10);
   };
 
