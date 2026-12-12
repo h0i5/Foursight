@@ -102,7 +102,7 @@ function WatchlistPageInner() {
                   <StockRow
                     key={label}
                     symbol={w.symbol}
-                    name={label}
+                    sub={label}
                     right={
                       <div className="text-right shrink-0">
                         <div className="num font-semibold">{pct(w.changePct)}</div>

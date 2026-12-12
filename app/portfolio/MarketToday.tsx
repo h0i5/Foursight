@@ -65,7 +65,7 @@ export function MarketToday({ sum }: { sum: Summary }) {
             ))}
         {gap != null && Math.abs(gap) >= 0.01 && (
           <p className="mt-1 text-sm text-muted-foreground">
-            {gap > 0 ? "Ahead of" : "Behind"} the Nifty 50 by {Math.abs(gap).toFixed(2)} points today.
+            {gap > 0 ? "Ahead of" : "Behind"} the Nifty 50 by {Math.abs(gap).toFixed(2)} percentage points today.
           </p>
         )}
       </div>
@@ -75,7 +75,7 @@ export function MarketToday({ sum }: { sum: Summary }) {
             <StockRow
               key={label}
               symbol={p.symbol}
-              name={label}
+              sub={label}
               right={
                 <div className="text-right shrink-0">
                   <div className={cn("num font-semibold", tone(p.dayPct))}>{pct(p.dayPct)}</div>
