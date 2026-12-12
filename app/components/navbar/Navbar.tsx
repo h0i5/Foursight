@@ -158,7 +158,7 @@ export default function Navbar(_props: { logStatus?: boolean }) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 bg-background/85 backdrop-blur-xl border-b transition-colors duration-200",
+        "site-header sticky top-0 z-40 bg-background/85 backdrop-blur-xl border-b transition-colors duration-200",
         scrolled ? "border-border" : "border-transparent"
       )}
     >

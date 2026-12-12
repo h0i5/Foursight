@@ -91,7 +91,14 @@ body {
 /* On phones with the tab bar, the bar sits above it and the tab bar's own spacer already
    covers the home-indicator area, so pad by the bar alone. */
 @media (max-width: 767px) {
-    body:has(.trade-bar):has(.tab-bar) { padding-bottom: 4.5rem; }
+    body:has(.trade-bar):has(.tab-bar):not(:has(.app-bar)) { padding-bottom: 4.5rem; }
+}
+/* A page with its own app bar (the stock page on phones) reads as a screen pushed on top:
+   the site header and the tab bar step aside, and its own bar has back, search and share. */
+@media (max-width: 767px) {
+    body:has(.app-bar) .site-header,
+    body:has(.app-bar) .tab-bar,
+    body:has(.app-bar) .tab-bar-space { display: none; }
 }
 
 /* Shapes. Controls (buttons, tabs, inputs, tags) are pills and icons are
