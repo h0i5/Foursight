@@ -9,13 +9,20 @@ import { RowSkeleton } from "@/app/components/ds/Skeleton";
 import { Empty } from "@/app/components/ds/Empty";
 import { Change } from "@/app/components/ds/Change";
 import { haptic } from "@/app/lib/haptics";
-import { getWatchlist, removeFromWatchlist, type WatchItem } from "@/app/lib/api";
-import { price } from "@/app/lib/format";
+import { getMovers, getWatchlist, removeFromWatchlist, type Mover, type WatchItem } from "@/app/lib/api";
+import { pct, price } from "@/app/lib/format";
+import { Section } from "@/app/components/ds/Section";
 import { companyName } from "@/app/lib/names";
 import { rememberFollow, saveWatchlist } from "@/app/lib/watch-cache";
 
 function WatchlistPageInner() {
   const [items, setItems] = useState<WatchItem[] | null>(null);
+  const [movers, setMovers] = useState<Mover[] | null>(null);
+  useEffect(() => {
+    getMovers(8)
+      .then((m) => setMovers([...m.gainers, ...m.losers]))
+      .catch(() => setMovers([]));
+  }, []);
   useEffect(() => {
     getWatchlist()
       .then((xs) => {
@@ -40,39 +47,82 @@ function WatchlistPageInner() {
     }
   }
 
+  const up = items?.filter((w) => w.changePct > 0).length ?? 0;
+  const down = items?.filter((w) => w.changePct < 0).length ?? 0;
+  const sorted = items ? [...items].sort((a, b) => b.changePct - a.changePct) : [];
+  const picks = sorted.length > 1 ? [{ label: "Best today", w: sorted[0] }, { label: "Worst today", w: sorted[sorted.length - 1] }] : [];
+  const following = new Set(items?.map((w) => w.symbol));
+  const others = (movers ?? []).filter((m) => !following.has(m.symbol)).sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct)).slice(0, 5);
+  const count = items?.length ? `${items.length} ${items.length === 1 ? "stock" : "stocks"}` : undefined;
+  const today = items?.length ? [up && `${up} up`, down && `${down} down`].filter(Boolean).join(", ") : "";
+
   return (
-    <Page className="max-w-3xl">
-      <PageTitle sub={items?.length ? `${items.length} ${items.length === 1 ? "stock" : "stocks"}` : undefined}>Watchlist</PageTitle>
-      {!items ? (
-        <RowSkeleton rows={6} />
-      ) : items.length ? (
-        <div className="divide-y divide-border">
-          {items.map((w) => (
-            <div key={w.symbol} className="flex items-center gap-2">
-              <StockRow
-                className="flex-1 min-w-0"
-                symbol={w.symbol}
-                name={companyName(w.symbol)}
-                right={
-                  <div className="text-right shrink-0">
-                    <div className="num font-semibold">₹{price(w.ltp)}</div>
-                    <Change change={w.change} changePct={w.changePct} className="text-sm" />
-                  </div>
-                }
-              />
-              <button
-                onClick={() => remove(w.symbol)}
-                aria-label={`Remove ${w.symbol}`}
-                className="hit h-9 w-9 shrink-0 grid place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
+    <Page>
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-x-16 gap-y-14">
+        <div className="min-w-0">
+          <PageTitle sub={count && (today ? `${count} · ${today} today` : count)}>Watchlist</PageTitle>
+          {!items ? (
+            <RowSkeleton rows={6} />
+          ) : items.length ? (
+            <div className="divide-y divide-border">
+              {items.map((w) => (
+                <div key={w.symbol} className="flex items-center gap-2">
+                  <StockRow
+                    className="flex-1 min-w-0"
+                    symbol={w.symbol}
+                    name={companyName(w.symbol)}
+                    right={
+                      <div className="text-right shrink-0">
+                        <div className="num font-semibold">₹{price(w.ltp)}</div>
+                        <Change change={w.change} changePct={w.changePct} className="text-sm" />
+                      </div>
+                    }
+                  />
+                  <button
+                    onClick={() => remove(w.symbol)}
+                    aria-label={`Remove ${w.symbol}`}
+                    className="hit h-9 w-9 shrink-0 grid place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
+          ) : (
+            <Empty title="Nothing here yet" body="Tap the star on any stock, or press W on its page, to follow it here." action="Explore stocks" href="/stocks" />
+          )}
         </div>
-      ) : (
-        <Empty title="Nothing here yet" body="Tap the star on any stock, or press W on its page, to follow it here." action="Explore stocks" href="/stocks" />
-      )}
+
+        {/* Laptops have room beside the list: how it did today, and what else is moving. */}
+        <aside className="hidden lg:block">
+          <div className="sticky top-24 space-y-12">
+            {picks.length > 0 && (
+              <Section title="Your list today">
+                {picks.map(({ label, w }) => (
+                  <StockRow
+                    key={label}
+                    symbol={w.symbol}
+                    sub={label}
+                    right={
+                      <div className="text-right shrink-0">
+                        <div className="num font-semibold">{pct(w.changePct)}</div>
+                        <div className="text-sm text-muted-foreground num">₹{price(w.ltp)}</div>
+                      </div>
+                    }
+                  />
+                ))}
+              </Section>
+            )}
+            {others.length > 0 && (
+              <Section title="Moving today" action="See all" href="/topmovers">
+                {others.map((m) => (
+                  <StockRow key={m.symbol} {...m} />
+                ))}
+              </Section>
+            )}
+          </div>
+        </aside>
+      </div>
     </Page>
   );
 }
