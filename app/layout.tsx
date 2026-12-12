@@ -21,7 +21,7 @@ const mono = Geist_Mono({
   display: "swap",
 });
 import { Analytics } from "@vercel/analytics/react";
-import { Toaster } from "sileo";
+import { Toaster } from "@/app/components/ds/Toast";
 import { ThemeProvider } from "./components/theme/ThemeProvider";
 import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/Footer";
@@ -98,19 +98,7 @@ export default function RootLayout({
             <TabBar />
             {modal}
           </div>
-          <Toaster
-            position="bottom-right"
-            options={{
-              fill: "#0a0b0d",
-              roundness: 24,
-              styles: {
-                title: "text-white!",
-                description: "text-white/75!",
-                badge: "bg-white/10! rounded-full!",
-                button: "bg-white/10! hover:bg-white/15! rounded-full!",
-              },
-            }}
-          />
+          <Toaster />
           <Analytics />
         </ThemeProvider>
       </body>

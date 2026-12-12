@@ -1,7 +1,7 @@
 "use client";
 import { RequireLogin } from "@/app/components/ds/RequireLogin";
 import { useEffect, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "@/app/components/ds/Toast";
 import { X } from "lucide-react";
 import { Page, PageTitle } from "@/app/components/ds/Section";
 import { StockRow } from "@/app/components/ds/StockRow";
@@ -32,11 +32,11 @@ function WatchlistPageInner() {
     try {
       await removeFromWatchlist(symbol);
       rememberFollow(symbol, false);
-      sileo.success({ title: `Removed ${symbol}` });
+      toast.success({ title: `Removed ${symbol}` });
     } catch {
       haptic("error");
       setItems(before);
-      sileo.error({ title: `Couldn't remove ${symbol}. Try again.` });
+      toast.error({ title: `Couldn't remove ${symbol}. Try again.` });
     }
   }
 

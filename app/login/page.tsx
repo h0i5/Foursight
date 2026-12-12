@@ -9,7 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 var crypto = require("crypto");
 import { setCookie } from "cookies-next";
 import Loading from "../components/Loading";
-import { sileo } from "sileo";
+import { toast } from "@/app/components/ds/Toast";
 
 function LoginContent() {
   const router = useRouter();
@@ -19,7 +19,7 @@ function LoginContent() {
   useEffect(() => {
     const error = searchParams?.get("error");
     if (error) {
-      sileo.error({ title: "OAuth authentication failed. Please try again." });
+      toast.error({ title: "OAuth authentication failed. Please try again." });
       // Clean up URL
       router.replace("/login");
     }
@@ -42,10 +42,10 @@ function LoginContent() {
       .digest("hex");
 
     if (username === "" || password === "") {
-      sileo.error({ title: "Please fill all the fields" });
+      toast.error({ title: "Please fill all the fields" });
       return;
     } else if (!usernameRegex(username)) {
-      sileo.error({ title: "Enter a valid username!" });
+      toast.error({ title: "Enter a valid username!" });
       return;
     }
     let results;
@@ -57,15 +57,15 @@ function LoginContent() {
     }
     setLoading(false);
     if (results?.status === 200) {
-      sileo.success({ title: "Signed in" });
+      toast.success({ title: "Signed in" });
       setCookie("token", results.data.token, cookieOptions(results.data.token));
       router.push("/dashboard");
     } else if (results?.status === 401) {
-      sileo.error({ title: "That username and password don't match" });
+      toast.error({ title: "That username and password don't match" });
     } else if (results?.status === 429) {
-      sileo.error({ title: "Too many tries. Wait a minute and try again." });
+      toast.error({ title: "Too many tries. Wait a minute and try again." });
     } else {
-      sileo.error({ title: "Something went wrong. Please try again later." });
+      toast.error({ title: "Something went wrong. Please try again later." });
     }
   }
 

@@ -1,7 +1,7 @@
 "use client";
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { sileo } from "sileo";
+import { toast } from "@/app/components/ds/Toast";
 import { RotateCw, Star } from "lucide-react";
 import { Avatar } from "@/app/components/ds/Avatar";
 import { Change } from "@/app/components/ds/Change";
@@ -121,12 +121,12 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
     req.then(
       () => {
         done();
-        sileo.success({ title: on ? `${symbol} is on your watchlist` : `Removed ${symbol} from your watchlist` });
+        toast.success({ title: on ? `${symbol} is on your watchlist` : `Removed ${symbol} from your watchlist`, action: on ? { label: "View", href: "/watchlist" } : undefined });
       },
       () => {
         haptic("error");
         setFollowing(!on);
-        sileo.error({ title: on ? "Couldn't add it. Try again." : "Couldn't remove it. Try again." });
+        toast.error({ title: on ? "Couldn't add it. Try again." : "Couldn't remove it. Try again." });
       }
     );
   }, [symbol, following]);
@@ -196,7 +196,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
         setQuote(q);
         setUpdated(Date.now());
       })
-      .catch(() => sileo.error({ title: "Couldn't refresh the price" }))
+      .catch(() => toast.error({ title: "Couldn't refresh the price" }))
       .finally(() => setRefreshing(false));
   };
 

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "@/app/components/ds/Toast";
 import { Minus, Plus } from "lucide-react";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Button } from "@/app/components/ds/Button";
@@ -71,19 +71,19 @@ export function OrderTicket({
     setBusy(false);
     haptic(res === "ok" ? "success" : "error");
     if (res === "queued") {
-      sileo.success({ title: `${buy ? "Buy" : "Sell"} order for ${qty} ${symbol} placed. It fills when the market opens.` });
+      toast.info({ title: `${buy ? "Buy" : "Sell"} order for ${qty} ${symbol} placed`, description: "It fills when the market opens", action: { label: "View", href: "/portfolio" } });
       onDone?.();
     } else if (res === "ok") {
-      sileo.success({ title: `${buy ? "Bought" : "Sold"} ${qty} ${symbol}` });
+      toast.success({ title: `${buy ? "Bought" : "Sold"} ${qty} ${symbol}`, action: { label: "View", href: "/portfolio" } });
       refresh();
       onDone?.();
     } else if (res === "signedOut") {
-      sileo.error({ title: "Sign in again to place orders" });
+      toast.error({ title: "Sign in again to place orders" });
     } else if (res === "insufficient") {
-      sileo.error({ title: buy ? "Not enough cash for this order" : acct ? `You hold ${shares(held)} of ${symbol}` : `You don't hold that many ${symbol}` });
+      toast.error({ title: buy ? "Not enough cash for this order" : acct ? `You hold ${shares(held)} of ${symbol}` : `You don't hold that many ${symbol}` });
       refresh();
     } else {
-      sileo.error({ title: "The order didn't go through. Try again." });
+      toast.error({ title: "The order didn't go through. Try again." });
     }
   }
 

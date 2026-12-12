@@ -5,7 +5,7 @@ import { googleAuthURL, register } from "@/app/lib/api";
 import { AuthShell, AuthLink, Field, GoogleButton, Or } from "@/app/components/ds/Auth";
 import { Button } from "@/app/components/ds/Button";
 var crypto = require("crypto");
-import { sileo } from "sileo";
+import { toast } from "@/app/components/ds/Toast";
 import { useRouter } from "next/navigation";
 
 export default function SignUpPage() {
@@ -23,18 +23,18 @@ export default function SignUpPage() {
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (username === "" || email === "" || password === "") {
-      sileo.error({ title: "Please fill all the fields" });
+      toast.error({ title: "Please fill all the fields" });
       return;
     } else if (!usernameRegex(username)) {
-      sileo.error({ title: "Usernames need at least 3 characters" });
+      toast.error({ title: "Usernames need at least 3 characters" });
       return;
     } else if (!emailRegex(email)) {
-      sileo.error({ title: "Please enter a valid email" });
+      toast.error({ title: "Please enter a valid email" });
       return;
     } else if (password.length < 8) {
       // The server only ever sees a hash of the password, so its own length check can't
       // catch a short one: this is the only place that can.
-      sileo.error({ title: "Passwords need at least 8 characters" });
+      toast.error({ title: "Passwords need at least 8 characters" });
       return;
     }
     var hashedPassword = crypto
@@ -55,14 +55,14 @@ export default function SignUpPage() {
       setLoading(false);
     }
     if (results?.status === 200) {
-      sileo.success({ title: "Account created. Sign in to start." });
+      toast.success({ title: "Account created. Sign in to start." });
       router.push("/login");
     } else if (results?.status === 409) {
-      sileo.error({ title: "That username or email is already taken" });
+      toast.error({ title: "That username or email is already taken" });
     } else if (results?.status === 429) {
-      sileo.error({ title: "Too many tries. Wait a minute and try again." });
+      toast.error({ title: "Too many tries. Wait a minute and try again." });
     } else {
-      sileo.error({ title: "Something went wrong on our side. Try again." });
+      toast.error({ title: "Something went wrong on our side. Try again." });
     }
   }
 

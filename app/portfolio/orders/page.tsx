@@ -10,7 +10,7 @@ import { getOrders, type Order } from "@/app/lib/api";
 import { Button } from "@/app/components/ds/Button";
 import { OrderRow } from "../OrderRow";
 import { WaitingOrders } from "../WaitingOrders";
-import { sileo } from "sileo";
+import { toast } from "@/app/components/ds/Toast";
 import { Download } from "lucide-react";
 import { downloadOrders } from "@/app/lib/orders-csv";
 
@@ -24,8 +24,8 @@ function OrdersPageInner() {
     if (exporting) return;
     setExporting(true);
     downloadOrders()
-      .then((n) => sileo.success({ title: `Saved ${n} ${n === 1 ? "order" : "orders"}` }))
-      .catch(() => sileo.error({ title: "The download didn't work. Try again." }))
+      .then((n) => toast.success({ title: `Saved ${n} ${n === 1 ? "order" : "orders"}` }))
+      .catch(() => toast.error({ title: "The download didn't work. Try again." }))
       .finally(() => setExporting(false));
   };
   const [failed, setFailed] = useState(false);
