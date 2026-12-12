@@ -2,25 +2,74 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Compass, PieChart, Star } from "lucide-react";
 import { NAV, isActive } from "./Navbar";
+import { TAB_ICONS } from "./TabIcons";
 import { SignedIn } from "@/app/components/auth/AuthState";
-import { cn } from "@/app/lib/utils";
-import { SLIDE } from "@/app/components/ds/Segmented";
 import { haptic } from "@/app/lib/haptics";
 
-const ICONS = { "/dashboard": Home, "/stocks": Compass, "/portfolio": PieChart, "/watchlist": Star } as const;
 const HIDE_ON = ["/", "/login", "/signup", "/logout"];
+/** Below this scroll position the bar is always full size. */
+const TOP = 48;
+/** How far you scroll one way before the bar shrinks or grows back. */
+const TRAVEL = 24;
 
 /** Whether this page shows the phone tab bar when signed in: not on the landing or sign-in pages. */
 export function useTabBar() {
   return !HIDE_ON.includes(usePathname());
 }
 
-/** Phone navigation: four tabs pinned to the bottom of the screen. */
+/**
+ * Shrinks the bar while you scroll down and brings it back when you scroll up, the way
+ * iOS's floating tab bar does. Reads the scroll position once per frame.
+ */
+function useMinimized(active: boolean, pathname: string) {
+  const [min, setMin] = useState(false);
+  // A new page starts with the bar full size.
+  useEffect(() => setMin(false), [pathname]);
+  useEffect(() => {
+    if (!active) return;
+    let last = window.scrollY;
+    let travel = 0;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      // The bounce past either end on iPhone isn't a change of direction.
+      if (y < 0 || y > max) return;
+      const d = y - last;
+      last = y;
+      if (y < TOP) {
+        travel = 0;
+        setMin(false);
+        return;
+      }
+      if (d === 0) return;
+      travel = Math.sign(d) === Math.sign(travel) ? travel + d : d;
+      if (travel > TRAVEL) setMin(true);
+      else if (travel < -TRAVEL) setMin(false);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [active]);
+  return [min, setMin] as const;
+}
+
+/**
+ * Phone navigation: a glass capsule floating above the bottom of the screen, with a pill that
+ * slides to the tab you're on. Everything that moves is a transform or an opacity, so the
+ * browser animates it without laying the page out again (styles in globals.css, .tab-bar).
+ */
 export default function TabBar() {
   const pathname = usePathname();
   const show = useTabBar();
+  const [min, setMin] = useMinimized(show, pathname);
   // The pill appears in place on first paint, then slides when the page changes.
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -34,47 +83,47 @@ export default function TabBar() {
   // In the HTML from the start for signed-in visitors (see AuthState), so it never pops in.
   return (
     <SignedIn>
-    {/* Holds space at the end of the page so the fixed bar never covers the footer. */}
-    <div aria-hidden className="tab-bar-space md:hidden h-[calc(4rem+env(safe-area-inset-bottom))]" />
-    <nav
-      aria-label="Main"
-      className="tab-bar md:hidden fixed bottom-0 inset-x-0 z-40 bg-background/90 backdrop-blur-xl border-t border-border pb-[env(safe-area-inset-bottom)]"
-    >
-      <ul className="relative grid grid-cols-4 h-16">
-        {index >= 0 && (
-          <li
-            aria-hidden
-            className="absolute top-[7px] left-0 w-1/4 flex justify-center pointer-events-none"
-            style={{ transform: `translateX(${index * 100}%)`, transition: ready ? `transform ${SLIDE}` : "none" }}
-          >
-            <span className="h-8 w-14 rounded-full bg-brand/10" />
-          </li>
-        )}
-        {NAV.map((n) => {
-          const Icon = ICONS[n.href as keyof typeof ICONS];
-          const on = isActive(pathname, n.href);
-          return (
-            <li key={n.href} className="relative">
-              <Link
-                href={n.href}
-                aria-current={on ? "page" : undefined}
-                style={{ transition: `color ${SLIDE}` }}
-                onClick={() => {
-                  if (!on) haptic("select");
-                }}
-                className={cn(
-                  "h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold",
-                  on ? "text-brand" : "text-muted-foreground"
-                )}
-              >
-                <Icon className="h-[22px] w-[22px]" strokeWidth={on ? 2.25 : 1.75} />
-                {n.label}
-              </Link>
+      {/* Holds space at the end of the page so the bar never covers the footer. Its size
+          never changes, so the page doesn't move when the bar shrinks. */}
+      <div aria-hidden className="tab-bar-space md:hidden" />
+      <nav
+        aria-label="Main"
+        className="tab-bar md:hidden"
+        data-min={min ? "" : undefined}
+        data-ready={ready ? "" : undefined}
+        // Touching the small bar grows it back first, as on iPhone.
+        onPointerDown={() => min && setMin(false)}
+      >
+        <ul>
+          {index >= 0 && (
+            <li aria-hidden className="tab-bar-pill" style={{ transform: `translate3d(${index * 100}%,0,0)` }}>
+              <span />
             </li>
-          );
-        })}
-      </ul>
-    </nav>
+          )}
+          {NAV.map((n) => {
+            const icon = TAB_ICONS[n.href];
+            const on = isActive(pathname, n.href);
+            return (
+              <li key={n.href}>
+                <Link
+                  href={n.href}
+                  aria-current={on ? "page" : undefined}
+                  data-on={on ? "" : undefined}
+                  onClick={() => {
+                    if (!on) haptic("select");
+                  }}
+                >
+                  <span className="tab-bar-icon" aria-hidden>
+                    <svg viewBox="0 0 24 24">{icon.outline}</svg>
+                    <svg viewBox="0 0 24 24">{icon.filled}</svg>
+                  </span>
+                  <span className="tab-bar-label">{n.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </SignedIn>
   );
 }
