@@ -6,11 +6,17 @@ import { titleCase } from "@/app/lib/text";
 // Preview only (never merged): the logo tile at a few corner sizes, inside the row highlight
 // pill (16px corners, 12px in) and inside a fully round chip.
 const SYMS = ["RELIANCE", "TCS", "HDFCBANK", "INFY", "ITC", "SBIN", "BHARTIARTL", "ETERNAL", "IRCTC", "MARUTI", "AXISCADES", "APOLLO", "SANCO", "WINSOME", "BDR", "DESTINY"];
+const TV = ["LICNFNHGP", "GOLDBETA", "MONEXT50", "SIDDHICOTS", "DIGISPICE", "EFACTOR", "VOLTAMP", "RADIANTCMS", "ESSARSHPNG", "MAZDA", "RVTH", "DPSCLTD", "PRAKASHSTL", "IITL", "DENORA", "ENSER", "NHIT", "NATCAPSUQ", "ECAPINSURE", "IPSL", "EQUITASBNK", "RCDL", "NECCLTD", "DREDGECORP", "WALCHANNAG", "RKEC", "GARFIBRES", "INDOCO", "SHANTIGOLD", "SHAKTIPUMP", "DTL", "RTL", "SADBHAV", "MONOPHARMA", "DISHTV", "INDIGRID", "DIFFNKG", "RELTD", "GICHSGFIN", "KINGFA", "NAVKARCORP", "GML", "RAJRILTD", "GALAPREC", "ROSSELLIND", "KSB", "REXPRO", "VIVIANA", "SPCENET", "HATSUN", "FELDVR", "RUSTOMJEE", "SHIVAUM", "HEXATRADEX", "MEGATHERM", "EUROTEXIND", "RATNAMANI", "SURAJLTD", "DUCON", "RITCO", "DRONE", "SEPC", "IBLFL", "PIONEEREMB", "SPAL", "QUADFUTURE", "NEPHROPLUS", "UNICHEMLAB", "LAMOSAIC", "ORIENTCER"];
 const RADII = ["34%"];
 
 export default function Page() {
   return (
     <div className="p-6 grid gap-8 max-w-xl">
+      <div className="flex flex-wrap gap-3">
+        {TV.map((s) => (
+          <Avatar key={s} symbol={s} name={companyName(s)} />
+        ))}
+      </div>
       {RADII.map((r) => (
         <section key={r} style={{ ["--tile-radius" as string]: r }}>
           <div className="text-sm font-semibold mb-3">Corners {r}</div>
