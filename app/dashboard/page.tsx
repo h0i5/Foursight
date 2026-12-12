@@ -99,7 +99,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Indices: small cards. Phones scroll them sideways; wider screens show all of them in a grid. */}
-          <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-px-4 sm:scroll-px-6 md:mx-0 md:px-0 md:overflow-visible">
+          <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 overflow-x-auto overscroll-x-contain no-scrollbar snap-x snap-mandatory scroll-px-4 sm:scroll-px-6 md:mx-0 md:px-0 md:overflow-visible">
             <div className="flex gap-3 w-max md:w-auto md:grid md:grid-cols-3">
               {(indices ?? Array.from({ length: 5 }, () => null)).map((ix, i) => {
                 const info = ix ? indexByName(ix.name) : undefined;
