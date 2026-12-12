@@ -699,7 +699,9 @@ const TOUR: { value: TourTab; label: string; text: string }[] = [
 /** Buy, order book and portfolio as one section with a switch, in place of three. */
 function Tour({ live }: { live: Live }) {
   const [tab, setTab] = useState<TourTab>("buy");
-  const t = TOUR.find((x) => x.value === tab)!;
+  // The order book is empty while the market's shut, so its tab only shows while it's open.
+  const tabs = TOUR.filter((x) => live.open || x.value !== "book");
+  const t = tabs.find((x) => x.value === tab) ?? tabs[0];
   const sym = live.hero?.quote.symbol;
   return (
     <section className="py-20 md:py-28 bg-muted/50">
@@ -710,16 +712,16 @@ function Tour({ live }: { live: Live }) {
             className="mt-8"
             label="Show"
             fill="phone"
-            options={TOUR.map(({ value, label }) => ({ value, label }))}
-            value={tab}
+            options={tabs.map(({ value, label }) => ({ value, label }))}
+            value={t.value}
             onChange={setTab}
           />
           <Lede className="mt-6">{t.text}</Lede>
         </div>
         <div className="w-full min-h-[440px] md:max-w-md md:justify-self-end">
-          {tab === "buy" && <TicketCard live={live} className="max-w-none" />}
-          {tab === "book" && (sym ? <Depth symbol={sym} /> : <Skeleton className="h-56 w-full !rounded-none" />)}
-          {tab === "portfolio" && <PortfolioCard live={live} className="max-w-none" />}
+          {t.value === "buy" && <TicketCard live={live} className="max-w-none" />}
+          {t.value === "book" && (sym ? <Depth symbol={sym} /> : <Skeleton className="h-56 w-full !rounded-none" />)}
+          {t.value === "portfolio" && <PortfolioCard live={live} className="max-w-none" />}
         </div>
       </Wrap>
     </section>
