@@ -2,7 +2,7 @@
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "@/app/components/ds/Toast";
-import { Star } from "lucide-react";
+import { WatchStar } from "@/app/components/ds/WatchStar";
 import { Avatar } from "@/app/components/ds/Avatar";
 import { Change } from "@/app/components/ds/Change";
 import { PriceChart, measured, type Hover } from "@/app/components/ds/PriceChart";
@@ -133,12 +133,12 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
     req.then(
       () => {
         done();
-        toast.success({ title: on ? `${symbol} is on your watchlist` : `Removed ${symbol} from your watchlist`, action: on ? { label: "View", href: "/watchlist" } : undefined });
+        toast.success(on ? { title: "Added to watchlist", action: { label: "View", href: "/watchlist" } } : { title: "Removed from watchlist" });
       },
       () => {
         haptic("error");
         setFollowing(!on);
-        toast.error({ title: on ? "Couldn't add it. Try again." : "Couldn't remove it. Try again." });
+        toast.error({ title: "Watchlist didn't update", description: "Try again in a moment" });
       }
     );
   }, [symbol, following]);
@@ -246,7 +246,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               title="Watchlist (W)"
               className="hit -mr-2 h-11 w-11 shrink-0 grid place-items-center rounded-full hover:bg-muted"
             >
-              <Star className={cn("h-5 w-5 transition-colors", following && "fill-brand text-brand")} strokeWidth={1.75} />
+              <WatchStar on={following} />
             </button>
           </div>
 

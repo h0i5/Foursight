@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { ActionLabel } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
 import { ArrowDownLeft, ArrowUpRight, Ban, Clock, CircleAlert } from "lucide-react";
 import { cancelPending, type PendingOrder } from "@/app/lib/api";
@@ -39,6 +40,8 @@ const STATUS: Record<PendingOrder["status"], { label: string; chip: string; circ
 export function WaitingOrders({ side = "ALL" }: { side?: "ALL" | "BUY" | "SELL" }) {
   const all = usePending();
   const [busy, setBusy] = useState<number | null>(null);
+  // The row someone just cancelled: its status chip rolls into the new word.
+  const [changed, setChanged] = useState<number | null>(null);
   const market = useMarketStatus();
   // "Mon 9:15 AM", from "Market closed · opens Mon at 9:15 AM".
   const opens = market && !market.open ? market.label.split(" · ")[1]?.replace(/^opens /, "").replace(" at ", " ") : null;
@@ -55,11 +58,14 @@ export function WaitingOrders({ side = "ALL" }: { side?: "ALL" | "BUY" | "SELL" 
     haptic("select");
     try {
       const ok = await cancelPending(id);
+      // The row itself shows the outcome: its chip rolls to Cancelled (or Filled).
+      haptic(ok ? "success" : "error");
+      setChanged(id);
       setPendingStatus(id, ok ? "cancelled" : "filled");
-      if (ok) toast.success({ title: "Order cancelled" });
-      else toast.error({ title: "That order has already filled" });
+      if (!ok) toast.error({ title: "It filled before you cancelled" });
     } catch {
-      toast.error({ title: "Couldn't cancel. Try again." });
+      haptic("error");
+      toast.error({ title: "Couldn't cancel", description: "Try again in a moment" });
     } finally {
       setBusy(null);
     }
@@ -96,14 +102,19 @@ export function WaitingOrders({ side = "ALL" }: { side?: "ALL" | "BUY" | "SELL" 
               <div className="text-sm text-muted-foreground">{detail}</div>
             </div>
             <div className="shrink-0 flex flex-col items-end gap-1">
-              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", s.chip)}>{s.label}</span>
+              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap overflow-hidden", s.chip)}>
+                <span key={o.status} className={changed === o.id ? "roll-in" : undefined}>
+                  {s.label}
+                </span>
+              </span>
               {o.status === "queued" && (
                 <button
                   onClick={() => cancel(o.id)}
-                  disabled={busy === o.id}
-                  className="hit text-sm font-medium text-negative hover:underline underline-offset-4 disabled:opacity-50"
+                  aria-busy={busy === o.id || undefined}
+                  data-acting={busy === o.id || undefined}
+                  className="hit text-sm font-medium text-negative hover:underline underline-offset-4"
                 >
-                  {busy === o.id ? "Cancelling…" : "Cancel"}
+                  <ActionLabel phase={busy === o.id ? "busy" : "idle"}>Cancel</ActionLabel>
                 </button>
               )}
             </div>
