@@ -117,18 +117,12 @@ export default function Landing() {
   const live = useLive();
   return (
     <div className="overflow-x-clip">
-      <Hero live={live} />
-      <Tape live={live} />
-      <Scene live={live} />
+      <HeroScene live={live} />
       <Market live={live} />
-      <Ticket live={live} />
-      <Book live={live} />
-      <Portfolio live={live} />
-      <Year live={live} />
-      <Steps />
-      <OpenSource />
+      <Tour live={live} />
+      <Also />
       <Faq />
-      <Closing live={live} />
+      <ClosingPlain />
     </div>
   );
 }
@@ -801,5 +795,37 @@ function NiftyLine({ live, className }: { live: Live; className?: string }) {
         <Skeleton className="inline-block h-3.5 w-56" />
       )}
     </p>
+  );
+}
+
+/** Hero led by the pixel landscape: today's Nifty as hills, the critter awake while the market's open. */
+function HeroScene({ live }: { live: Live }) {
+  return (
+    <section className="pt-10 md:pt-16">
+      <Wrap className="flex flex-col items-center text-center">
+        <NiftyLine live={live} />
+        <h1 className="mt-6 font-display text-[clamp(2.25rem,10.5vw,2.75rem)] leading-[1.04] sm:text-6xl lg:text-[76px] font-semibold tracking-tight max-w-4xl">
+          Trade the real market. <span className="text-brand">Keep your real money.</span>
+        </h1>
+        <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-xl leading-relaxed">
+          Live NSE prices and ₹2.5 lakh of practice money to trade with. It&apos;s free, and you never add a rupee.
+        </p>
+        <div className="mt-9 flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <LinkButton href="/signup" size="lg" className="px-7">
+            Start with ₹2.5 lakh
+          </LinkButton>
+          <LinkButton href="#market" size="lg" variant="secondary" className="px-7">
+            See today&apos;s market
+          </LinkButton>
+        </div>
+        <Proof className="mt-6" />
+      </Wrap>
+      <SceneFrame className="mt-14 md:mt-20">
+        <PixelHills points={live.hills} awake={live.open} className="h-[220px] sm:h-[300px] md:h-[420px]" />
+      </SceneFrame>
+      <Wrap className="py-4 text-sm text-muted-foreground">
+        {live.open ? "The hills are today's Nifty 50, and he's up because the market is." : "The hills are the Nifty 50's last session. The market's shut, so he's asleep."}
+      </Wrap>
+    </section>
   );
 }
