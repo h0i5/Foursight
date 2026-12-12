@@ -19,6 +19,10 @@ const cssRgb = (name: string, alpha = 1) => {
   return v.length === 3 ? `rgba(${v.join(", ")}, ${alpha})` : `rgba(128, 128, 128, ${alpha})`;
 };
 
+/** The app's number font (TASA Orbiter), as the canvas needs it: a real family name, not a CSS variable. */
+const numFont = () =>
+  getComputedStyle(document.body).getPropertyValue("--font-display").trim() || "system-ui, sans-serif";
+
 function theme() {
   const up = cssRgb("--positive");
   const down = cssRgb("--negative");
@@ -64,6 +68,7 @@ export default function CandleChart({
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: th.layout.textColor,
         fontSize: 11,
+        fontFamily: numFont(),
         attributionLogo: false,
       },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
@@ -103,6 +108,10 @@ export default function CandleChart({
       hover.current(cd && p.point ? { t: cd.t, v: cd.c } : null);
     });
 
+    // The canvas draws text once; redraw when the web font is ready so the labels don't keep a fallback font.
+    let live = true;
+    document.fonts?.ready.then(() => live && c.applyOptions({ layout: { fontFamily: numFont() } }));
+
     // Follow the light and dark theme.
     const mo = new MutationObserver(() => {
       const t = theme();
@@ -112,6 +121,7 @@ export default function CandleChart({
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
     return () => {
+      live = false;
       mo.disconnect();
       c.remove();
       chart.current = null;

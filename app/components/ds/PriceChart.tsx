@@ -10,6 +10,7 @@ import { ChartSkeleton } from "./ChartSkeleton";
 import { toCandles } from "./candles";
 import { timeTicks } from "./timeTicks";
 import { haptic } from "@/app/lib/haptics";
+import { price } from "@/app/lib/format";
 
 // The candle library only loads once someone opens the candles view.
 const CandleChart = dynamic(() => import("./CandleChart"), { ssr: false, loading: () => <ChartSkeleton kind="candles" /> });
@@ -36,7 +37,9 @@ const M = { top: 12, right: 6, bottom: 4, left: 6 };
 /**
  * Coinbase-style price chart: one line coloured by direction, a fade under it,
  * no price axis, faint time labels underneath, a dotted line at the previous
- * close and a live dot on 1D.
+ * close and a live dot on 1D. Hover or slide a finger to scrub (the time rides
+ * along with the point); drag with the mouse or use two fingers to measure the
+ * move between two points.
  */
 export function PriceChart({
   data,
@@ -47,6 +50,7 @@ export function PriceChart({
   onHover,
   allowCandles,
   bleed,
+  rupees,
   className,
 }: {
   data: Record<Range, Point[]> | null;
@@ -59,6 +63,8 @@ export function PriceChart({
   allowCandles?: boolean;
   /** On phones, run the chart itself to the screen's edges (the controls keep the page margin). */
   bleed?: boolean;
+  /** Prices are in rupees (stocks), not index points. */
+  rupees?: boolean;
   className?: string;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -92,10 +98,14 @@ export function PriceChart({
 
   // Scrubbing: a mouse hovers, a finger presses and slides. touch-action
   // pan-y leaves vertical swipes to the page, so scrolling past still works.
+  // Measuring: drag with the mouse, or put two fingers on the chart, to see
+  // the change between two points.
   const [idx, setIdx] = useState<number | null>(null);
-  // Pixel x of the scrub point, for the highlight that dims the chart after it.
-  const [cut, setCut] = useState(0);
-  const pressed = useRef(false);
+  const [anchor, setAnchor] = useState<number | null>(null);
+  // Plot width in pixels, for the gradients and masks that follow the scrub point.
+  const [plotW, setPlotW] = useState(0);
+  const mouseDown = useRef<number | null>(null);
+  const fingers = useRef(new Map<number, number>());
   const frame = useRef(0);
   // Haptics while sliding: a light tick for each new point, and a firmer one on reaching
   // the high or the low, or crossing the open/previous-close line. They fire in the same
@@ -120,31 +130,96 @@ export function PriceChart({
     const crossed = base != null && pts[j] && pts[i] && Math.sign(pts[j].v - base) !== Math.sign(pts[i].v - base);
     haptic(hit(extremes.hi) || hit(extremes.lo) || crossed ? "detent" : "tick");
   };
-  const scrubAt = (e: React.PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
+  const indexAt = (clientX: number, r: DOMRect) => {
     const w = r.width - M.left - M.right;
-    const i = Math.max(0, Math.min(pts.length - 1, Math.round(((e.clientX - r.left - M.left) / w) * (pts.length - 1))));
-    // Inside the touch handler itself: iPhones only play the tick during a touch.
-    if (e.pointerType !== "mouse") feel(i);
+    return Math.max(0, Math.min(pts.length - 1, Math.round(((clientX - r.left - M.left) / w) * (pts.length - 1))));
+  };
+  const apply = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    let i: number;
+    let a: number | null = null;
+    if (e.pointerType === "mouse") {
+      i = indexAt(e.clientX, r);
+      a = mouseDown.current;
+    } else {
+      const xs = [...fingers.current.values()];
+      if (!xs.length) return;
+      if (xs.length >= 2) {
+        const p = indexAt(xs[0], r), q = indexAt(xs[1], r);
+        a = Math.min(p, q);
+        i = Math.max(p, q);
+      } else i = indexAt(xs[0], r);
+      // Inside the touch handler itself: iPhones only play the tick during a touch.
+      feel(i);
+    }
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
+      setPlotW(r.width);
       setIdx(i);
-      setCut(M.left + (w * i) / Math.max(1, pts.length - 1));
-      set(pts[i]);
+      setAnchor(a);
+      set(pts[Math.max(i, a ?? i)]);
     });
   };
   const stop = () => {
-    pressed.current = false;
+    mouseDown.current = null;
+    fingers.current.clear();
     lastIdx.current = null;
     cancelAnimationFrame(frame.current);
     setIdx(null);
+    setAnchor(null);
     set(null);
   };
-  const at = idx != null ? pts[idx] : null;
-  const xPct = idx != null && pts.length > 1 ? idx / (pts.length - 1) : 0;
-  const yPct = at ? 1 - (at.v - min) / (max - min) : 0;
+  const handlers = {
+    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType === "mouse") {
+        if (e.button !== 0) return;
+        mouseDown.current = indexAt(e.clientX, e.currentTarget.getBoundingClientRect());
+      } else {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        fingers.current.set(e.pointerId, e.clientX);
+        if (fingers.current.size === 2) haptic("detent");
+      }
+      apply(e);
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType !== "mouse") {
+        if (!fingers.current.has(e.pointerId)) return;
+        fingers.current.set(e.pointerId, e.clientX);
+      }
+      apply(e);
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType === "mouse") {
+        mouseDown.current = null;
+        return apply(e);
+      }
+      fingers.current.delete(e.pointerId);
+      if (fingers.current.size) apply(e);
+      else stop();
+    },
+    onPointerCancel: (e: React.PointerEvent<HTMLDivElement>) => {
+      fingers.current.delete(e.pointerId);
+      if (!fingers.current.size) stop();
+    },
+    onPointerLeave: (e: React.PointerEvent<HTMLDivElement>) => e.pointerType === "mouse" && stop(),
+  };
 
+  const n1 = Math.max(1, pts.length - 1);
+  const xPx = (i: number) => M.left + ((plotW - M.left - M.right) * i) / n1;
+  const xCss = (i: number) => `calc(${M.left}px + (100% - ${M.left + M.right}px) * ${i / n1})`;
+  const yCss = (v: number) => `calc(${M.top}px + (100% - ${M.top + M.bottom}px) * ${1 - (v - min) / (max - min)})`;
+  const at = idx != null ? pts[idx] : null;
   const scrubbing = at != null;
+  const measuring = anchor != null && idx != null && anchor !== idx;
+  const lo = measuring ? Math.min(anchor!, idx!) : 0;
+  const hi = measuring ? Math.max(anchor!, idx!) : 0;
+  const delta = measuring ? pts[hi].v - pts[lo].v : 0;
+  const mColor = delta >= 0 ? "rgb(var(--positive))" : "rgb(var(--negative))";
+  // Line and fill: coloured up to the scrub point and grey after it; while measuring,
+  // coloured by the measured move between the two points and grey outside them.
+  const from = measuring ? xPx(lo) : 0;
+  const to = measuring ? xPx(hi) : idx != null ? xPx(idx) : 0;
+  const lineColor = measuring ? mColor : color;
   const ticks = useMemo(() => timeTicks(pts.map((p) => p.t), range), [pts, range]);
 
   return (
@@ -195,14 +270,16 @@ export function PriceChart({
                   <stop offset="0%" stopColor={color} stopOpacity="var(--chart-fade)" />
                   <stop offset="100%" stopColor={color} stopOpacity={0} />
                 </linearGradient>
-                {/* While scrubbing: the line turns grey after the point and the fill dims. */}
-                <linearGradient id={`line-${id}`} gradientUnits="userSpaceOnUse" x1={cut} x2={cut + 0.5} y1="0" y2="0">
-                  <stop offset="0" stopColor={color} />
-                  <stop offset="1" stopColor="rgb(var(--muted-foreground))" stopOpacity={0.45} />
+                {/* While scrubbing: the line is coloured from `from` to `to` and grey elsewhere, and the fill dims outside it. */}
+                <linearGradient id={`line-${id}`} gradientUnits="userSpaceOnUse" x1={0} x2={Math.max(1, plotW)} y1="0" y2="0">
+                  <stop offset={from / Math.max(1, plotW)} stopColor="rgb(var(--muted-foreground))" stopOpacity={measuring ? 0.45 : 1} />
+                  <stop offset={from / Math.max(1, plotW)} stopColor={lineColor} />
+                  <stop offset={to / Math.max(1, plotW)} stopColor={lineColor} />
+                  <stop offset={to / Math.max(1, plotW)} stopColor="rgb(var(--muted-foreground))" stopOpacity={0.45} />
                 </linearGradient>
                 <mask id={`dim-${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
-                  <rect x="0" y="0" width={cut} height="100%" fill="white" />
-                  <rect x={cut} y="0" width="100%" height="100%" fill="white" fillOpacity={0.3} />
+                  <rect x="0" y="0" width="100%" height="100%" fill="white" fillOpacity={0.3} />
+                  <rect x={from} y="0" width={Math.max(0, to - from)} height="100%" fill="white" />
                 </mask>
               </defs>
               <YAxis hide domain={[min, max]} />
@@ -212,7 +289,7 @@ export function PriceChart({
               <Area
                 type="monotone"
                 dataKey="v"
-                stroke={scrubbing ? `url(#line-${id})` : color}
+                stroke={scrubbing && plotW ? `url(#line-${id})` : color}
                 strokeWidth={2}
                 fill={`url(#fade-${id})`}
                 className={scrubbing ? `dim-${id}` : undefined}
@@ -229,43 +306,59 @@ export function PriceChart({
         {scrubbing && !showCandles && <style>{`.dim-${id} .recharts-area-area{mask:url(#dim-${id})}`}</style>}
         {pts.length > 1 && !showCandles && (
           <div
-            className="absolute inset-0 touch-pan-y select-none"
-            onPointerDown={(e) => {
-              pressed.current = true;
-              if (e.pointerType !== "mouse") e.currentTarget.setPointerCapture(e.pointerId);
-              scrubAt(e);
-            }}
-            onPointerMove={(e) => (e.pointerType === "mouse" || pressed.current) && scrubAt(e)}
-            onPointerUp={(e) => e.pointerType !== "mouse" && stop()}
-            onPointerCancel={stop}
-            onPointerLeave={(e) => e.pointerType === "mouse" && stop()}
+            className="absolute inset-0 touch-pan-y select-none cursor-crosshair"
+            {...handlers}
           >
-            {at && (
-              <>
-                <span
-                  aria-hidden
-                  className="absolute w-px bg-muted-foreground/35 pointer-events-none"
-                  style={{ left: `calc(${M.left}px + (100% - ${M.left + M.right}px) * ${xPct})`, top: M.top, bottom: M.bottom }}
-                />
-                <span
-                  aria-hidden
-                  className="absolute h-2.5 w-2.5 rounded-full ring-2 ring-background pointer-events-none"
-                  style={{
-                    left: `calc(${M.left}px + (100% - ${M.left + M.right}px) * ${xPct})`,
-                    top: `calc(${M.top}px + (100% - ${M.top + M.bottom}px) * ${yPct})`,
-                    transform: "translate(-50%, -50%)",
-                    background: color,
-                  }}
-                />
-              </>
+            {measuring && (
+              <span
+                aria-hidden
+                className="absolute bg-foreground/[0.05] pointer-events-none"
+                style={{ left: xCss(lo), width: `calc((100% - ${M.left + M.right}px) * ${(hi - lo) / n1})`, top: M.top, bottom: M.bottom }}
+              />
             )}
+            {at &&
+              (measuring ? [lo, hi] : [idx!]).map((k) => (
+                <span key={k}>
+                  <span
+                    aria-hidden
+                    className="absolute w-px bg-muted-foreground/35 pointer-events-none"
+                    style={{ left: xCss(k), top: M.top, bottom: M.bottom }}
+                  />
+                  <span
+                    aria-hidden
+                    className="absolute h-2.5 w-2.5 rounded-full ring-2 ring-background pointer-events-none"
+                    style={{ left: xCss(k), top: yCss(pts[k].v), transform: "translate(-50%, -50%)", background: lineColor }}
+                  />
+                </span>
+              ))}
           </div>
         )}
         {range === "1D" && pts.length > 1 && !hover && !showCandles && (
           <LiveDot pts={pts} min={min} max={max} color={color} />
         )}
-        {hover && (
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 text-xs text-muted-foreground num pointer-events-none">
+        {/* The measured move between the two points, over the middle of the span. */}
+        {measuring && !showCandles && (
+          <div
+            className="absolute top-0 -translate-x-1/2 text-center whitespace-nowrap pointer-events-none rounded-lg bg-background/85 px-1.5"
+            style={{ left: `clamp(80px, ${xCss((lo + hi) / 2)}, calc(100% - 80px))` }}
+          >
+            <div className="num text-sm font-semibold" style={{ color: mColor }}>
+              {delta >= 0 ? "+" : "−"}
+              {rupees ? "₹" : ""}
+              {price(Math.abs(delta))} ({delta >= 0 ? "+" : "−"}
+              {Math.abs((delta / pts[lo].v) * 100).toFixed(2)}%)
+            </div>
+            <div className="num text-xs text-muted-foreground">
+              {stamp(pts[lo].t, range)} – {stamp(pts[hi].t, range)}
+            </div>
+          </div>
+        )}
+        {/* The time of the scrub point, riding along with it. The candle view has no point position, so it stays centred. */}
+        {hover && !measuring && (
+          <div
+            className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-xs text-muted-foreground num pointer-events-none"
+            style={{ left: !showCandles && idx != null ? `clamp(52px, ${xCss(idx)}, calc(100% - 52px))` : "50%" }}
+          >
             {stamp(hover.t, range)}
           </div>
         )}
