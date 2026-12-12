@@ -225,15 +225,15 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
                       {q ? (
                         <>
                           <span className="num block font-semibold">{price(q.value)}</span>
-                          <Change change={q.change} changePct={q.changePct} mode="pct" className="text-sm" />
+                          <Change change={q.change} changePct={q.changePct} mode="pct" className="block text-sm" />
                         </>
                       ) : quotes ? (
-                        <span className="text-sm text-muted-foreground">–</span>
+                        <span className="block text-sm leading-[44px] text-muted-foreground">–</span>
                       ) : (
-                        <span className="block space-y-1.5">
-                          <Skeleton className="h-4 w-20 ml-auto" />
-                          <Skeleton className="h-3 w-12 ml-auto" />
-                        </span>
+                        <>
+                          <SkeletonText className="num font-semibold" bar="w-20" />
+                          <SkeletonText className="text-sm" bar="w-12" />
+                        </>
                       )}
                     </span>
                   </Link>

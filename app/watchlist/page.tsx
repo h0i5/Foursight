@@ -95,7 +95,7 @@ function WatchlistPageInner() {
                     right={
                       <div className="text-right shrink-0">
                         <div className="num font-semibold">₹{price(w.ltp)}</div>
-                        <Change change={w.change} changePct={w.changePct} className="text-sm" />
+                        <Change change={w.change} changePct={w.changePct} className="block text-sm" />
                       </div>
                     }
                   />

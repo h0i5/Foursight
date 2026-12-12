@@ -1,8 +1,8 @@
 "use client";
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { onSearchLinkClick, warmSearch } from "@/app/components/search/open";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { Page, Section } from "@/app/components/ds/Section";
 import { StockRow } from "@/app/components/ds/StockRow";
@@ -17,7 +17,6 @@ const MOVERS = 8;
 const BIGGEST = 8;
 
 function Explore() {
-  const params = useSearchParams();
   const router = useRouter();
   const [movers, setMovers] = useState<Movers | null>(null);
   const [failed, setFailed] = useState(false);
@@ -26,11 +25,13 @@ function Explore() {
   const [days, setDays] = useState<Partial<Record<IndexId, Point[]>>>({});
   const [biggest, setBiggest] = useState<MarketCapRow[] | null>(null);
 
-  // Old links to /stocks?search=… go to the new search with the same words.
-  const old = params.get("search");
+  // Old links to /stocks?search=… go to the new search with the same words. Read from the
+  // address after mount, not with useSearchParams: that needs a Suspense boundary, which made the
+  // first paint an empty page (the footer jumped as the page filled in).
   useEffect(() => {
+    const old = new URLSearchParams(window.location.search).get("search");
     if (old) router.replace(`/search?q=${encodeURIComponent(old)}`);
-  }, [old, router]);
+  }, [router]);
   useEffect(() => {
     getIndices().then(setIndices).catch(() => setIndices([]));
     INDICES.forEach((x) => getIndexDay(x.id).then((pts) => setDays((d) => ({ ...d, [x.id]: pts }))).catch(() => {}));
@@ -104,9 +105,5 @@ function Explore() {
 }
 
 export default function StocksPage() {
-  return (
-    <Suspense>
-      <Explore />
-    </Suspense>
-  );
+  return <Explore />;
 }

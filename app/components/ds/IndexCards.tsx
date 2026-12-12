@@ -27,7 +27,7 @@ export function IndexCards({
 }) {
   const card =
     "relative overflow-hidden w-[168px] shrink-0 snap-start md:w-auto rounded-[20px] border border-border p-4 pb-0";
-  const foot = "-mx-4 mt-auto";
+  const foot = "-mx-4 mt-auto flex flex-col";
   return (
     <div
       className={cn(
@@ -50,9 +50,9 @@ export function IndexCards({
               </span>
               <span className="block">
                 <span className="block num text-lg font-semibold leading-tight">{price(ix.value)}</span>
-                <Change change={ix.change} changePct={ix.changePct} mode="pct" className="text-sm" />
+                <Change change={ix.change} changePct={ix.changePct} mode="pct" className="block text-sm" />
               </span>
-              <span className={cn(foot, "block")}>
+              <span className={foot}>
                 {info && !days[info.id] ? (
                   <Skeleton className="h-11 w-full rounded-none" />
                 ) : (
@@ -71,7 +71,7 @@ export function IndexCards({
                 <SkeletonText className="num text-lg font-semibold leading-tight" bar="w-24" />
                 <SkeletonText className="text-sm" bar="w-12" />
               </span>
-              <span className={cn(foot, "block")}>
+              <span className={foot}>
                 <Skeleton className="h-11 w-full rounded-none" />
               </span>
             </div>

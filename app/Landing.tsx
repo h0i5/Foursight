@@ -462,16 +462,18 @@ function HeroStock({ live }: { live: Live }) {
     return (
       // Same layout as the loaded card, so nothing moves when the prices arrive.
       <div className="w-full max-w-md md:justify-self-end min-w-0">
-        <span className="inline-flex items-center gap-2.5">
+        <span className="flex w-fit items-center gap-2.5">
           <span className="h-9 w-9 shrink-0 rounded-full bg-muted animate-pulse" />
           <span className="min-w-0">
             <SkeletonText className="text-sm font-semibold" bar="w-32" />
             <SkeletonText className="text-xs" bar="w-20" />
           </span>
         </span>
-        <div className="text-[32px] md:text-[40px] leading-none font-semibold tracking-tight mt-4">
-          <Skeleton className="inline-block align-top h-[1em] w-48" />
-        </div>
+        {/* The real number, hidden under a bar: the same line box as the loaded price. */}
+        <span className="relative block mt-4">
+          <RollingNumber value="₹0,000.00" className="num block text-[32px] md:text-[40px] leading-none font-semibold tracking-tight invisible" />
+          <Skeleton className="absolute left-0 top-1/2 -translate-y-1/2 h-8 md:h-10 w-48" />
+        </span>
         <div className="text-sm leading-5 mt-2.5 min-h-5">
           <Skeleton className="inline-block align-middle h-3.5 w-32" />
         </div>
@@ -488,7 +490,9 @@ function HeroStock({ live }: { live: Live }) {
   const label = hover ? "" : range === "1D" ? (live.open ? "today" : "at close") : { "1W": "past week", "1M": "past month", "1Y": "past year" }[range];
   return (
     <div className="w-full max-w-md md:justify-self-end min-w-0">
-      <Link href={`/stocks/${encodeURIComponent(q.symbol)}`} className="hit inline-flex items-center gap-2.5 group">
+      {/* flex, not inline-flex: an inline box's height follows its first item's baseline, which
+          moves when the logo replaces the letter, and the price below would jump. */}
+      <Link href={`/stocks/${encodeURIComponent(q.symbol)}`} className="hit flex w-fit items-center gap-2.5 group">
         <Avatar symbol={q.symbol} size={36} />
         <span className="min-w-0">
           <span className="block text-sm font-semibold truncate group-hover:text-brand">{name}</span>

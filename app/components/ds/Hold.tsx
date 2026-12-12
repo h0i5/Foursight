@@ -82,8 +82,10 @@ export function Hold({
       </>
     );
   }
+  // flow-root, like the loading box (overflow-hidden): a child's top or bottom margin stays inside
+  // the block in both states, so the saved height is the height the block really takes.
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={cn("flow-root", className)}>
       {children}
     </div>
   );
