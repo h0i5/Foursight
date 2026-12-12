@@ -21,7 +21,12 @@ function LoginContent() {
   useEffect(() => {
     const error = searchParams?.get("error");
     if (error) {
-      toast.error({ title: "OAuth authentication failed. Please try again." });
+      toast.error({
+        title:
+          error === "oauth_unavailable"
+            ? "Google sign-in isn't available right now. Use your password, or try again later."
+            : "Google sign-in didn't finish. Try again.",
+      });
       // Clean up URL
       router.replace("/login");
     }
