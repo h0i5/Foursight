@@ -9,7 +9,10 @@
 # On a pull request it opens only the pages the change can reach (scripts/load-check-pages.mjs):
 # a change to one page runs that page, signed in and out, at every size and in both themes.
 # Anything every page loads (root layout, navbar, tab bar, shared code, styles, config, this
-# check itself) runs every page. Every push to main, and a run by hand, runs every page.
+# check itself) runs every page, and a change no page loads (docs, other workflows) runs none.
+# Every push to main, and a run by hand, runs every page.
+# Every page runs as six jobs side by side (one per screen size and theme); a few pages run as
+# one job. "Load check result" sums them up as one pass or fail.
 name: Load check
 
 on:
@@ -25,6 +28,7 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request (or to main) cancels the run it replaces.
 concurrency:
   group: load-check-${{ github.ref }}
   cancel-in-progress: true
@@ -33,9 +37,14 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  check:
+  pick:
+    name: Pick the pages
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 5
+    outputs:
+      pages: ${{ steps.pick.outputs.pages }}
+      motion: ${{ steps.pick.outputs.motion }}
+      shards: ${{ steps.pick.outputs.shards }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,20 +53,37 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - name: Pick the pages to check
         id: pick
         run: |
           if [ "${{ github.event_name }}" = pull_request ]; then
             # If the picker can't decide, run every page rather than fewer.
-            node scripts/load-check-pages.mjs HEAD^1 2> why.txt >> "$GITHUB_OUTPUT" \
-              || { echo "Couldn't pick pages, so every page" >> why.txt; printf 'pages=all\nmotion=1\n' >> "$GITHUB_OUTPUT"; }
+            node scripts/load-check-pages.mjs HEAD^1 2> why.txt > out.txt \
+              || { echo "Couldn't pick pages, so every page" >> why.txt; node scripts/load-check-pages.mjs --all > out.txt; }
           else
-            echo "Every page on ${{ github.event_name }}" > why.txt
-            printf 'pages=all\nmotion=1\n' >> "$GITHUB_OUTPUT"
+            node scripts/load-check-pages.mjs --all 2> why.txt > out.txt
+            echo "on ${{ github.event_name }}" >> why.txt
           fi
-          cat why.txt
-          { echo "### Pages checked"; echo "\`\`\`"; cat why.txt; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"
+          cat out.txt >> "$GITHUB_OUTPUT"
+          cat why.txt out.txt
+          { echo "### Pages checked"; echo "\`\`\`"; cat why.txt; grep '^pages=' out.txt; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"
+
+  check:
+    name: Load check (${{ matrix.name }})
+    needs: pick
+    if: needs.pick.outputs.pages != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.pick.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - name: Start the fake backend
         run: (node scripts/load-check.mjs serve > "$RUNNER_TEMP/backend.log" 2>&1 &) && sleep 1
       - name: Build and serve the branch against it
@@ -78,7 +104,10 @@ jobs:
           # Fails the check when a page moves while loading or shows the wrong sign-in state.
           REPORT_ONLY: "0"
           # Empty means every page.
-          PAGES: ${{ steps.pick.outputs.pages != 'all' && steps.pick.outputs.pages || '' }}
+          PAGES: ${{ needs.pick.outputs.pages != 'all' && needs.pick.outputs.pages || '' }}
+          SIZES: ${{ matrix.sizes }}
+          THEMES: ${{ matrix.themes }}
+          WORKERS: ${{ matrix.workers }}
         run: |
           cp "$GITHUB_WORKSPACE/scripts/load-check.mjs" .
           set -o pipefail
@@ -86,7 +115,7 @@ jobs:
       # The phone tab bar stepped through each movement one frame at a time (see motion() in
       # scripts/load-check.mjs). Fails if anything jumps, overshoots or animates layout.
       - name: Check the tab bar's motion frame by frame
-        if: always() && steps.pick.outputs.motion == '1'
+        if: always() && matrix.motion
         working-directory: ${{ runner.temp }}/load
         env:
           MOTION_PRINT: ${{ github.event.inputs.print_frames || '0' }}
@@ -99,17 +128,39 @@ jobs:
       - name: Summary
         if: always()
         working-directory: ${{ runner.temp }}/load
-        # motion.txt is missing when the motion check didn't run, which mustn't fail this step.
-        run: '{ echo "### Load check"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null; echo; echo; cat motion.txt 2>/dev/null || echo "Tab bar motion: not run (the change reaches no page it opens)"; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
+        env:
+          SHARD: ${{ matrix.name }}
+        run: '{ echo "### Load check ($SHARD)"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null; echo; echo; cat motion.txt 2>/dev/null || true; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: load-check
+          name: load-check-${{ matrix.name }}
           path: ${{ runner.temp }}/load/out
           retention-days: 14
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.motion
         with:
           name: tab-bar-motion
           path: ${{ runner.temp }}/load/motion
           retention-days: 14
+          if-no-files-found: ignore
+
+  result:
+    name: Load check result
+    needs: [pick, check]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          PICK: ${{ needs.pick.result }}
+          CHECK: ${{ needs.check.result }}
+          PAGES: ${{ needs.pick.outputs.pages }}
+        run: |
+          echo "pick: $PICK, pages: $PAGES, check: $CHECK"
+          [ "$PICK" = success ] || exit 1
+          # "skipped" only when no page needed checking.
+          if [ "$PAGES" = none ]; then exit 0; fi
+          [ "$CHECK" = success ]

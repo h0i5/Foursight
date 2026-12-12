@@ -170,10 +170,20 @@ async function shoot(browser, base, [w, h], path) {
   return PNG.sync.read(buf);
 }
 
+// PAGES ("stock,login"): only these pages (the CI passes the ones a change can reach).
+// The unknown-stock screen goes with stock.
+const ONLY = process.env.PAGES ? new Set(process.env.PAGES.split(",")) : null;
+const want = (key) => !ONLY || ONLY.has(key) || (key === "unknown-stock" && ONLY.has("stock"));
+// Screens shot side by side, each a fresh context on main and then on the branch.
+const WORKERS = Math.max(1, Number(process.env.WORKERS ?? 3));
+
 const browser = await chromium.launch();
 const rows = [];
-for (const size of SIZES) {
-  for (const [key, path] of PAGES) {
+const jobs = SIZES.flatMap((size) => PAGES.filter(([key]) => want(key)).map(([key, path]) => ({ size, key, path })));
+await Promise.all(Array.from({ length: WORKERS }, () => worker()));
+async function worker() {
+  for (let job; (job = jobs.shift()); ) {
+    const { size, key, path } = job;
     const tag = `${key}-${size[0]}`;
     const a = await shoot(browser, MAIN, size, path);
     const b = await shoot(browser, BRANCH, size, path);
@@ -197,6 +207,7 @@ for (const size of SIZES) {
   }
 }
 await browser.close();
+rows.sort((a, b) => a.tag.localeCompare(b.tag, "en", { numeric: true }));
 
 const differ = rows.filter((r) => r.changed);
 console.log(`\n${rows.length} screens compared, ${differ.length} differ.`);

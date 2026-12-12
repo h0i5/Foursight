@@ -27,7 +27,8 @@
 // Screenshots of the first frames and the settled page are saved for every failure, and
 // for every page when SHOTS=1.
 // Exits 1 when anything fails, unless REPORT_ONLY=1.
-// Env: SIZES ("390x844,1440x900"), THEMES ("light,dark"), PAGES ("home,stock"), CLS_LIMIT.
+// Env: SIZES ("390x844,1440x900"), THEMES ("light,dark"), PAGES ("home,stock"), CLS_LIMIT,
+//      WORKERS (pages loading side by side per size, default 1).
 import fs from "node:fs";
 import http from "node:http";
 
@@ -271,6 +272,9 @@ async function run() {
   const SIZES = (process.env.SIZES ?? "390x844,1440x900,1920x1080").split(",").map((s) => s.split("x").map(Number));
   const THEMES = (process.env.THEMES ?? "light,dark").split(",");
   const ONLY = process.env.PAGES ? new Set(process.env.PAGES.split(",")) : null;
+  // Pages loading side by side per screen size. The CI shards use 3 (one size, one theme,
+  // three pages at a time), the same load on the runner as three sizes one page at a time.
+  const WORKERS = Math.max(1, Number(process.env.WORKERS ?? 1));
 
   const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const TOKEN = `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ username: "tester", clientID: "c-test", email: "tester@example.com", exp: 4102444800 })}.sig`;
@@ -510,11 +514,17 @@ async function run() {
   // One worker per screen size, side by side.
   await Promise.all(SIZES.map(([w, h]) => runSize(w, h)));
   async function runSize(w, h) {
-  for (const signedIn of [false, true]) {
-    for (const [key, path] of signedIn ? PRIVATE : PUBLIC) {
-      if (ONLY && !ONLY.has(key)) continue;
+  const jobs = [];
+  for (const signedIn of [false, true])
+    for (const [key, path] of signedIn ? PRIVATE : PUBLIC)
+      if (!ONLY || ONLY.has(key)) for (const theme of THEMES) jobs.push({ signedIn, key, path, theme });
+  // WORKERS pages load side by side at this size, each in its own browser context.
+  await Promise.all(Array.from({ length: WORKERS }, () => worker()));
+  async function worker() {
+    for (let job; (job = jobs.shift()); ) {
+      const { signedIn, key, path, theme } = job;
       {
-        for (const theme of THEMES) {
+        {
           const tag = `${signedIn ? "in" : "out"}-${key}-${w}-${theme}`;
           const ctx = await browser.newContext({
             viewport: { width: w, height: h },
