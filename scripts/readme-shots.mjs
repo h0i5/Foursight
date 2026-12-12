@@ -169,16 +169,15 @@ async function shoot() {
   const OUT = process.argv[3] || "screenshots";
   fs.mkdirSync(OUT, { recursive: true });
 
-  // [name, path, signed in]
+  // [name, path, signed in, devices], as the README uses them.
   const PAGES = [
-    ["landing", "/", false],
-    ["dashboard", "/dashboard", true],
-    ["stock", "/stocks/RELIANCE", true],
-    ["portfolio", "/portfolio", true],
-    ["watchlist", "/watchlist", true],
-    ["topmovers", "/topmovers", true],
-    ["explore", "/stocks", true],
-    ["index", "/indices/nifty-50", true],
+    ["landing", "/", false, ["desktop"]],
+    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
+    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
+    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
+    ["topmovers", "/topmovers", true, ["desktop"]],
+    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
+    ["watchlist", "/watchlist", true, ["desktop"]],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
@@ -198,9 +197,10 @@ async function shoot() {
   }));
 
   const browser = await chromium.launch();
-  for (const [name, path, signedIn] of PAGES) {
+  for (const [name, path, signedIn, devices] of PAGES) {
     if (ONLY && !ONLY.has(name)) continue;
-    for (const [device, d] of Object.entries(DEVICES)) {
+    for (const device of devices) {
+      const d = DEVICES[device];
       for (const theme of ["light", "dark"]) {
         const ctx = await browser.newContext({
           viewport: d.viewport,
