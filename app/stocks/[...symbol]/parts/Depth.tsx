@@ -1,4 +1,5 @@
 "use client";
+import { AutoHeight } from "@/app/components/ds/AutoHeight";
 import { useEffect, useMemo, useState } from "react";
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { getDepth, type Depth as DepthData, type DepthLevel } from "@/app/lib/api";
@@ -43,6 +44,7 @@ export function Depth({ symbol, view: initial = "table", switcher = true }: { sy
           ]}
         />
       )}
+      <AutoHeight>
       {!d ? (
         <div className="h-56" />
       ) : empty ? (
@@ -79,6 +81,7 @@ export function Depth({ symbol, view: initial = "table", switcher = true }: { sy
           </div>
         </>
       )}
+      </AutoHeight>
     </div>
   );
 }

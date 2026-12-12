@@ -1,4 +1,5 @@
 "use client";
+import { AutoHeight } from "@/app/components/ds/AutoHeight";
 import { RequireLogin } from "@/app/components/ds/RequireLogin";
 import { useEffect, useMemo, useState } from "react";
 import { Page, PageTitle } from "@/app/components/ds/Section";
@@ -91,6 +92,7 @@ function OrdersPageInner() {
         )}
       </div>
       <WaitingOrders />
+      <AutoHeight>
       {failed && !orders ? (
         <LoadError what="your orders" onRetry={() => setAttempt((n) => n + 1)} />
       ) : !orders ? (
@@ -114,6 +116,7 @@ function OrdersPageInner() {
       ) : (
         <Empty title="No orders yet" body="When you buy or sell, each trade shows up here." action="Explore stocks" href="/stocks" />
       )}
+      </AutoHeight>
     </Page>
   );
 }

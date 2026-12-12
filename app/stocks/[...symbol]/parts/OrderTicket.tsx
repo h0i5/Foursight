@@ -1,11 +1,12 @@
 "use client";
+import { Reveal } from "@/app/components/ds/AutoHeight";
 import { useEffect, useState } from "react";
 import { toast } from "@/app/components/ds/Toast";
 import { Minus, Plus } from "lucide-react";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Button } from "@/app/components/ds/Button";
 import { haptic } from "@/app/lib/haptics";
-import { getAccount, ordersWaitForOpen, placeOrder, MAX_ORDER_QUANTITY, type Account } from "@/app/lib/api";
+import { ACCOUNT_CHANGED, getAccount, ordersWaitForOpen, placeOrder, MAX_ORDER_QUANTITY, type Account } from "@/app/lib/api";
 import { rupees, price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { deliveryCharges } from "@/app/lib/charges";
@@ -76,6 +77,7 @@ export function OrderTicket({
     } else if (res === "ok") {
       toast.success({ title: `${buy ? "Bought" : "Sold"} ${qty} ${symbol}`, action: { label: "View", href: "/portfolio" } });
       refresh();
+      window.dispatchEvent(new Event(ACCOUNT_CHANGED));
       onDone?.();
     } else if (res === "signedOut") {
       toast.error({ title: "Sign in again to place orders" });
@@ -168,21 +170,23 @@ export function OrderTicket({
         </div>
       </dl>
 
-      {closed && (
-        <p className="text-sm text-muted-foreground -mb-2">
-          {waits
-            ? "The market's closed, so this order waits and fills at the open. You can cancel it until then."
-            : "The market's closed, so this fills now at the last price."}
-        </p>
-      )}
-      <Button type="submit" size="lg" variant={buy ? "primary" : "danger"} disabled={busy || qty <= 0 || tooMuch}>
-        {busy ? "Placing order…" : `${buy ? "Buy" : "Sell"} ${qty || ""} ${symbol}`}
-      </Button>
-      {tooMuch && (
-        <p className="text-sm text-negative text-center -mt-2">
-          {buy ? "That's more than your cash." : held ? `You hold ${shares(held)}.` : `You don't hold any ${symbol}.`}
-        </p>
-      )}
+      <div>
+        <Reveal show={closed}>
+          <p className="text-sm text-muted-foreground pb-3">
+            {waits
+              ? "The market's closed, so this order waits and fills at the open. You can cancel it until then."
+              : "The market's closed, so this fills now at the last price."}
+          </p>
+        </Reveal>
+        <Button type="submit" size="lg" className="w-full" variant={buy ? "primary" : "danger"} disabled={busy || qty <= 0 || tooMuch}>
+          {busy ? "Placing order…" : `${buy ? "Buy" : "Sell"} ${qty || ""} ${symbol}`}
+        </Button>
+        <Reveal show={tooMuch}>
+          <p className="text-sm text-negative text-center pt-3">
+            {buy ? "That's more than your cash." : held ? `You hold ${shares(held)}.` : `You don't hold any ${symbol}.`}
+          </p>
+        </Reveal>
+      </div>
     </form>
   );
 }

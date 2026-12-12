@@ -1,4 +1,5 @@
 "use client";
+import { AutoHeight } from "@/app/components/ds/AutoHeight";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -111,6 +112,7 @@ export default function DashboardPage() {
               ]}
             />
             {/* Gainers and losers side by side on laptops, one under the other on phones. */}
+            <AutoHeight>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
               {(
                 [
@@ -133,6 +135,7 @@ export default function DashboardPage() {
                 );
               })}
             </div>
+            </AutoHeight>
           </Section>
 
           {/* Market cap */}

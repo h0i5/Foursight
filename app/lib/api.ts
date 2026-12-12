@@ -225,7 +225,21 @@ export async function getDepth(symbol: string): Promise<Depth> {
  * Cash, holdings and the newest `orderLimit` orders. Pass only as many orders
  * as the page shows (0 for none): each one is a database read.
  */
-export async function getAccount(orderLimit: number): Promise<Account> {
+export function getAccount(orderLimit: number): Promise<Account> {
+  // Two parts of one page asking at once (the stock page's position and its order ticket)
+  // share one request, since each is a database read.
+  const live = accountInFlight.get(orderLimit);
+  if (live) return live;
+  const req = fetchAccount(orderLimit).finally(() => accountInFlight.delete(orderLimit));
+  accountInFlight.set(orderLimit, req);
+  return req;
+}
+const accountInFlight = new Map<number, Promise<Account>>();
+
+/** Fired after an order fills, so anything showing holdings can read them again. */
+export const ACCOUNT_CHANGED = "fs:account-changed";
+
+async function fetchAccount(orderLimit: number): Promise<Account> {
   const d = await post("/auth/getAccountDetails", { orderLimit }, true);
   return {
     holdings: (d?.scrips ?? [])
