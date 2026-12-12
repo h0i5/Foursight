@@ -1,16 +1,21 @@
 # Puts main live on Vercel at most every 30 minutes, so a busy day of merges stays under
 # Vercel's free limit of 100 deployments a day (at most 48 from this workflow).
 #
-# Every half hour it compares main with the `vercel-live` tag (the last commit it sent to
-# Vercel). If main has moved, it calls the Vercel deploy hook and moves the tag. Nothing new on
-# main means no deploy. To ship straight away, run it from the Actions tab ("Run workflow").
+# Each push to main starts a run. If the last deploy was more than 30 minutes ago, it deploys
+# straight away. Otherwise it waits until 30 minutes have passed and then deploys whatever main
+# is by then; a newer push cancels the waiting run and takes its place, so a burst of merges
+# becomes one deploy. The half-hourly schedule is only a backup, since GitHub often skips it.
+# To ship straight away, run it from the Actions tab ("Run workflow").
+#
+# The `vercel-live` tag marks the last commit sent to Vercel, and its date is when it was sent.
 #
 # Needs one secret, VERCEL_DEPLOY_HOOK: the URL from Vercel > Project > Settings > Git >
-# Deploy Hooks, for branch main. Without it the workflow only reports what it would do.
-# Vercel's own deploy on every push to main is turned off in vercel.json once the hook works.
+# Deploy Hooks, for branch main. Vercel's own deploy on every push to main is off in vercel.json.
 name: Deploy
 
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
@@ -20,25 +25,42 @@ permissions:
 
 concurrency:
   group: vercel-deploy
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 40
     env:
       HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+      GAP: 1800
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 1
 
+      - name: Wait until 30 minutes after the last deploy
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          git fetch -q --depth=1 origin "+refs/tags/vercel-live:refs/tags/vercel-live" || true
+          last=$(git for-each-ref --format='%(taggerdate:unix)' refs/tags/vercel-live)
+          now=$(date +%s)
+          wait=$(( ${last:-0} + GAP - now ))
+          if [ "$wait" -gt 0 ]; then
+            echo "Last deploy was $(( now - last ))s ago; waiting ${wait}s."
+            sleep "$wait"
+          else
+            echo "Last deploy was long enough ago."
+          fi
+
       - name: Has main moved since the last deploy?
         id: check
         run: |
-          head=$(git rev-parse HEAD)
-          live=$(git ls-remote --tags origin refs/tags/vercel-live | cut -f1)
+          git fetch -q --depth=1 origin main
+          git fetch -q --depth=1 origin "+refs/tags/vercel-live:refs/tags/vercel-live" || true
+          head=$(git rev-parse origin/main)
+          live=$(git rev-parse -q --verify "refs/tags/vercel-live^{commit}" || true)
           echo "main: $head"
           echo "live: ${live:-none}"
           if [ "$head" = "$live" ]; then
@@ -57,6 +79,8 @@ jobs:
             exit 0
           fi
           curl -fsS -X POST "$HOOK" -o /dev/null -w "Vercel answered %{http_code}\n"
-          git tag -f vercel-live "${{ steps.check.outputs.head }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f -a vercel-live -m "Sent to Vercel" "${{ steps.check.outputs.head }}"
           git push -f origin refs/tags/vercel-live
           echo "Sent ${{ steps.check.outputs.head }} to Vercel." >> "$GITHUB_STEP_SUMMARY"
