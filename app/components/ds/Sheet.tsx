@@ -4,8 +4,8 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { haptic } from "@/app/lib/haptics";
+import { isPhone, useSheetMotion } from "./sheet-motion";
 
-const phone = () => window.matchMedia("(max-width: 639px)").matches;
 // Past the top, the sheet gives a little and then resists, like iOS.
 const rubber = (d: number) => 48 * (1 - 1 / (d / 160 + 1));
 
@@ -15,36 +15,28 @@ const rubber = (d: number) => 48 * (1 - 1 / (d / 160 + 1));
  * to dismiss, or let go and it springs back. The back gesture, Escape and a
  * tap outside also close it.
  */
-export function Sheet({ open, onClose, title, children, className }: { open: boolean; onClose: () => void; title?: string; children: React.ReactNode; className?: string }) {
+export function Sheet(props: { open: boolean; onClose: () => void; title?: string; children: React.ReactNode; className?: string }) {
+  const [mounted, setMounted] = useState(props.open);
+  // Mount as soon as it opens; stay mounted until the close has played out.
+  if (props.open && !mounted) setMounted(true);
+  if (!mounted || typeof document === "undefined") return null;
+  return createPortal(<Panel {...props} onHidden={() => setMounted(false)} />, document.body);
+}
+
+function Panel({ open, onClose, onHidden, title, children, className }: { open: boolean; onClose: () => void; onHidden: () => void; title?: string; children: React.ReactNode; className?: string }) {
   const close = useRef(onClose);
   useLayoutEffect(() => {
     close.current = onClose;
   });
-  const [mounted, setMounted] = useState(open);
-  const [shown, setShown] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const [scrolls, setScrolls] = useState(false);
+  const motion = useSheetMotion({ open, panel, scrim, onHidden });
 
-  // Mount, then slide in on the next frame; slide out, then unmount.
-  useEffect(() => {
-    if (open) {
-      setMounted(true);
-      let b = 0;
-      const a = requestAnimationFrame(() => (b = requestAnimationFrame(() => setShown(true))));
-      return () => (cancelAnimationFrame(a), cancelAnimationFrame(b));
-    }
-    setShown(false);
-    const t = setTimeout(() => setMounted(false), 320);
-    return () => clearTimeout(t);
-  }, [open]);
-
-  useEffect(() => {
-    if (!shown) return;
+  useLayoutEffect(() => {
     panel.current?.focus({ preventScroll: true });
-    if (phone()) haptic("snap");
-  }, [shown]);
+  }, []);
 
   // While open: Escape, the back gesture, and no page scroll behind.
   useEffect(() => {
@@ -76,44 +68,20 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
   // handle and title still drag it.
   useLayoutEffect(() => {
     const el = body.current;
-    if (!mounted || !el) return;
+    if (!el) return;
     const check = () => setScrolls(el.scrollHeight > el.clientHeight + 1);
     check();
     const ro = new ResizeObserver(check);
     ro.observe(el);
     for (const c of Array.from(el.children)) ro.observe(c);
     return () => ro.disconnect();
-  }, [mounted, children]);
+  }, [children]);
 
   const drag = useRef<{ id: number; y0: number; y: number; t: number; v: number; on: boolean } | null>(null);
   const dragged = useRef(false);
-  const move = (dy: number) => {
-    const p = panel.current!, s = scrim.current!;
-    const off = dy >= 0 ? dy : -rubber(-dy);
-    p.style.transition = s.style.transition = "none";
-    p.style.transform = `translateY(${off}px)`;
-    s.style.opacity = String(Math.max(0, 1 - off / p.offsetHeight));
-  };
-  const release = (dismiss: boolean) => {
-    const p = panel.current!, s = scrim.current!;
-    p.style.transition = s.style.transition = "";
-    dragged.current = true;
-    setTimeout(() => (dragged.current = false), 0);
-    haptic(dismiss ? "snap" : "tick");
-    if (dismiss) {
-      // Carry on from where the finger let go, at the speed it was moving.
-      p.style.transform = "translateY(100%)";
-      s.style.opacity = "0";
-      close.current();
-    } else {
-      p.style.transform = "translateY(0)";
-      s.style.opacity = "";
-      p.addEventListener("transitionend", () => (p.style.transform = ""), { once: true });
-    }
-  };
 
   const onDown = (e: React.PointerEvent) => {
-    if (!phone() || e.button !== 0) return;
+    if (!open || !isPhone() || e.button !== 0) return;
     const t = e.target as HTMLElement;
     if (t.closest("input,textarea,select,[contenteditable]")) return;
     if (scrolls && body.current?.contains(t)) return;
@@ -132,7 +100,7 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
     if (dt > 0) d.v = 0.7 * ((e.clientY - d.y) / dt) + 0.3 * d.v;
     d.y = e.clientY;
     d.t = e.timeStamp;
-    move(dy);
+    motion.follow(dy >= 0 ? dy : -rubber(-dy));
   };
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
@@ -141,20 +109,17 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
     if (!d.on) return;
     const dy = e.clientY - d.y0;
     const h = panel.current!.offsetHeight;
-    release(e.type === "pointerup" && dy > 0 && (dy > h * 0.35 || (d.v > 0.5 && dy > 24)));
+    const dismiss = e.type === "pointerup" && dy > 0 && (dy > h * 0.35 || (d.v > 0.5 && dy > 24));
+    dragged.current = true;
+    setTimeout(() => (dragged.current = false), 0);
+    haptic(dismiss ? "snap" : "tick");
+    motion.release(dismiss, d.v);
+    if (dismiss) close.current();
   };
 
-  if (!mounted || typeof document === "undefined") return null;
-  return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center">
-      <div
-        ref={scrim}
-        onClick={() => close.current()}
-        className={cn(
-          "absolute inset-0 bg-black/50 touch-none transition-opacity duration-300 motion-reduce:transition-none",
-          shown ? "opacity-100" : "opacity-0"
-        )}
-      />
+  return (
+    <div className={cn("fixed inset-0 z-[60] flex items-end sm:items-center justify-center", !open && "pointer-events-none")}>
+      <div ref={scrim} onClick={() => close.current()} className="absolute inset-0 bg-black/50 touch-none" />
       <div
         ref={panel}
         role="dialog"
@@ -167,10 +132,8 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
         onPointerCancel={onUp}
         onClickCapture={(e) => dragged.current && e.stopPropagation()}
         className={cn(
-          "relative w-full sm:max-w-md max-h-[92dvh] flex flex-col bg-background outline-none touch-none",
+          "relative w-full sm:max-w-md max-h-[92dvh] flex flex-col bg-background outline-none touch-none will-change-transform",
           "rounded-t-[28px] sm:rounded-[28px] shadow-2xl",
-          "transition-[transform,opacity] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none",
-          shown ? "translate-y-0 sm:opacity-100 sm:scale-100" : "translate-y-full sm:translate-y-0 sm:opacity-0 sm:scale-95",
           className
         )}
       >
@@ -205,7 +168,6 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
           {children}
         </div>
       </div>
-    </div>,
-    document.body
+    </div>
   );
 }

@@ -8,6 +8,7 @@ import { getMovers, type Mover } from "@/app/lib/api";
 import { clearRecentSearches, rememberSearch, recentSearches, searchStocks } from "@/app/lib/search";
 import { cn } from "@/app/lib/utils";
 import { haptic } from "@/app/lib/haptics";
+import { isPhone, useSheetMotion } from "@/app/components/ds/sheet-motion";
 
 // Top movers for the empty state, kept for a minute so reopening search doesn't refetch.
 let moversCache: { at: number; list: Mover[] } | null = null;
@@ -175,38 +176,25 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
   );
 }
 
-const phone = () => window.matchMedia("(max-width: 639px)").matches;
-
 /**
  * Search over the current page. On phones, a full-screen sheet that slides up; drag the
  * handle or the top bar down, tap Cancel, or use the back gesture to close it. On larger
  * screens, a centred box over a dimmed page; Escape, ⌘K or a click outside closes it.
- * It lives at /search, so closing is going back.
+ * It lives at /search, so closing is going back, once the close has played out.
  */
 export function SearchOverlay({ initial }: { initial?: string }) {
   const router = useRouter();
-  const [shown, setShown] = useState(false);
+  const [open, setOpen] = useState(true);
   const panel = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
-  const closing = useRef(false);
-
-  const close = () => {
-    if (closing.current) return;
-    closing.current = true;
-    setShown(false);
-    setTimeout(() => router.back(), phone() ? 220 : 120);
-  };
+  const motion = useSheetMotion({ open, panel, scrim, onHidden: () => router.back(), scale: 0.98 });
+  const close = () => setOpen(false);
 
   useEffect(() => {
-    let b = 0;
-    const a = requestAnimationFrame(() => (b = requestAnimationFrame(() => setShown(true))));
-    if (phone()) haptic("snap");
     const html = document.documentElement;
     const prev = [document.body.style.overflow, html.style.overflow];
     document.body.style.overflow = html.style.overflow = "hidden";
     return () => {
-      cancelAnimationFrame(a);
-      cancelAnimationFrame(b);
       [document.body.style.overflow, html.style.overflow] = prev;
     };
   }, []);
@@ -214,7 +202,7 @@ export function SearchOverlay({ initial }: { initial?: string }) {
   // Drag the top of the sheet down to dismiss it, like the other sheets.
   const drag = useRef<{ id: number; y0: number; y: number; t: number; v: number; on: boolean } | null>(null);
   const onDown = (e: React.PointerEvent) => {
-    if (!phone() || e.button !== 0) return;
+    if (!open || !isPhone() || e.button !== 0) return;
     // The list scrolls; the handle and the bar around the field drag.
     if ((e.target as HTMLElement).closest("input,button,#search-list")) return;
     drag.current = { id: e.pointerId, y0: e.clientY, y: e.clientY, t: e.timeStamp, v: 0, on: false };
@@ -232,9 +220,7 @@ export function SearchOverlay({ initial }: { initial?: string }) {
     if (dt > 0) d.v = 0.7 * ((e.clientY - d.y) / dt) + 0.3 * d.v;
     d.y = e.clientY;
     d.t = e.timeStamp;
-    const p = panel.current!;
-    p.style.transition = "none";
-    p.style.transform = `translateY(${dy}px)`;
+    motion.follow(dy);
   };
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
@@ -242,25 +228,15 @@ export function SearchOverlay({ initial }: { initial?: string }) {
     drag.current = null;
     if (!d.on) return;
     const dy = e.clientY - d.y0;
-    const p = panel.current!;
-    p.style.transition = "";
-    if (e.type === "pointerup" && (dy > p.offsetHeight * 0.25 || (d.v > 0.5 && dy > 24))) {
-      haptic("snap");
-      p.style.transform = "translateY(100%)";
-      close();
-    } else {
-      haptic("tick");
-      p.style.transform = "";
-    }
+    const dismiss = e.type === "pointerup" && (dy > panel.current!.offsetHeight * 0.25 || (d.v > 0.5 && dy > 24));
+    haptic(dismiss ? "snap" : "tick");
+    motion.release(dismiss, d.v);
+    if (dismiss) close();
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex sm:items-start justify-center sm:pt-[12vh] sm:px-4">
-      <div
-        ref={scrim}
-        onClick={close}
-        className={cn("absolute inset-0 bg-black/50 transition-opacity duration-200 motion-reduce:transition-none", shown ? "opacity-100" : "opacity-0")}
-      />
+    <div className={cn("fixed inset-0 z-[60] flex sm:items-start justify-center sm:pt-[12vh] sm:px-4", !open && "pointer-events-none")}>
+      <div ref={scrim} onClick={close} className="absolute inset-0 bg-black/50" />
       <div
         ref={panel}
         onPointerDown={onDown}
@@ -271,10 +247,8 @@ export function SearchOverlay({ initial }: { initial?: string }) {
         aria-modal="true"
         aria-label="Search stocks"
         className={cn(
-          "relative w-full h-[100dvh] sm:h-auto sm:max-h-[min(560px,76vh)] sm:max-w-xl flex flex-col bg-background",
-          "pt-[env(safe-area-inset-top)] sm:pt-0 sm:rounded-[28px] sm:shadow-2xl sm:ring-1 sm:ring-border",
-          "transition-[transform,opacity] duration-200 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none",
-          shown ? "translate-y-0 sm:opacity-100 sm:scale-100" : "translate-y-full sm:translate-y-0 sm:opacity-0 sm:scale-[.98]"
+          "relative w-full h-[100dvh] sm:h-auto sm:max-h-[min(560px,76vh)] sm:max-w-xl flex flex-col bg-background will-change-transform",
+          "pt-[env(safe-area-inset-top)] sm:pt-0 sm:rounded-[28px] sm:shadow-2xl sm:ring-1 sm:ring-border"
         )}
       >
         <div className="sm:hidden touch-none shrink-0">
