@@ -32,8 +32,10 @@ import {
 } from "@/app/lib/api";
 import { pct, price, rupees, signedRupees } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
-import { indexHref } from "@/app/lib/indices";
+import { INDICES, indexHref } from "@/app/lib/indices";
+import { IndexIcon } from "@/app/components/ds/IndexIcon";
 
+const indexInfo = (name: string) => INDICES.find((x) => x.name === name);
 const REFRESH_MS = 60_000;
 const START_CASH = 250000;
 // An ETF that tracks the Nifty 50. Its intraday line draws the hills.
@@ -504,10 +506,13 @@ function Market({ live }: { live: Live }) {
           {(ix.length ? ix : [null, null]).map((i, k) => (
             <div key={i?.name ?? k} className="py-1 md:py-0">
               {i ? (
-                <Link href={indexHref(i.name) ?? "/stocks"} className="flex flex-wrap items-baseline gap-x-3 md:block rounded-xl -mx-2 px-2 py-2 md:py-1 hover:bg-muted/50 transition-colors">
-                  <div className="text-muted-foreground truncate min-w-0">{i.name}</div>
+                <Link href={indexHref(i.name) ?? "/stocks"} className="flex flex-wrap items-center gap-x-3 md:block rounded-xl -mx-2 px-2 py-2 md:py-1 hover:bg-muted/50 transition-colors">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {indexInfo(i.name) && <IndexIcon info={indexInfo(i.name)!} size={28} />}
+                    <span className="text-muted-foreground truncate">{i.name}</span>
+                  </div>
                   <div className="ml-auto md:ml-0 flex items-baseline gap-3 md:block whitespace-nowrap">
-                    <div className="num text-lg md:text-3xl font-semibold md:mt-1">{price(i.value)}</div>
+                    <div className="num text-lg md:text-3xl font-semibold md:mt-2">{price(i.value)}</div>
                     <Change change={i.change} changePct={i.changePct} mode="pct" className="md:hidden" />
                     <Change change={i.change} changePct={i.changePct} unit="points" className="hidden md:block mt-1" />
                   </div>
