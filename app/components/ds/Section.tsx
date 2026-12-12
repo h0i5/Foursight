@@ -2,11 +2,12 @@ import { cn } from "@/app/lib/utils";
 import Link from "next/link";
 
 /** A titled section. No box around it: space and the heading do the grouping. */
-export function Section({ title, action, href, children, className }: { title: string; action?: string; href?: string; children: React.ReactNode; className?: string }) {
+export function Section({ title, action, href, aside, children, className }: { title: string; action?: string; href?: string; aside?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("min-w-0", className)}>
-      <div className="flex items-center justify-between gap-4 mb-3">
+      <div className={cn("flex justify-between gap-4 mb-3", aside ? "items-end" : "items-center")}>
         <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
+        {aside}
         {action && href && (
           <Link href={href} className="hit text-sm font-semibold text-brand hover:underline underline-offset-4">
             {action}
