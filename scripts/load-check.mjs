@@ -486,6 +486,9 @@ async function run() {
       if (!r.width || !r.height) continue;
       for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
         const cs = getComputedStyle(p);
+        // Inside a sideways scroller (the index cards on phones), part of a row out of view
+        // is scrolled away, not cut off.
+        if (/(auto|scroll)/.test(cs.overflowX)) break;
         if (!/(hidden|clip)/.test(cs.overflowX)) continue;
         const b = p.getBoundingClientRect();
         const left = b.left + (parseFloat(cs.borderLeftWidth) || 0);

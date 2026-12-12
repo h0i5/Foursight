@@ -16,7 +16,6 @@ const CASES = [
   ["watchlist-phone", "/watchlist", 390, (p) => p.locator("main a[href^='/stocks/']").nth(1)],
   ["index-other-indices", "/indices/nifty-50", 1440, (p) => p.locator("section:has(h2:text-is('Other indices')) a").nth(1)],
   ["index-moving-today", "/indices/nifty-50", 1440, (p) => p.locator("section:has(h2:text-is('Moving today')) a[href^='/stocks/']").nth(1)],
-  ["dashboard-moving-today", "/dashboard", 1440, (p) => p.locator("section:has(h2:text-is('Moving today')) a[href^='/stocks/']").nth(1)],
   ["topmovers", "/topmovers", 1440, (p) => p.locator("main a[href^='/stocks/']").nth(1)],
   ["portfolio-orders", "/portfolio/orders", 1440, (p) => p.locator("main a[href^='/stocks/']").nth(1)],
   ["menu", "/dashboard", 1440, async (p) => {
@@ -42,7 +41,7 @@ for (const theme of ["light", "dark"]) {
       await page.waitForTimeout(400);
       const b = await el.boundingBox();
       const pad = 48;
-      const clip = { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad * 2.5), width: Math.min(w - Math.max(0, b.x - pad), b.width + pad * 2), height: b.height + pad * 5 };
+      const clip = { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad * 2.5), width: Math.min(w - Math.max(0, b.x - pad), b.width + pad * 2 + 72), height: b.height + pad * 5 };
       await page.screenshot({ path: `${OUT}/${file}-${theme}.jpg`, type: "jpeg", quality: 88, clip });
       console.log(`ok   ${file}-${theme}`);
     } catch (e) {
