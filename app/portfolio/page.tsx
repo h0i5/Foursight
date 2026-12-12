@@ -6,7 +6,6 @@ import { Change } from "@/app/components/ds/Change";
 import { StockRow } from "@/app/components/ds/StockRow";
 import { RowSkeleton, Skeleton } from "@/app/components/ds/Skeleton";
 import { Empty } from "@/app/components/ds/Empty";
-import { StatGrid } from "@/app/components/ds/StatGrid";
 import { getAccount, getProfit, type Order } from "@/app/lib/api";
 import { ALLOC_COLORS, summarize, type Summary } from "@/app/lib/portfolio";
 import { pct, price, rupees, signedRupees } from "@/app/lib/format";
@@ -34,13 +33,15 @@ function PortfolioPageInner() {
     );
   }
 
-  // Allocation: each holding plus cash, as one bar.
+  // Allocation as one bar: the three biggest holdings, the rest as one share, then cash.
+  // Holdings under half a percent are too thin to see, so they're left out.
+  const share = (v: number) => (sum && sum.total > 0 ? (v / sum.total) * 100 : 0);
+  const visible = sum ? sum.positions.filter((p) => share(p.value) >= 0.5) : [];
+  const rest = visible.slice(3);
   const parts = sum
     ? [
-        ...sum.positions.slice(0, 7).map((p, i) => ({ label: p.symbol, value: p.value, color: ALLOC_COLORS[i % ALLOC_COLORS.length] })),
-        ...(sum.positions.length > 7
-          ? [{ label: "Others", value: sum.positions.slice(7).reduce((s, p) => s + p.value, 0), color: "rgb(var(--muted-foreground))" }]
-          : []),
+        ...visible.slice(0, 3).map((p, i) => ({ label: p.symbol, value: p.value, color: ALLOC_COLORS[i % ALLOC_COLORS.length] })),
+        ...(rest.length ? [{ label: `${rest.length} more`, value: rest.reduce((s, p) => s + p.value, 0), color: "rgb(var(--muted-foreground))" }] : []),
         { label: "Cash", value: sum.cash, color: "rgb(var(--border))" },
       ].filter((x) => x.value > 0)
     : [];
@@ -55,11 +56,11 @@ function PortfolioPageInner() {
               <>
                 <div className="num big-num mt-2">{rupees(sum.total)}</div>
                 {sum.positions.length > 0 && (
-                  <>
-                    <Change change={sum.dayChange} changePct={sum.dayChangePct} suffix="today" className="mt-3 block text-base" />
-                    <Change change={sum.pnl} changePct={sum.pnlPct} suffix="on what you hold" className="mt-1 block text-base" />
-                  </>
+                  <Change change={sum.dayChange} changePct={sum.dayChangePct} suffix="today" className="mt-3 block text-base" />
                 )}
+                <p className="mt-1 text-sm text-muted-foreground">
+                  <span className="num">{rupees(sum.cash)}</span> cash to trade
+                </p>
               </>
             ) : (
               <>
@@ -69,38 +70,38 @@ function PortfolioPageInner() {
             )}
 
             {sum && sum.total > 0 && (
-              <div className="mt-10">
-                <div className="flex h-2.5 gap-0.5">
+              <div className="mt-7">
+                <div className="flex h-1.5 gap-0.5 rounded-full overflow-hidden">
                   {parts.map((p) => (
                     <div key={p.label} style={{ flex: p.value, background: p.color }} title={p.label} />
                   ))}
                 </div>
-                <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                <ul className="mt-3 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px]">
                   {parts.map((p) => (
-                    <li key={p.label} className="flex items-center gap-2">
-                      <span className="h-2 w-2 shrink-0" style={{ background: p.color }} />
+                    <li key={p.label} className="flex items-center gap-1.5">
+                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: p.color }} />
                       <span>{p.label}</span>
-                      <span className="num text-muted-foreground">{((p.value / sum.total) * 100).toFixed(1)}%</span>
+                      <span className="num text-muted-foreground">{Math.round(share(p.value))}%</span>
                     </li>
                   ))}
                 </ul>
               </div>
             )}
-
-            {sum && (
-              <StatGrid
-                className="mt-8"
-                items={[
-                  { label: "Cash", value: rupees(sum.cash) },
-                  { label: "Invested", value: rupees(sum.invested) },
-                  { label: "Current value", value: rupees(sum.holdingsValue) },
-                  { label: "Return on holdings", value: <span className={sum.pnl >= 0 ? "text-positive" : "text-negative"}>{signedRupees(sum.pnl)}</span> },
-                ]}
-              />
-            )}
           </div>
 
-          <Section title="Holdings">
+          <Section
+            title="Holdings"
+            aside={
+              sum && sum.positions.length > 0 ? (
+                <div className="text-right text-[13px] leading-snug">
+                  <div className="num font-semibold">{rupees(sum.holdingsValue)}</div>
+                  <div className={sum.pnl >= 0 ? "text-positive" : "text-negative"}>
+                    <span className="num">{signedRupees(sum.pnl)}</span> ({pct(sum.pnlPct)}) overall
+                  </div>
+                </div>
+              ) : undefined
+            }
+          >
             {!sum ? (
               <RowSkeleton />
             ) : sum.positions.length ? (
