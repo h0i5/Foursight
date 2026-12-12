@@ -171,7 +171,7 @@ function Hero({ live }: { live: Live }) {
 
 function Tape({ live }: { live: Live }) {
   // Inside the page column like everything else, with room above and below, fading at both ends.
-  if (!live.tape.length) return <Wrap className="h-14 mb-10 md:mb-16" />;
+  if (!live.tape.length) return <div className="h-14 mb-10 md:mb-16" />;
   const row = (dup: boolean) =>
     live.tape.map((m) => (
       <Link
