@@ -4,8 +4,8 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { CopyButton } from "./CopyButton";
 
-/** Folded height: the first five lines and the top padding. */
-const FOLDED = 136;
+/** Folded height: the first three lines and the top padding. */
+const FOLDED = 88;
 
 /** The prompt, folded to its first lines until opened; it slides open and shut. Copy always copies all of it. */
 export function PromptCard({ prompt }: { prompt: string }) {
