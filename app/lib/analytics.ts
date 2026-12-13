@@ -52,6 +52,7 @@ export type EventName =
   | "app-disconnect"
   | "api-key-create"
   | "api-key-revoke"
+  | "email-updates"
   // Agents
   | "agent-app-pick"
   | "agent-copy"

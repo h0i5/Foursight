@@ -86,6 +86,7 @@ async function sampleAccount() {
       nextBefore: null,
     },
     "/me/pending": { orders: [], queueing: true },
+    "/me/email": { productUpdates: true },
     "/me/profile": {
       displayName: "Demo",
       handle: "demo",

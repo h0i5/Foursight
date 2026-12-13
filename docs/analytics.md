@@ -72,6 +72,7 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 | `app-disconnect` | none | A connected app is removed |
 | `api-key-create` | `scope` | An API key is made |
 | `api-key-revoke` | none | An API key is turned off |
+| `email-updates` | `on`: yes, no; `from`: settings, link | Product update emails are turned on or off, in Settings or from an email's unsubscribe link |
 
 ### Agents
 

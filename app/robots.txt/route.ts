@@ -5,7 +5,7 @@ export const dynamic = "force-static";
 
 // Signed-in pages are kept out with a noindex tag on each page, not here:
 // Google has to be able to fetch a page to see that tag.
-const RULES = ["Allow: /", "Disallow: /auth/", "Disallow: /logout"];
+const RULES = ["Allow: /", "Disallow: /auth/", "Disallow: /logout", "Disallow: /unsubscribe"];
 
 // Content Signals (contentsignals.org): search engines, AI answers and AI training may all use the site.
 const SIGNALS = "Content-Signal: search=yes, ai-input=yes, ai-train=yes";

@@ -17,8 +17,10 @@ import { hasFedCM, loadGsi } from "@/app/components/ds/GoogleSignIn";
 import {
   addPassword,
   errorMessage,
+  getEmailPrefs,
   googleFedcmConfig,
   linkGoogle,
+  setEmailPrefs,
   updateProfile,
   type Profile,
   type ProfilePatch,
@@ -132,6 +134,47 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
         style={{ transitionDuration: "200ms" }}
       />
     </button>
+  );
+}
+
+/**
+ * Product update emails. Its own request, so the rest of Settings never waits on it; the
+ * switch fades in once the choice is read, and the row keeps its height either way.
+ */
+function EmailUpdates() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    getEmailPrefs()
+      .then((p) => live && setOn(p.productUpdates))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return (
+    <Row label="Product update emails" value={failed ? "Didn't load" : undefined}>
+      {!failed && (
+        <span className={cn("transition-opacity", on == null && "opacity-0 pointer-events-none")}>
+          <Switch
+            label="Product update emails"
+            on={!!on}
+            onChange={async (v) => {
+              const before = on;
+              setOn(v);
+              try {
+                setOn((await setEmailPrefs(v)).productUpdates);
+                track("email-updates", { on: v ? "yes" : "no", from: "settings" });
+              } catch (err) {
+                setOn(before);
+                toast.error({ title: "That didn't save", description: errorMessage(err, "Try again in a moment") });
+              }
+            }}
+          />
+        </span>
+      )}
+    </Row>
   );
 }
 
@@ -427,6 +470,7 @@ function ProfileSettings({ profile }: { profile: Profile }) {
             onChange={(v) => save({ hideFromLeaderboards: v })}
           />
         </Row>
+        <EmailUpdates />
       </Group>
 
       <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title="Edit profile">

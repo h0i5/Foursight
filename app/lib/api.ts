@@ -507,6 +507,31 @@ export async function getProfile(): Promise<Profile | null> {
   }
 }
 
+/** Whether this account gets product update emails. */
+export async function getEmailPrefs(): Promise<{ productUpdates: boolean }> {
+  const { data } = await axios.get(v2() + "/me/email", { headers: authHeaders() });
+  return data;
+}
+
+export async function setEmailPrefs(productUpdates: boolean): Promise<{ productUpdates: boolean }> {
+  const { data } = await axios.put(v2() + "/me/email", { productUpdates }, { headers: authHeaders() });
+  return data;
+}
+
+/** The unsubscribe link in an email: no sign-in, the link's own signature says which account. */
+export type EmailLink = { u: string; t: string };
+
+export async function emailLinkStatus(link: EmailLink): Promise<{ productUpdates: boolean }> {
+  const { data } = await axios.get(v2() + "/email/status", { params: link });
+  return data;
+}
+
+export async function emailLinkSet(link: EmailLink, productUpdates: boolean): Promise<{ productUpdates: boolean }> {
+  const path = productUpdates ? "/email/resubscribe" : "/email/unsubscribe";
+  const { data } = await axios.post(v2() + path, null, { params: link });
+  return data;
+}
+
 export async function updateProfile(patch: ProfilePatch): Promise<Profile> {
   const { data } = await axios.put(v2() + "/me/profile", patch, { headers: authHeaders() });
   return data;
