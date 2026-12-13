@@ -21,14 +21,17 @@ export function AppTile({ app, size = 48, className, style }: { app: AgentApp; s
   );
 }
 
-/** Foursight's own tile: the teal mark filling a tile of the same shape. */
+/** Foursight's own tile: the raised logo itself, with the same soft drop as the app tiles beside it. */
 export function FoursightTile({ size = 48, className, style }: { size?: number; className?: string; style?: CSSProperties }) {
   return (
     <span
-      className={cn("grid shrink-0 place-items-center bg-brand shadow-[0_10px_30px_-10px_rgb(var(--brand)/0.7)]", className)}
+      className={cn(
+        "block shrink-0 shadow-[0_10px_24px_-12px_rgb(0_0_0/0.28)] dark:shadow-[0_12px_28px_-12px_rgb(0_0_0/0.8)]",
+        className,
+      )}
       style={{ width: size, height: size, borderRadius: size * LOGO_RADIUS, ...style }}
     >
-      <LogoMark size={size * 0.86} />
+      <LogoMark size={size} className="block" />
     </span>
   );
 }
