@@ -99,6 +99,15 @@ async function sampleAccount() {
   };
 }
 
+// Made-up shareholding for the preview: the shape GET /api/v2/market/shareholding answers with.
+function sampleShareholding(symbol) {
+  const quarters = [
+    { date: "2026-09-30", promoter: 50.11, fii: 19.07, dii: 19.61, mf: 9.86, others: 11.21 },
+    { date: "2026-06-30", promoter: 50.11, fii: 19.42, dii: 19.09, mf: 9.4, others: 11.38 },
+  ];
+  return { symbol, available: true, quarters, source: "nse" };
+}
+
 // Anything that reads or changes an account, other than the sample answers above, stays here.
 const ACCOUNT = /^\/(auth|me|transaction|getWatchList|getPortfolioDetails|login|register|logout)(\/|$)/;
 
@@ -126,6 +135,10 @@ if (process.argv[2] === "serve") {
       if (req.method === "OPTIONS") {
         res.writeHead(204, cors);
         return res.end();
+      }
+      if (path === "/market/shareholding") {
+        res.writeHead(200, { ...cors, "content-type": "application/json" });
+        return res.end(JSON.stringify(sampleShareholding(url.searchParams.get("symbol"))));
       }
       if (ACCOUNT.test(path)) {
         const body = account[path];
@@ -170,15 +183,8 @@ async function shoot() {
   fs.mkdirSync(OUT, { recursive: true });
 
   // [name, path, signed in, devices], as the README uses them.
-  const PAGES = [
-    ["landing", "/", false, ["desktop"]],
-    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
-  ];
+  // Shareholding preview branch: the stock page's tabs, on Shareholding.
+  const PAGES = [["stock-shareholding", "/stocks/RELIANCE", true, ["desktop", "phone"], "shareholding"]];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
     phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, width: 780, isMobile: true, hasTouch: true },
@@ -197,7 +203,7 @@ async function shoot() {
   }));
 
   const browser = await chromium.launch();
-  for (const [name, path, signedIn, devices] of PAGES) {
+  for (const [name, path, signedIn, devices, action] of PAGES) {
     if (ONLY && !ONLY.has(name)) continue;
     for (const device of devices) {
       const d = DEVICES[device];
@@ -224,6 +230,18 @@ async function shoot() {
           await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
         } catch {}
         await page.waitForTimeout(3500);
+        if (action) {
+          const tabs = page.locator('[role="tablist"]').filter({ has: page.getByRole("tab", { name: "Shareholding" }) }).first();
+          await tabs.getByRole("tab", { name: "Shareholding" }).click();
+          await page.waitForTimeout(1500);
+          // Scrolled until the tabs stick under the app bar (phone) or the site header.
+          await tabs.evaluate((el) => {
+            const at = el.previousElementSibling ?? el;
+            const top = parseFloat(getComputedStyle(el).top) || 0;
+            window.scrollTo(0, at.getBoundingClientRect().top + window.scrollY - top + 1);
+          });
+          await page.waitForTimeout(800);
+        }
         const png = await page.screenshot();
         const file = `${OUT}/${name}-${device}-${theme}.webp`;
         await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
