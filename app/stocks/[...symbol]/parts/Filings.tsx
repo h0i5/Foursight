@@ -64,14 +64,14 @@ export function filedWhen(iso: string, now = new Date()) {
 }
 
 /** The month a filing falls in, as its group's heading: "December", or "December 2025" for another year. */
-function monthOf(iso: string, now = new Date()) {
+export function monthOf(iso: string, now = new Date()) {
   const t = new Date(iso);
   return t.toLocaleDateString("en-GB", { timeZone: IST, month: "long", ...(istYear(t) === istYear(now) ? {} : { year: "numeric" }) });
 }
 
 /** One icon per kind of filing (the labels the server gives), so a list reads at a glance.
  *  The only place these icons are chosen, so a new icon set means changing this map. */
-const ICONS: Record<string, LucideIcon> = {
+export const ICONS: Record<string, LucideIcon> = {
   Results: ChartColumn,
   "Board meeting": Users,
   "Board meeting outcome": Users,

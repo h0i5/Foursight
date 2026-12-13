@@ -102,6 +102,58 @@ async function sampleAccount() {
 // Anything that reads or changes an account, other than the sample answers above, stays here.
 const ACCOUNT = /^\/(auth|me|transaction|getWatchList|getPortfolioDetails|login|register|logout)(\/|$)/;
 
+
+/* ─── PREVIEW ONLY: filings with NSE's new summaries ────────────────── */
+
+// Copied from NSE's corporate-announcements answer for RELIANCE on Dec 13, 2026: the two
+// newest filings carry NSE's own summary (voiceSummary) and read-out (voiceUrl); older ones don't.
+const BRIEFS = {
+  "106884613": {
+    category: "Press release",
+    summary: "Press release: Gas migration dispute settlement agreement with RIL restores Govt. with principal and interest at current exchange rate.",
+    time: "2026-12-11T06:39:25.000Z",
+    url: "https://nsearchives.nseindia.in/corporate/kavinavora_11122026120916_SE_11122026MR_signed.pdf",
+    size: "1.63 MB",
+    audio: "https://nsearchives.nseindia.in/ann_voice/kavinavora_11122026120916_SE_11122026MR_signed.mp3",
+    brief: "Reliance Industries Limited filed a media release regarding a settlement of the KG-D6 gas migration dispute with the Government of India. Under the agreement, RIL will pay 16,371 crore rupees in two equal installments in December 2026 and April 2027. The Supreme Court disposed of RIL’s Special Leave Petition in terms of this settlement. The payment covers the principal demand raised in 2016 with interest, calculated at the current exchange rate. Upon payment, RIL stands fully and finally discharged. The settlement expressly records no admission of liability by RIL. The parties requested the Court to vacate prior orders and expunge adverse findings against RIL. bp is separately discussing its 33.33% share with the Government and the mediator.",
+  },
+  "106884602": {
+    category: "Update",
+    summary: "Update to disclosure dated March 4, 2025 on the KG D6 gas migration claims against Reliance Industries Limited (RIL) by Government of India (GoI).",
+    time: "2026-12-11T06:27:20.000Z",
+    url: "https://nsearchives.nseindia.in/corporate/kavinavora_11122026115709_SE_11122026Reg30_signed.pdf",
+    size: "1.48 MB",
+    audio: "https://nsearchives.nseindia.in/ann_voice/kavinavora_11122026115709_SE_11122026Reg30_signed.mp3",
+    brief: "Reliance Industries Limited has executed a settlement agreement with the Government of India regarding KG D6 Gas Migration Claims. The settlement amount is Rs. 16,371 crore, covering RIL's 66.67% participating interest share. This amount represents full restoration of dues to the Government of India. RIL will pay the settlement in two equal installments, with the first due in December 2026 and the second in April 2027. Upon payment, RIL will be fully discharged from the claims. The settlement is without admission of liability or wrongdoing by RIL. The Supreme Court disposed of RIL's Special Leave Petition in terms of this agreement. A detailed order is awaited. bp is separately discussing its 33.33% interest share with the Government of India.",
+  },
+};
+
+async function mockFilings(search) {
+  let live = { available: true, filings: [], source: "nse" };
+  try {
+    const r = await fetch(`${LIVE}/api/v2/market/filings${search}`, { signal: AbortSignal.timeout(20000) });
+    if (r.ok) live = await r.json();
+  } catch {}
+  const ids = new Set(live.filings.map((f) => f.id));
+  const extra = Object.entries(BRIEFS).filter(([id]) => !ids.has(id)).map(([id, b]) => ({ id, ...b }));
+  const filings = [...extra, ...live.filings.map((f) => (BRIEFS[f.id] ? { ...f, ...BRIEFS[f.id], category: f.category, summary: f.summary } : f))];
+  filings.sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+  console.log(`mock filings: ${live.filings.length} live, ${extra.length} added`);
+  return { ...live, available: true, filings };
+}
+
+// What NSE's archive answers from here, for an in-app reader: status and the headers that matter.
+async function probe(u) {
+  try {
+    const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0", range: "bytes=0-1023" }, signal: AbortSignal.timeout(20000) });
+    const h = (k) => r.headers.get(k);
+    console.log(`PROBE ${u} -> ${r.status} type=${h("content-type")} len=${h("content-length")} range=${h("content-range")} accept-ranges=${h("accept-ranges")} xfo=${h("x-frame-options")} csp=${h("content-security-policy")} acao=${h("access-control-allow-origin")} cache=${h("cache-control")} server=${h("server")}`);
+    await r.arrayBuffer().catch(() => {});
+  } catch (e) {
+    console.log(`PROBE ${u} failed: ${e.message}`);
+  }
+}
+
 /* ─── Backend ──────────────────────────────────────────────────────── */
 
 const readBody = (req) =>
@@ -114,6 +166,8 @@ const readBody = (req) =>
 
 if (process.argv[2] === "serve") {
   const account = await sampleAccount();
+  await probe(BRIEFS["106884613"].url);
+  await probe(BRIEFS["106884613"].audio);
   const cors = {
     "access-control-allow-origin": "*",
     "access-control-allow-headers": "*",
@@ -126,6 +180,28 @@ if (process.argv[2] === "serve") {
       if (req.method === "OPTIONS") {
         res.writeHead(204, cors);
         return res.end();
+      }
+      if (path === "/market/filings" && url.searchParams.get("symbol") === "RELIANCE") {
+        res.writeHead(200, { ...cors, "content-type": "application/json" });
+        return res.end(JSON.stringify(await mockFilings(url.search)));
+      }
+      if (url.pathname === "/mock/pdf") {
+        const u = url.searchParams.get("u") ?? "";
+        if (!/^https:\/\/nsearchives\.nseindia\.in\//.test(u)) {
+          res.writeHead(400, cors);
+          return res.end();
+        }
+        try {
+          const up = await fetch(u, { headers: { "user-agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(30000) });
+          const buf = Buffer.from(await up.arrayBuffer());
+          console.log(`PDF ${u} -> ${up.status} ${buf.length} bytes`);
+          res.writeHead(up.status, { ...cors, "content-type": up.headers.get("content-type") ?? "application/pdf" });
+          return res.end(buf);
+        } catch (e) {
+          console.log(`PDF ${u} failed: ${e.message}`);
+          res.writeHead(502, cors);
+          return res.end();
+        }
       }
       if (ACCOUNT.test(path)) {
         const body = account[path];
@@ -170,14 +246,15 @@ async function shoot() {
   fs.mkdirSync(OUT, { recursive: true });
 
   // [name, path, signed in, devices], as the README uses them.
+  // PREVIEW ONLY: the filings designs. [name, path, signed in, devices, action]
   const PAGES = [
-    ["landing", "/", false, ["desktop"]],
-    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
+    ["fa", "/stocks/RELIANCE?fv=a", true, ["desktop", "phone"], "tabs"],
+    ["fa-full", "/stocks/RELIANCE?fv=a", true, ["phone"], "full"],
+    ["fb", "/stocks/RELIANCE?fv=b", true, ["desktop", "phone"], "tabs"],
+    ["fc", "/stocks/RELIANCE?fv=c", true, ["desktop", "phone"], "tabs"],
+    ["fc-full", "/stocks/RELIANCE?fv=c", true, ["phone"], "full"],
+    ["reader", "/stocks/RELIANCE?fv=a&read=106884613", true, ["desktop", "phone"], "reader"],
+    ["reader-doc", "/stocks/RELIANCE?fv=a&read=106884613", true, ["desktop", "phone"], "reader-doc"],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
@@ -197,7 +274,7 @@ async function shoot() {
   }));
 
   const browser = await chromium.launch();
-  for (const [name, path, signedIn, devices] of PAGES) {
+  for (const [name, path, signedIn, devices, action] of PAGES) {
     if (ONLY && !ONLY.has(name)) continue;
     for (const device of devices) {
       const d = DEVICES[device];
@@ -224,7 +301,28 @@ async function shoot() {
           await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
         } catch {}
         await page.waitForTimeout(3500);
-        const png = await page.screenshot();
+        page.on("console", (m) => m.text().startsWith("pdf failed") && console.log(m.text()));
+        if (action === "tabs" || action === "full") {
+          await page.evaluate((phone) => {
+            const el = document.querySelector('[role="tablist"]');
+            if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - (phone ? 56 : 64) - 8);
+          }, device === "phone");
+          await page.waitForTimeout(800);
+          await page.waitForSelector("[data-pdf-done]", { timeout: 20000 }).catch(() => {});
+        }
+        if (action === "reader" || action === "reader-doc") {
+          await page.waitForSelector("[data-reader-scroll]", { timeout: 15000 }).catch(() => {});
+          await page.waitForSelector("[data-reader-scroll][data-pdf-done]", { timeout: 30000 }).catch(() => {});
+          await page.waitForTimeout(600);
+          if (action === "reader-doc")
+            await page.evaluate(() => {
+              const el = document.querySelector("[data-reader-scroll]");
+              const doc = [...document.querySelectorAll("[data-reader-scroll] h3")].find((h) => h.textContent === "Document");
+              if (el && doc) el.scrollTop = doc.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 64;
+            });
+          await page.waitForTimeout(500);
+        }
+        const png = await page.screenshot({ fullPage: action === "full" });
         const file = `${OUT}/${name}-${device}-${theme}.webp`;
         await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
         console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);

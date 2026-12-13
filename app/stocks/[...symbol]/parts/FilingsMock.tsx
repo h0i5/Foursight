@@ -1,0 +1,360 @@
+"use client";
+// PREVIEW ONLY (readme-shots/filing-previews): three ways to show recent filings as previews,
+// and an in-app reader. Never merge.
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ArrowUpRight, ChevronLeft, ChevronRight, FileText, Pause, Play, Share, X } from "lucide-react";
+import type { Filing } from "@/app/lib/api";
+import { API_URL } from "@/app/lib/api";
+import { cn } from "@/app/lib/utils";
+import { ICONS, filedWhen, monthOf } from "./Filings";
+
+export type Brief = Filing & { brief?: string | null; audio?: string | null; size?: string | null; pages?: number | null };
+type State = { available: boolean; filings: Brief[] } | null;
+
+const MOCK_ORIGIN = API_URL.replace(/\/api\/v[12]\/?$/, "");
+const viaMock = (u: string) => `${MOCK_ORIGIN}/mock/pdf?u=${encodeURIComponent(u)}`;
+const MONTH = "pb-1 text-sm font-medium text-muted-foreground";
+
+/* ─── pdf.js, loaded only when a document is opened ─────────────────── */
+
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build";
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let lib: Promise<any> | null = null;
+function pdfjs() {
+  lib ??= (new Function("u", "return import(u)")(`${PDFJS}/pdf.min.mjs`) as Promise<{ GlobalWorkerOptions: { workerSrc: string } }>).then((m) => {
+    m.GlobalWorkerOptions.workerSrc = `${PDFJS}/pdf.worker.min.mjs`;
+    return m;
+  });
+  return lib;
+}
+
+/** Pages of a filing's PDF as images, rendered in the browser. */
+function usePages(url: string | null, max: number, width: number) {
+  const [pages, setPages] = useState<string[] | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!url) return;
+    let live = true;
+    (async () => {
+      try {
+        const m = await pdfjs();
+        const doc = await m.getDocument({ url: viaMock(url) }).promise;
+        if (!live) return;
+        setTotal(doc.numPages);
+        const out: string[] = [];
+        for (let i = 1; i <= Math.min(doc.numPages, max); i++) {
+          const page = await doc.getPage(i);
+          const base = page.getViewport({ scale: 1 });
+          const vp = page.getViewport({ scale: (width * 2) / base.width });
+          const c = document.createElement("canvas");
+          c.width = vp.width;
+          c.height = vp.height;
+          await page.render({ canvasContext: c.getContext("2d")!, viewport: vp }).promise;
+          out.push(c.toDataURL("image/jpeg", 0.85));
+          if (live) setPages([...out]);
+        }
+      } catch (e) {
+        console.log("pdf failed", url, e);
+        if (live) setFailed(true);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [url, max, width]);
+  return { pages, total, failed, done: failed || (pages !== null && total !== null && pages.length >= Math.min(total, max)) };
+}
+
+/* ─── Shared bits ───────────────────────────────────────────────────── */
+
+function Tile({ f, size = 40 }: { f: Filing; size?: number }) {
+  const Icon = ICONS[f.category] ?? FileText;
+  return (
+    <span className="shrink-0 grid place-items-center rounded-full bg-muted" style={{ width: size, height: size }}>
+      <Icon className={size > 32 ? "h-[18px] w-[18px]" : "h-4 w-4"} strokeWidth={1.75} />
+    </span>
+  );
+}
+
+/** Today's plain row, opening the reader in place of a new tab. */
+function Row({ f, onOpen }: { f: Brief; onOpen: (f: Brief) => void }) {
+  return (
+    <button onClick={() => onOpen(f)} className="w-full text-left flex gap-3 py-3 row-bleed row-hover">
+      <span className="mt-0.5">
+        <Tile f={f} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-3">
+          <span className="font-semibold truncate">{f.category}</span>
+          <span className="ml-auto shrink-0 text-sm text-muted-foreground">{filedWhen(f.time)}</span>
+        </div>
+        {f.summary && <p className="mt-0.5 text-sm text-muted-foreground leading-snug line-clamp-2">{f.summary}</p>}
+      </div>
+    </button>
+  );
+}
+
+function Earlier({ rows, onOpen, heading }: { rows: Brief[]; onOpen: (f: Brief) => void; heading?: boolean }) {
+  const groups: { month: string; rows: Brief[] }[] = [];
+  for (const f of rows) {
+    const month = monthOf(f.time);
+    if (groups.at(-1)?.month === month) groups.at(-1)!.rows.push(f);
+    else groups.push({ month, rows: [f] });
+  }
+  return (
+    <div>
+      {heading && <h3 className="text-[17px] font-semibold pt-8 pb-1">Earlier</h3>}
+      {groups.map((g) => (
+        <section key={g.month} aria-label={g.month} className="pt-5 first:pt-1">
+          <h3 className={MONTH}>{g.month}</h3>
+          {g.rows.map((f) => (
+            <Row key={f.id} f={f} onOpen={onOpen} />
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* ─── A: stacked briefs ─────────────────────────────────────────────── */
+
+function BriefCard({ f, onOpen }: { f: Brief; onOpen: (f: Brief) => void }) {
+  return (
+    <button onClick={() => onOpen(f)} className="depth-card w-full text-left rounded-[20px] border border-border p-4 active:scale-[0.99] transition-transform">
+      <div className="flex items-center gap-2.5">
+        <Tile f={f} size={32} />
+        <span className="text-sm font-medium">{f.category}</span>
+        <span className="ml-auto text-sm text-muted-foreground">{filedWhen(f.time)}</span>
+      </div>
+      <p className="mt-3 font-semibold leading-snug line-clamp-2">{f.summary}</p>
+      <p className="mt-1.5 text-[15px] text-muted-foreground leading-relaxed line-clamp-4">{f.brief}</p>
+      <div className="mt-3 flex items-center gap-1 text-sm font-medium">
+        Read <ChevronRight className="h-4 w-4" strokeWidth={2} />
+        {f.size && <span className="ml-auto font-normal text-muted-foreground">PDF · {f.size}</span>}
+      </div>
+    </button>
+  );
+}
+
+function OptionA({ recent, rest, onOpen }: { recent: Brief[]; rest: Brief[]; onOpen: (f: Brief) => void }) {
+  return (
+    <div>
+      <div className="flex flex-col gap-3 pt-1">
+        {recent.map((f) => (
+          <BriefCard key={f.id} f={f} onOpen={onOpen} />
+        ))}
+      </div>
+      <Earlier rows={rest} onOpen={onOpen} heading />
+    </div>
+  );
+}
+
+/* ─── B: carousel with the first page ───────────────────────────────── */
+
+function PageCard({ f, onOpen }: { f: Brief; onOpen: (f: Brief) => void }) {
+  const { pages, failed, done } = usePages(f.url, 1, 260);
+  return (
+    <button
+      onClick={() => onOpen(f)}
+      data-pdf-done={done ? "" : undefined}
+      className="depth-card snap-start shrink-0 w-[78%] sm:w-[300px] text-left rounded-[20px] border border-border overflow-hidden"
+    >
+      <div className="relative h-[180px] bg-muted overflow-hidden">
+        {pages?.[0] ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={pages[0]} alt="" className="absolute left-1/2 top-3 w-[82%] -translate-x-1/2 rounded-md shadow-md bg-white" />
+        ) : (
+          <div className={cn("absolute inset-x-6 top-4 bottom-0 rounded-t-md bg-white/90 dark:bg-white/80", !failed && "animate-pulse")} />
+        )}
+        <span className="absolute left-3 bottom-3 rounded-full bg-background/90 backdrop-blur px-2.5 py-1 text-xs font-medium">{f.category}</span>
+      </div>
+      <div className="p-4">
+        <p className="font-semibold leading-snug line-clamp-2">{f.summary}</p>
+        <p className="mt-1 text-sm text-muted-foreground leading-snug line-clamp-3">{f.brief}</p>
+        <p className="mt-3 text-sm text-muted-foreground">{filedWhen(f.time)}</p>
+      </div>
+    </button>
+  );
+}
+
+function OptionB({ recent, rest, onOpen }: { recent: Brief[]; rest: Brief[]; onOpen: (f: Brief) => void }) {
+  return (
+    <div>
+      <div className="-mx-4 sm:mx-0 px-4 sm:px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 pt-1 [scrollbar-width:none]">
+        {recent.map((f) => (
+          <PageCard key={f.id} f={f} onOpen={onOpen} />
+        ))}
+      </div>
+      <Earlier rows={rest} onOpen={onOpen} heading />
+    </div>
+  );
+}
+
+/* ─── C: one list, recent rows open up ──────────────────────────────── */
+
+function OptionC({ all, onOpen }: { all: Brief[]; onOpen: (f: Brief) => void }) {
+  const groups: { month: string; rows: Brief[] }[] = [];
+  for (const f of all) {
+    const month = monthOf(f.time);
+    if (groups.at(-1)?.month === month) groups.at(-1)!.rows.push(f);
+    else groups.push({ month, rows: [f] });
+  }
+  return (
+    <div>
+      {groups.map((g) => (
+        <section key={g.month} aria-label={g.month} className="pt-5 first:pt-1">
+          <h3 className={MONTH}>{g.month}</h3>
+          {g.rows.map((f) =>
+            f.brief ? (
+              <button key={f.id} onClick={() => onOpen(f)} className="w-full text-left flex gap-3 py-3 row-bleed row-hover">
+                <span className="mt-0.5">
+                  <Tile f={f} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-semibold truncate">{f.category}</span>
+                    <span className="ml-auto shrink-0 text-sm text-muted-foreground">{filedWhen(f.time)}</span>
+                  </div>
+                  <p className="mt-0.5 text-[15px] font-medium leading-snug line-clamp-2">{f.summary}</p>
+                  <p className="mt-1.5 pl-3 border-l-2 border-brand/60 text-sm text-muted-foreground leading-relaxed line-clamp-4">{f.brief}</p>
+                </div>
+              </button>
+            ) : (
+              <Row key={f.id} f={f} onOpen={onOpen} />
+            ),
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* ─── Reader ────────────────────────────────────────────────────────── */
+
+function Reader({ f, onClose }: { f: Brief; onClose: () => void }) {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(min-width: 768px)");
+    setWide(q.matches);
+  }, []);
+  const { pages, total, failed, done } = usePages(f.url, 4, wide ? 520 : 360);
+  const [playing, setPlaying] = useState(false);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = prev;
+    };
+  }, []);
+
+  const iconBtn = "hit h-11 w-11 grid place-items-center rounded-full active:bg-muted hover:bg-muted transition-colors";
+  const body = (
+    <div data-reader-scroll className="h-full overflow-y-auto overscroll-contain" data-pdf-done={done ? "" : undefined}>
+      <div className="sticky top-0 z-10 h-14 px-2 flex items-center bg-background/90 backdrop-blur-xl">
+        <button onClick={onClose} aria-label="Back" className={iconBtn}>
+          {wide ? <X className="h-5 w-5" strokeWidth={1.75} /> : <ChevronLeft className="h-6 w-6" strokeWidth={2} />}
+        </button>
+        <div className="ml-auto flex items-center">
+          <button aria-label="Share" className={iconBtn}>
+            <Share className="h-5 w-5" strokeWidth={1.75} />
+          </button>
+          {f.url && (
+            <a href={f.url} target="_blank" rel="noopener noreferrer" aria-label="Open on NSE" className={iconBtn}>
+              <ArrowUpRight className="h-5 w-5" strokeWidth={1.75} />
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div className="px-4 sm:px-6 pb-16">
+        <div className="mt-2 flex items-center gap-2.5 text-sm">
+          <Tile f={f} size={32} />
+          <span className="font-medium">{f.category}</span>
+          <span className="text-muted-foreground">· {filedWhen(f.time)}</span>
+        </div>
+        <h2 className="mt-4 text-[22px] leading-tight font-semibold tracking-[-0.01em]">{f.summary}</h2>
+
+        {f.brief && (
+          <div className="well mt-5 rounded-2xl bg-muted/60 p-4">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-muted-foreground">Summary by NSE</span>
+              {f.audio && (
+                <button
+                  onClick={() => {
+                    audio.current ??= new Audio(viaMock(f.audio!));
+                    if (playing) audio.current.pause();
+                    else audio.current.play().catch(() => {});
+                    setPlaying(!playing);
+                  }}
+                  className="btn-raise ml-auto inline-flex items-center gap-1.5 rounded-full bg-background px-3 h-8 text-sm font-medium"
+                >
+                  {playing ? <Pause className="h-3.5 w-3.5" fill="currentColor" /> : <Play className="h-3.5 w-3.5" fill="currentColor" />}
+                  Listen
+                </button>
+              )}
+            </div>
+            <p className="mt-2 text-[15px] leading-relaxed">{f.brief}</p>
+          </div>
+        )}
+
+        <div className="mt-8 flex items-baseline justify-between">
+          <h3 className="font-semibold">Document</h3>
+          <span className="text-sm text-muted-foreground">
+            {[total ? `${total} ${total === 1 ? "page" : "pages"}` : null, f.size].filter(Boolean).join(" · ")}
+          </span>
+        </div>
+        <div className="mt-3 flex flex-col gap-3">
+          {failed && <p className="text-sm text-muted-foreground">This document isn&apos;t loading right now.</p>}
+          {!failed && !pages && <div className="aspect-[1/1.414] rounded-xl bg-muted animate-pulse" />}
+          {pages?.map((src, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={i} src={src} alt={`Page ${i + 1}`} className="w-full rounded-xl border border-border bg-white" />
+          ))}
+          {total && pages && total > pages.length && (
+            <button className="btn-raise mt-1 h-11 rounded-full bg-background text-sm font-medium">Show {total - pages.length} more pages</button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return createPortal(
+    wide ? (
+      <div className="fixed inset-0 z-[60]">
+        <div className="absolute inset-0 bg-black/30" onClick={onClose} />
+        <div className="absolute right-0 top-0 h-full w-[600px] bg-background border-l border-border shadow-2xl">{body}</div>
+      </div>
+    ) : (
+      <div className="fixed inset-0 z-[60] bg-background">{body}</div>
+    ),
+    document.body,
+  );
+}
+
+/* ─── The tab ───────────────────────────────────────────────────────── */
+
+export function FilingsMock({ state, variant, readId }: { state: State; variant: string; readId: string | null }) {
+  const [open, setOpen] = useState<Brief | null>(null);
+  useEffect(() => {
+    if (readId && state) setOpen(state.filings.find((f) => f.id === readId) ?? null);
+  }, [readId, state]);
+  if (!state) return <div className="h-96 rounded-2xl bg-muted animate-pulse" />;
+  const recent = state.filings.filter((f) => f.brief);
+  const rest = state.filings.filter((f) => !f.brief);
+  return (
+    <>
+      {variant === "b" ? (
+        <OptionB recent={recent} rest={rest} onOpen={setOpen} />
+      ) : variant === "c" ? (
+        <OptionC all={state.filings} onOpen={setOpen} />
+      ) : (
+        <OptionA recent={recent} rest={rest} onOpen={setOpen} />
+      )}
+      {open && <Reader f={open} onClose={() => setOpen(null)} />}
+    </>
+  );
+}

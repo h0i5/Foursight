@@ -45,6 +45,7 @@ import { PastYear, PastYearSkeleton } from "./parts/PastYear";
 import { AppBar } from "@/app/components/ds/AppBar";
 import { PageTabs } from "@/app/components/ds/PageTabs";
 import { FilingsList, useFilings } from "./parts/Filings";
+import { FilingsMock } from "./parts/FilingsMock";
 import { ShareholdingView, useShareholding } from "./parts/Shareholding";
 
 export const runtime = "edge";
@@ -70,6 +71,16 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const [tab, setTab] = useState<"overview" | "filings" | "shareholding">("overview");
   // Asked for only once the Filings tab opens: NSE is read on demand and asks for restraint.
   const filings = useFilings(symbol, tab === "filings");
+  // PREVIEW ONLY: ?fv=a|b|c picks a filings design, ?read=<id> opens the reader.
+  const [mock, setMock] = useState<{ v: string; read: string | null } | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const v = q.get("fv");
+    if (v) {
+      setMock({ v, read: q.get("read") });
+      setTab("filings");
+    }
+  }, []);
   const holders = useShareholding(symbol, tab === "shareholding");
   // Ticks every minute, so "Live" turns to "Delayed" if the quotes stop coming.
   const [now, setNow] = useState(() => Date.now());
@@ -385,7 +396,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               </div>
               {tab === "filings" && (
                 <div className="mt-4">
-                  <FilingsList state={filings} symbol={symbol} />
+                  {mock ? <FilingsMock state={filings} variant={mock.v} readId={mock.read} /> : <FilingsList state={filings} symbol={symbol} />}
                 </div>
               )}
               {tab === "shareholding" && (
