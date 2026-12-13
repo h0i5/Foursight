@@ -273,7 +273,7 @@ async function shoot() {
           const through = async () => {
             await page.evaluate(() => document.querySelector('button[aria-haspopup="menu"]').click());
             await page.waitForTimeout(500);
-            const link = page.locator('a[href="/watchlist"]:visible, a[href="/topmovers"]:visible, a[href="/explore"]:visible').first();
+            const link = page.locator('a[href="/watchlist"]:not([role=menuitem]):visible, a[href="/topmovers"]:not([role=menuitem]):visible').first();
             const href = await link.getAttribute("href");
             const b = await link.boundingBox();
             const before = page.url();
