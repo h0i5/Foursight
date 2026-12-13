@@ -204,6 +204,16 @@ const API = {
     hideFromLeaderboards: false,
     handleChangeableFrom: null,
   }),
+  // The stock page's Filings tab, the shape GET /api/v2/market/filings answers with.
+  "/market/filings": () => ({
+    symbol: "RELIANCE",
+    available: true,
+    source: "nse",
+    filings: [
+      { id: "2", category: "Investor call", summary: "Schedule of meetings with analysts", time: iso(120), url: null },
+      { id: "1", category: "Results", summary: "Financial results for the quarter", time: iso(30 * 1440), url: null },
+    ],
+  }),
   "/market/indices": () => ({
     indices: [
       ["NIFTY", 24850.2, 120.4],
