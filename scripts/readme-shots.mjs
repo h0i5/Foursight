@@ -171,6 +171,7 @@ async function shoot() {
 
   // [name, path, signed in, devices], as the README uses them.
   const PAGES = [
+    ["menu", "/dashboard", true, ["desktop", "phone"]],
     ["landing", "/", false, ["desktop"]],
     ["dashboard", "/dashboard", true, ["desktop", "phone"]],
     ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
@@ -224,9 +225,41 @@ async function shoot() {
           await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
         } catch {}
         await page.waitForTimeout(3500);
-        const png = await page.screenshot();
+        let png;
+        if (name === "menu") {
+          const btn = page.locator('button[aria-label="Account"]:visible').first();
+          const menu = page.locator('[role="menu"]').first();
+          await btn.click();
+          await page.waitForTimeout(600);
+          const b = await menu.boundingBox();
+          const vw = d.viewport.width;
+          const x = Math.max(0, Math.floor(b.x - 40));
+          png = await page.screenshot({ clip: { x, y: 0, width: vw - x, height: Math.min(d.viewport.height, Math.ceil(b.y + b.height + 40)) } });
+          const sizes = await page.evaluate(() => {
+            const m = document.querySelector('[role="menu"]');
+            const r = m.getBoundingClientRect();
+            const rows = [...m.querySelectorAll('a,[role="menuitemcheckbox"],:scope > div.group')].map((el) => Math.round(el.getBoundingClientRect().height));
+            return { width: Math.round(r.width), height: Math.round(r.height), radius: getComputedStyle(m).borderTopLeftRadius, rows };
+          });
+          // Outside press: tap/click on plain page well away from the menu, then Escape.
+          const open = async () => (await btn.getAttribute("aria-expanded")) === "true";
+          const before = await open();
+          if (d.hasTouch) await page.touchscreen.tap(20, d.viewport.height - 200);
+          else await page.mouse.click(40, d.viewport.height - 200);
+          await page.waitForTimeout(300);
+          const afterOutside = await open();
+          await btn.click();
+          await page.waitForTimeout(300);
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(300);
+          const afterEsc = await open();
+          const focused = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
+          fs.appendFileSync(`${OUT}/menu-checks.txt`, `${device} ${theme}: ${JSON.stringify(sizes)} openBefore=${before} openAfterOutsidePress=${afterOutside} openAfterEscape=${afterEsc} focusAfterEscape=${focused}\n`);
+        } else {
+          png = await page.screenshot();
+        }
         const file = `${OUT}/${name}-${device}-${theme}.webp`;
-        await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
+        await (name === "menu" ? sharp(png) : sharp(png).resize({ width: d.width })).webp({ quality: 82, effort: 6 }).toFile(file);
         console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
         await ctx.close();
       }
