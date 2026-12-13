@@ -11,6 +11,7 @@ import { LoadError } from "@/app/components/ds/LoadError";
 import { ActionLabel, useAction } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
 import { UserAvatar } from "@/app/components/ds/UserAvatar";
+import { PatternAvatar, PATTERN_COUNT, patternFor } from "@/app/components/ds/PatternAvatar";
 import { hasFedCM, loadGsi } from "@/app/components/ds/GoogleSignIn";
 import {
   addPassword,
@@ -278,6 +279,60 @@ function SettingsInner() {
   );
 }
 
+/** The picture: Photo or Avatar when they have a Google photo, and the ten patterns to pick from. */
+function PicturePicker({ profile, save }: { profile: Profile; save: (patch: ProfilePatch) => Promise<boolean> }) {
+  // The pick shows at once; it goes back if the save fails.
+  const [picking, setPicking] = useState<number | null>(null);
+  const usesPhoto = profile.avatar === "photo" && !!profile.photoUrl;
+  const current = picking ?? profile.pattern ?? patternFor(profile.handle);
+  const pick = async (i: number) => {
+    setPicking(i);
+    await save({ pattern: i });
+    setPicking(null);
+  };
+  return (
+    <div className="pb-4">
+      <div className="flex items-center justify-between gap-4">
+        <UserAvatar profile={picking === null ? profile : { ...profile, avatar: "initials", pattern: picking }} size={56} />
+        {profile.photoUrl && (
+          <Segmented
+            look="solid"
+            label="Picture"
+            value={picking === null ? profile.avatar : "initials"}
+            onChange={(v) => save({ avatar: v })}
+            options={[
+              { value: "photo", label: "Photo" },
+              { value: "initials", label: "Avatar" },
+            ]}
+          />
+        )}
+      </div>
+      <div role="radiogroup" aria-label="Avatar" className="mt-5 grid grid-cols-5 justify-between gap-y-3">
+        {Array.from({ length: PATTERN_COUNT }, (_, i) => {
+          const on = !usesPhoto || picking !== null ? current === i : false;
+          return (
+            <button
+              key={i}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={`Pattern ${i + 1}`}
+              onClick={() => pick(i)}
+              className={cn(
+                "size-12 justify-self-center rounded-full transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-popover",
+                on && "ring-2 ring-brand ring-offset-2 ring-offset-popover",
+              )}
+            >
+              <PatternAvatar index={i} size={48} />
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-4 text-[13px] text-muted-foreground">Pick one. New accounts get one at random.</p>
+    </div>
+  );
+}
+
 function ProfileSettings({ profile }: { profile: Profile }) {
   const fedcm = useSyncExternalStore(noSubscribe, hasFedCM, () => false);
   const [sheet, setSheet] = useState<"profile" | "password" | null>(null);
@@ -338,21 +393,7 @@ function ProfileSettings({ profile }: { profile: Profile }) {
 
       <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title="Edit profile">
         <div className="divide-y divide-border">
-          {profile.photoUrl && (
-            <div className="flex items-center justify-between gap-4 pb-4">
-              <UserAvatar profile={profile} size={48} />
-              <Segmented
-                look="solid"
-                label="Picture"
-                value={profile.avatar}
-                onChange={(v) => save({ avatar: v })}
-                options={[
-                  { value: "photo", label: "Photo" },
-                  { value: "initials", label: "Avatar" },
-                ]}
-              />
-            </div>
-          )}
+          <PicturePicker profile={profile} save={save} />
           <TextSetting
             id="displayName"
             label="Name"

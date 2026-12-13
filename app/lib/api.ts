@@ -445,13 +445,15 @@ export type Profile = {
   email: string;
   avatar: "photo" | "initials";
   photoUrl: string | null;
+  /** The pattern they chose (0–9); null or missing means the one their handle gives. */
+  pattern?: number | null;
   signIn: { password: boolean; google: boolean };
   hideFromLeaderboards: boolean;
   /** ISO time from which the handle can change again; null when it can now. */
   handleChangeableFrom: string | null;
 };
 
-export type ProfilePatch = Partial<Pick<Profile, "displayName" | "handle" | "avatar" | "hideFromLeaderboards">>;
+export type ProfilePatch = Partial<Pick<Profile, "displayName" | "handle" | "avatar" | "hideFromLeaderboards">> & { pattern?: number };
 
 /** The server's own message for a failed request, or the fallback. */
 export function errorMessage(err: unknown, fallback: string): string {
@@ -557,7 +559,7 @@ export async function revokeApiKey(id: number): Promise<void> {
 }
 
 export type LeaderPeriod = "week" | "month";
-export type LeaderRow = { rank: number; handle: string; name: string; returnPct: number; pnlPaise: number; trades: number };
+export type LeaderRow = { rank: number; handle: string; name: string; returnPct: number; pnlPaise: number; trades: number; pattern?: number | null };
 export type Leaderboard =
   | { ready: false; rows: []; count: 0 }
   | { ready: true; span: LeaderPeriod; period: string; startedAt: string; computedAt: string; count: number; medianPct: number | null; rows: LeaderRow[] };

@@ -22,7 +22,7 @@ export function UserAvatar({ profile, size = 36, className }: { profile: Profile
       )}
       style={{ width: size, height: size }}
     >
-      <PatternAvatar seed={profile.handle} size={size} className="absolute inset-0 h-full w-full" />
+      <PatternAvatar seed={profile.handle} index={profile.pattern ?? undefined} size={size} className="absolute inset-0 h-full w-full" />
       {photo && (
         <img
           src={photo}
