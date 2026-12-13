@@ -171,13 +171,10 @@ async function shoot() {
 
   // [name, path, signed in, devices], as the README uses them.
   const PAGES = [
-    ["landing", "/", false, ["desktop"]],
-    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
+    ["terms", "/terms", false, ["desktop", "phone"]],
+    ["privacy", "/privacy", false, ["desktop", "phone"], "#what-we-collect"],
+    ["signup", "/signup", false, ["phone"]],
+    ["footer", "/terms", false, ["desktop"], "footer"],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
@@ -197,7 +194,7 @@ async function shoot() {
   }));
 
   const browser = await chromium.launch();
-  for (const [name, path, signedIn, devices] of PAGES) {
+  for (const [name, path, signedIn, devices, scrollTo] of PAGES) {
     if (ONLY && !ONLY.has(name)) continue;
     for (const device of devices) {
       const d = DEVICES[device];
@@ -224,6 +221,9 @@ async function shoot() {
           await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
         } catch {}
         await page.waitForTimeout(3500);
+        if (scrollTo === "footer") await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        else if (scrollTo) await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: "start" }), scrollTo);
+        if (scrollTo) await page.waitForTimeout(800);
         const png = await page.screenshot();
         const file = `${OUT}/${name}-${device}-${theme}.webp`;
         await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
