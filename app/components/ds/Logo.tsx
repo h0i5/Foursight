@@ -2,19 +2,14 @@ import { cn } from "@/app/lib/utils";
 
 /**
  * Foursight's mark: a rising line with binoculars sitting in its dip.
- * Drawn in a 100×100 box. `badge` puts it on a teal rounded square, as the app shows it.
- * Circles are kept for avatars and index marks, so the logo is never one.
+ * Drawn in a 100×100 box. `badge` puts it in a teal circle, as the app shows it.
  */
-
-/** Corner radius of the logo's square, and of every app tile beside it, as a share of its size. */
-export const LOGO_RADIUS = 0.28;
-
 export function LogoMark({ size = 32, badge = true, className }: { size?: number; badge?: boolean; className?: string }) {
   const ink = badge ? "rgb(var(--brand-foreground))" : "rgb(var(--brand))";
   const hole = badge ? "rgb(var(--brand))" : "rgb(var(--background))";
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className={cn("shrink-0", className)}>
-      {badge && <rect width="100" height="100" rx={LOGO_RADIUS * 100} fill="rgb(var(--brand))" />}
+      {badge && <circle cx="50" cy="50" r="50" fill="rgb(var(--brand))" />}
       <MarkPaths ink={ink} hole={hole} />
     </svg>
   );
