@@ -1,0 +1,147 @@
+{
+  "a-now": {
+    "heading": {
+      "width": 69.1199951171875,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "500",
+      "spacing": "normal"
+    },
+    "tab": {
+      "width": 81,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "600",
+      "spacing": "normal"
+    },
+    "label": {
+      "width": 358,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "600",
+      "spacing": "normal"
+    },
+    "dpr": 3,
+    "fonts": [
+      "TASA Orbiter 400 800",
+      "TASA Orbiter 400 800",
+      "Geist 100 900"
+    ]
+  },
+  "b-hinting-none": {
+    "heading": {
+      "width": 66.67498779296875,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "500",
+      "spacing": "normal"
+    },
+    "tab": {
+      "width": 75.734375,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "600",
+      "spacing": "normal"
+    },
+    "label": {
+      "width": 358,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "600",
+      "spacing": "normal"
+    },
+    "dpr": 3,
+    "fonts": [
+      "TASA Orbiter 400 800",
+      "TASA Orbiter 400 800",
+      "Geist 100 900"
+    ]
+  },
+  "c-not-mobile": {
+    "heading": {
+      "width": 69.1199951171875,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "500",
+      "spacing": "normal"
+    },
+    "tab": {
+      "width": 81,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "600",
+      "spacing": "normal"
+    },
+    "label": {
+      "width": 343,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "600",
+      "spacing": "normal"
+    },
+    "dpr": 3,
+    "fonts": [
+      "TASA Orbiter 400 800",
+      "TASA Orbiter 400 800",
+      "Geist 100 900"
+    ]
+  },
+  "d-both": {
+    "heading": {
+      "width": 66.67498779296875,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "500",
+      "spacing": "normal"
+    },
+    "tab": {
+      "width": 75.734375,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "600",
+      "spacing": "normal"
+    },
+    "label": {
+      "width": 343,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "600",
+      "spacing": "normal"
+    },
+    "dpr": 3,
+    "fonts": [
+      "TASA Orbiter 400 800",
+      "TASA Orbiter 400 800",
+      "Geist 100 900"
+    ]
+  },
+  "e-hinting-none-no-autosize": {
+    "heading": {
+      "width": 66.67498779296875,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "500",
+      "spacing": "normal"
+    },
+    "tab": {
+      "width": 75.734375,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "600",
+      "spacing": "normal"
+    },
+    "label": {
+      "width": 358,
+      "font": "Geist, \"Geist Fallback\", system-ui, sans",
+      "size": "13px",
+      "weight": "600",
+      "spacing": "normal"
+    },
+    "dpr": 3,
+    "fonts": [
+      "TASA Orbiter 400 800",
+      "TASA Orbiter 400 800",
+      "Geist 100 900"
+    ]
+  }
+}
