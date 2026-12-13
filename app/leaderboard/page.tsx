@@ -6,7 +6,6 @@ export const metadata = pageMeta({
   title: "Leaderboard",
   description: "This week's and this month's best returns on Foursight, the paper trading site for Indian stocks.",
   path: "/leaderboard",
-  image: "/og/agents/leaderboard",
 });
 
 export default function Leaderboard() {

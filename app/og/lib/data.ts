@@ -99,29 +99,3 @@ export async function logoDataUrl(symbol: string, origin: string): Promise<strin
   return fetchImage(optimized, { headers: { Accept: "image/png,image/jpeg" } });
 }
 
-export type OgLeaders = { span: "week" | "month"; rows: { rank: number; name: string; handle: string; returnPct: number; pattern: number | null }[] };
-
-/** The leaderboard's top three: this week's, or this month's early in a week nobody has traded yet. */
-export async function topLeaders(): Promise<OgLeaders> {
-  const v2 = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
-  for (const span of ["week", "month"] as const) {
-    try {
-      const res = await fetch(`${v2}/leaderboard?period=${span}`, {
-        headers: { Origin: SITE_URL },
-        signal: AbortSignal.timeout(TIMEOUT),
-        cache: "no-store",
-      });
-      const d: any = res.ok ? await res.json() : null;
-      const rows: OgLeaders["rows"] = [];
-      for (const r of d?.ready ? (d.rows as any[]).slice(0, 3) : []) {
-        const returnPct = num(r?.returnPct);
-        if (!r?.handle || returnPct === null) continue;
-        rows.push({ rank: num(r.rank) ?? rows.length + 1, name: String(r.name || r.handle), handle: String(r.handle), returnPct, pattern: num(r.pattern) });
-      }
-      if (rows.length === 3) return { span, rows };
-    } catch {
-      // Try the next span, then draw the card without rows.
-    }
-  }
-  return { span: "week", rows: [] };
-}

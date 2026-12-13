@@ -6,7 +6,7 @@
  * the teal prompt panel rising from the bottom edge with the prompt's first line in it.
  * ConnectCard: /connect. The sign-in card an app sends you to: app tiles, the dotted link to
  * Foursight, the question and the Allow button.
- * LeaderboardCard: /leaderboard. This week's top three as the page's podium cards.
+ * LeaderboardCard: /leaderboard. The page's podium, with no live standings.
  *
  * All three take the site's light or dark colours (DAY or DARK in theme.ts).
  */
@@ -205,62 +205,58 @@ export function ConnectCard({ t }: { t: OgTheme }) {
 
 /* ─── /leaderboard ──────────────────────────────────────────────────── */
 
-export type OgLeader = { rank: number; name: string; handle: string; returnPct: number; pattern: number };
+/** Who sits on the podium: three avatar patterns, the same on every card. */
+const PODIUM = [3, 2, 4];
 
-export function LeaderboardCard({ t, rows, span }: { t: OgTheme; rows: OgLeader[]; span: "week" | "month" }) {
+/**
+ * The page's podium without anyone's standings: the avatars and rank badges, with soft bars where
+ * the name and return go, so the card never shows a week that has moved on.
+ */
+export function LeaderboardCard({ t }: { t: OgTheme }) {
   const s = surface(t);
-  const pct = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}%`;
+  const bar = (w: number, h: number, bg: string) => <div style={{ display: "flex", width: w, height: h, borderRadius: h, background: bg }} />;
   return (
     <Root t={t} style={{ alignItems: "stretch", padding: "60px 72px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ display: "flex", fontFamily: "Orbiter", fontWeight: 700, fontSize: 76, letterSpacing: -3, lineHeight: 1 }}>Leaderboard</div>
-          <div style={{ display: "flex", fontSize: 30, color: t.muted }}>
-            {rows.length ? `Best returns this ${span}, on practice money` : "The best returns each week and month, on practice money"}
-          </div>
+          <div style={{ display: "flex", fontSize: 30, color: t.muted }}>The best returns each week and month, on practice money</div>
         </div>
         <Brand t={t} size={40} />
       </div>
 
-      {rows.length ? (
-        <div style={{ display: "flex", gap: 20, marginTop: 52, flexGrow: 1 }}>
-          {rows.map((r) => {
-            const first = r.rank === 1;
-            return (
-              <div
-                key={r.handle}
-                style={{
-                  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flex: 1, minWidth: 0,
-                  borderRadius: 48, padding: "0 20px",
-                  background: first ? `${t.brand}17` : s.soft, border: `2px solid ${first ? `${t.brand}4d` : "transparent"}`,
-                }}
-              >
-                <div style={{ display: "flex", position: "relative", width: 104, height: 104 }}>
-                  <img src={svgUrl(patternSvg(r.pattern, s.dark))} width={104} height={104} />
-                  <div
-                    style={{
-                      display: "flex", position: "absolute", right: -6, bottom: -6, width: 42, height: 42, borderRadius: 42,
-                      alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 600,
-                      background: first ? t.brand : t.fg, color: first ? t.brandFg : t.bg, border: `4px solid ${first ? (s.dark ? "#10251d" : "#e7f1ef") : s.soft}`,
-                    }}
-                  >
-                    {r.rank}
-                  </div>
-                </div>
-                <div style={{ display: "flex", marginTop: 22, fontSize: 30, fontWeight: 600, maxWidth: "100%", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
-                  {r.name}
-                </div>
-                <div style={{ display: "flex", marginTop: 4, fontSize: 22, color: t.muted, maxWidth: "100%", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
-                  @{r.handle}
-                </div>
-                <div style={{ display: "flex", marginTop: 14, fontFamily: "Orbiter", fontWeight: 800, fontSize: 46, letterSpacing: -1, color: r.returnPct >= 0 ? t.pos : t.neg }}>
-                  {pct(r.returnPct)}
+      <div style={{ display: "flex", gap: 20, marginTop: 52, flexGrow: 1 }}>
+        {PODIUM.map((pattern, i) => {
+          const first = i === 0;
+          return (
+            <div
+              key={pattern}
+              style={{
+                display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flex: 1,
+                borderRadius: 48, background: first ? `${t.brand}17` : s.soft, border: `2px solid ${first ? `${t.brand}4d` : "transparent"}`,
+              }}
+            >
+              <div style={{ display: "flex", position: "relative", width: 104, height: 104 }}>
+                <img src={svgUrl(patternSvg(pattern, s.dark))} width={104} height={104} />
+                <div
+                  style={{
+                    display: "flex", position: "absolute", right: -6, bottom: -6, width: 42, height: 42, borderRadius: 42,
+                    alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 600,
+                    background: first ? t.brand : t.fg, color: first ? t.brandFg : t.bg,
+                    border: `4px solid ${first ? (s.dark ? "#10251d" : "#e7f1ef") : s.soft}`,
+                  }}
+                >
+                  {i + 1}
                 </div>
               </div>
-            );
-          })}
-        </div>
-      ) : null}
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, marginTop: 30 }}>
+                {bar([150, 128, 140][i], 18, s.dark ? "#2a2d33" : "#dfe2e7")}
+                {bar([96, 84, 90][i], 26, `${t.pos}${first ? "59" : "40"}`)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </Root>
   );
 }
