@@ -11,6 +11,7 @@ import {
   MarketError,
   candles,
   cleanSymbol,
+  filings,
   indexCandles,
   indexInfo,
   indexLevels,
@@ -19,6 +20,7 @@ import {
   quote,
   quotes,
   searchListings,
+  shareholding,
   type Candle,
   type Range,
 } from "./market";
@@ -169,6 +171,41 @@ export const TOOLS: Tool[] = [
       const symbol = knownSymbol(raw);
       const rows = await candles(symbol, range);
       return { symbol, currency: "INR", range, summary: summary(rows), candles: thin(rows), url: stockUrl(symbol) };
+    },
+  },
+  {
+    name: "get_filings",
+    title: "Get exchange filings",
+    description:
+      "A stock's latest announcements filed with NSE, newest first: results, board meetings, dividends, orders, management changes and the like, each with a link to the filing. Routine paperwork is left out. available is false when NSE couldn't be reached.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        symbol: { type: "string", description: "NSE symbol, such as RELIANCE or HDFCBANK." },
+        limit: { type: "integer", minimum: 1, maximum: 20, default: 10 },
+      },
+      required: ["symbol"],
+      additionalProperties: false,
+    },
+    run: async (a) => {
+      const symbol = knownSymbol(a.symbol);
+      return { symbol, ...(await filings(symbol, intIn(a.limit, 1, 20, 10))), url: stockUrl(symbol) };
+    },
+  },
+  {
+    name: "get_shareholding",
+    title: "Get shareholding pattern",
+    description:
+      "Who owns a company, from its quarterly shareholding pattern filed with NSE: percent of all shares held by promoters, foreign institutions (fii), domestic institutions (dii, mutual funds included) and everyone else, for the latest quarter and the one before. fii, dii and mf are null when that quarter's breakdown couldn't be read. available is false when NSE couldn't be reached.",
+    inputSchema: {
+      type: "object",
+      properties: { symbol: { type: "string", description: "NSE symbol, such as RELIANCE or HDFCBANK." } },
+      required: ["symbol"],
+      additionalProperties: false,
+    },
+    run: async (a) => {
+      const symbol = knownSymbol(a.symbol);
+      return { symbol, ...(await shareholding(symbol)), unit: "percent of all shares", url: stockUrl(symbol) };
     },
   },
   {

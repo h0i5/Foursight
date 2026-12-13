@@ -69,6 +69,8 @@ export const TOOL_GROUPS: { title: string; note: string; tools: [string, string]
       ["get_orders", "Past orders"],
       ["get_quote", "Live price for a stock"],
       ["get_price_history", "Day, week, month or year"],
+      ["get_filings", "Company announcements"],
+      ["get_shareholding", "Who owns a company"],
       ["search_stocks", "Find a symbol"],
       ["get_top_movers", "Today's gainers and losers"],
       ["get_leaderboard", "This week's and month's board"],

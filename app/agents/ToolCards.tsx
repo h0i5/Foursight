@@ -7,7 +7,7 @@ const claude = appNamed("Claude")!;
 const chatgpt = appNamed("ChatGPT")!;
 
 const SUMMARY: Record<string, string> = {
-  Read: "Your holdings, orders, prices, charts and the leaderboard.",
+  Read: "Your holdings, orders, prices, charts, company data and the leaderboard.",
   Trade: "Buy or sell at market, cancel queued orders, watch stocks.",
 };
 
