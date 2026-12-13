@@ -1,0 +1,66 @@
+# Temporary: records the Google button on the sign-in page before and after this branch, at
+# phone size, for review. Removed before merge.
+name: Google button clips
+on:
+  push:
+    branches: [fix/google-button-dark-smooth]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  clips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: before
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build both against a stand-in API
+        env:
+          NEXT_PUBLIC_API_URL: https://api.invalid/api/v1
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          cd before
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Serve them
+        run: |
+          (npm run start -- -p 3000 > "$RUNNER_TEMP/after.log" 2>&1 &)
+          (cd before && npm run start -- -p 3001 > "$RUNNER_TEMP/before.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/login >/dev/null && curl -sf http://localhost:3001/login >/dev/null && break; sleep 1; done
+      - name: Install Playwright and Chromium
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir pw && cd pw
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+      - name: Record
+        working-directory: ${{ runner.temp }}/pw
+        run: |
+          cp "$GITHUB_WORKSPACE/scripts/google-clips.mjs" .
+          node google-clips.mjs http://localhost:3001 http://localhost:3000 out
+          cd out
+          for t in dark light; do
+            # Before on the left, after on the right, same clock.
+            ffmpeg -loglevel error -y -i before-$t.webm -i after-$t.webm -filter_complex "[0:v][1:v]hstack=inputs=2,pad=iw+0:ih:0:0" -c:v libx264 -pix_fmt yuv420p -crf 24 -movflags +faststart side-by-side-$t.mp4
+          done
+          for v in *.webm; do ffmpeg -loglevel error -y -i "$v" -c:v libx264 -pix_fmt yuv420p -crf 24 -movflags +faststart "${v%.webm}.mp4"; rm "$v"; done
+          rm -rf tmp-*
+          ls -la
+          # The artifact store can't be reached from where the clips are reviewed, so they're
+          # also printed here.
+          for f in *; do echo "BEGIN-FILE $f"; base64 -w 0 "$f"; echo; echo "END-FILE"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: google-clips
+          path: ${{ runner.temp }}/pw/out/
+          retention-days: 3

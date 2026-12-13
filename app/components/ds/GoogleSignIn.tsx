@@ -7,6 +7,7 @@ import { GoogleButton } from "@/app/components/ds/Auth";
 import { toast } from "@/app/components/ds/Toast";
 import { googleAuthURL, googleFedcmConfig, googleIdTokenSignIn } from "@/app/lib/api";
 import { saveSession } from "@/app/lib/session";
+import { cn } from "@/app/lib/utils";
 
 /** The parts of Google's sign-in library (accounts.google.com/gsi/client) used here. */
 type Gsi = {
@@ -51,25 +52,31 @@ const noSubscribe = () => () => {};
  * browser's own account chooser, so the page (and the installed app) never navigates
  * away. Elsewhere, or if Google's library can't load, it falls back to the redirect
  * through Google that the site has always used.
+ *
+ * Our own button is drawn from the first paint and always works (by redirect). Google's
+ * button is drawn on top of it, hidden, and only fades in once Google has finished drawing
+ * it (its frame has a size), so the plain button never jumps to the account button.
  */
 export function GoogleSignIn({ context, label }: { context: "signin" | "signup"; label: string }) {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
   const slot = useRef<HTMLDivElement>(null);
-  // False on the server and in browsers without FedCM: those get the redirect button.
+  // False on the server and in browsers without FedCM: those keep the redirect button.
   const fedcm = useSyncExternalStore(noSubscribe, hasFedCM, () => false);
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [shown, setShown] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const mode = !fedcm || failed ? "redirect" : ready ? "fedcm" : "loading";
 
   useEffect(() => {
-    if (!fedcm) return;
+    // Wait for the real theme, so Google's button isn't drawn once dark and again light.
+    if (!fedcm || !resolvedTheme) return;
     let live = true;
+    let watch: MutationObserver | undefined;
+    let giveUp: ReturnType<typeof setTimeout> | undefined;
     (async () => {
       try {
         const [{ clientId, nonce }, gsi] = await Promise.all([googleFedcmConfig(), loadGsi()]);
-        if (!live || !slot.current) return;
+        const el = slot.current;
+        if (!live || !el) return;
         gsi.accounts.id.initialize({
           client_id: clientId,
           nonce,
@@ -87,31 +94,69 @@ export function GoogleSignIn({ context, label }: { context: "signin" | "signup";
             }
           },
         });
-        slot.current.replaceChildren();
-        gsi.accounts.id.renderButton(slot.current, {
+        el.replaceChildren();
+        // Google first draws a plain button, then swaps in its own frame (with the
+        // account, when there is one) once that frame has loaded. Show it only then.
+        const drawn = () => {
+          const frame = el.querySelector("iframe");
+          return !!frame && frame.offsetWidth > 0 && frame.offsetHeight > 0;
+        };
+        const reveal = () => {
+          if (!live || !drawn()) return;
+          watch?.disconnect();
+          clearTimeout(giveUp);
+          // One more frame so the frame has painted before it fades in.
+          requestAnimationFrame(() => live && setShown(true));
+        };
+        watch = new MutationObserver(reveal);
+        watch.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] });
+        // If Google never finishes, our own button stays and still signs in.
+        giveUp = setTimeout(() => watch?.disconnect(), 8000);
+        gsi.accounts.id.renderButton(el, {
           type: "standard",
           theme: resolvedTheme === "light" ? "outline" : "filled_black",
           size: "large",
           shape: "pill",
           text: context === "signup" ? "signup_with" : "continue_with",
           logo_alignment: "center",
-          width: Math.min(400, Math.round(slot.current.getBoundingClientRect().width)),
+          width: Math.min(400, Math.round(el.getBoundingClientRect().width)),
         });
-        setReady(true);
+        reveal();
       } catch {
-        if (live) setFailed(true);
+        // Our own button is already there and signs in by redirect.
       }
     })();
     return () => {
       live = false;
+      watch?.disconnect();
+      clearTimeout(giveUp);
+      // Redrawn (theme change, new attempt): our button covers until Google's is ready again.
+      setShown(false);
     };
   }, [fedcm, context, resolvedTheme, router, attempt]);
 
   return (
-    <>
-      {/* Google draws its button in here; the space is held so nothing jumps when it appears. */}
-      <div ref={slot} className={mode === "redirect" ? "hidden" : "flex h-12 w-full items-center justify-center"} />
-      {mode === "redirect" && <GoogleButton onClick={() => (window.location.href = googleAuthURL())} label={label} />}
-    </>
+    <div className="relative h-12 w-full">
+      <div
+        inert={shown}
+        className={cn(
+          "absolute inset-0 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
+          shown && "pointer-events-none scale-[0.98] opacity-0"
+        )}
+      >
+        <GoogleButton onClick={() => (window.location.href = googleAuthURL())} label={label} />
+      </div>
+      {/* Google draws its button in here. Its frame is a light page: color-scheme light
+          keeps the browser from painting a white box behind it in dark mode. */}
+      <div
+        ref={slot}
+        inert={!shown}
+        aria-hidden={!shown || undefined}
+        className={cn(
+          "absolute inset-0 flex items-center justify-center [color-scheme:light] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
+          shown ? "opacity-100" : "pointer-events-none scale-[0.98] opacity-0"
+        )}
+      />
+    </div>
   );
 }
