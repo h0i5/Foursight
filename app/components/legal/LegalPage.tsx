@@ -12,7 +12,7 @@ const PAGES = [
 function Text({ children }: { children: string }) {
   return (
     <>
-      {children.split(/(`[^`]+`|[\w.+-]+@[\w-]+\.[\w.]+)/g).map((part, i) => {
+      {children.split(/(`[^`]+`|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g).map((part, i) => {
         if (part.startsWith("`") && part.endsWith("`")) {
           return (
             <code key={i} className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[13px] text-foreground">
@@ -20,7 +20,7 @@ function Text({ children }: { children: string }) {
             </code>
           );
         }
-        if (/^[\w.+-]+@[\w-]+\.[\w.]+$/.test(part)) {
+        if (/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/.test(part)) {
           return (
             <a key={i} href={`mailto:${part}`} className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
               {part}
