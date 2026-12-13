@@ -98,7 +98,7 @@ function SearchButton() {
 }
 
 // Mock-up switches (preview branches only).
-const PREVIEW_INSTALL = false;
+const PREVIEW_INSTALL = true;
 const INSTALL_ROW = "card" as "card" | "pill";
 
 // The apps shown on the account menu's way in to /agents.
