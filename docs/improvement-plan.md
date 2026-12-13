@@ -41,7 +41,7 @@ Foursight already looks like a real broker. What it doesn't yet do is **teach li
 ### Performance
 17. **The landing page refetches every minute, forever,** including 7–8 candle series (hero, hills, five sparklines), even with the tab hidden or the market closed. Fixed tonight: pauses while hidden, and refreshes candles only while the market is open.
 18. **The full NSE symbol list (261 KB source) is bundled into the stock, home, watchlist and search pages** through `lib/names.ts`. A compact `{symbol: name}` map, loaded once and cached, would cut it by about 60%. Left for the cleanup thread to avoid colliding with it.
-19. **`lib/logo-map.json` is 98 KB.** Check whether it ships to the client; if so, move to the `/logo/[symbol]` route only.
+19. **`lib/logo-map.json` is 98 KB.** Check whether it ships to the client; if so, move to the `/logo/[symbol]` route only. Done: the site no longer imports it; logos load from the assets bucket.
 
 ### Copy, design, accessibility
 20. Copy is in good shape after tonight's landing rewrite. Remaining: error and empty states for portfolio/orders use the same generic line; tooltips for terms learners won't know (circuit, buyers to sellers, average price, LTP).
