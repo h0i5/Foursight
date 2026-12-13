@@ -932,3 +932,15 @@ html.dark .toast { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10), inset 0 0 
 /* The logo sits a little above the page, like the buttons beside it. */
 .logo-badge { filter: drop-shadow(0 1px 1.5px rgb(10 11 13 / 0.18)); }
 .dark .logo-badge { filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6)); }
+
+/* ─── Hero lettering ──────────────────────────────────────────────────────
+   The landing and agents headlines, after the Spotmarket wordmark: pressed letters
+   (filters in components/landing/Lettering.tsx), extra bold first words, bold rest.
+   Cream letters in the dark. */
+.hero-letter .hl-a { font-weight: 800; }
+.hero-letter .hl-b { font-weight: 700; }
+.hero-letter { filter: url(#fs-press-light); }
+.dark .hero-letter { filter: url(#fs-press-dark); color: rgb(236 230 214); }
+@media (forced-colors: active) {
+  .hero-letter, .dark .hero-letter { filter: none; color: CanvasText; }
+}
