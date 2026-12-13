@@ -12,7 +12,8 @@
 # check itself) runs every page, and a change no page loads (docs, other workflows) runs none.
 # Every push to main, and a run by hand, runs every page.
 # Every page runs as six jobs side by side (one per screen size and theme); a few pages run as
-# one job. "Load check result" sums them up as one pass or fail.
+# one job. The tab bar motion check runs as a job of its own beside them.
+# "Load check result" sums them up as one pass or fail.
 name: Load check
 
 on:
@@ -99,6 +100,7 @@ jobs:
         with:
           dir: load
       - name: Check every page loads still
+        if: matrix.check
         working-directory: ${{ runner.temp }}/load
         env:
           # Fails the check when a page moves while loading or shows the wrong sign-in state.
@@ -115,11 +117,12 @@ jobs:
       # The phone tab bar stepped through each movement one frame at a time (see motion() in
       # scripts/load-check.mjs). Fails if anything jumps, overshoots or animates layout.
       - name: Check the tab bar's motion frame by frame
-        if: always() && matrix.motion
+        if: matrix.motion
         working-directory: ${{ runner.temp }}/load
         env:
           MOTION_PRINT: ${{ github.event.inputs.print_frames || '0' }}
         run: |
+          cp "$GITHUB_WORKSPACE/scripts/load-check.mjs" .
           code=0
           node load-check.mjs motion http://localhost:3000 motion > motion-full.txt || code=$?
           grep -v '^strip-jpeg ' motion-full.txt > motion.txt || true
@@ -130,7 +133,7 @@ jobs:
         working-directory: ${{ runner.temp }}/load
         env:
           SHARD: ${{ matrix.name }}
-        run: '{ echo "### Load check ($SHARD)"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null; echo; echo; cat motion.txt 2>/dev/null || true; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
+        run: '{ echo "### Load check ($SHARD)"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null || true; echo; echo; cat motion.txt 2>/dev/null || true; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

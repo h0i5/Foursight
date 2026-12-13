@@ -1,11 +1,15 @@
-# Puts main live on Vercel at most every 30 minutes, so a busy day of merges stays under
-# Vercel's free limit of 100 deployments a day (at most 48 from this workflow).
+# Puts main live on Vercel a few minutes after each merge.
 #
-# Each push to main starts a run. If the last deploy was more than 30 minutes ago, it deploys
-# straight away. Otherwise it waits until 30 minutes have passed and then deploys whatever main
-# is by then; a newer push cancels the waiting run and takes its place, so a burst of merges
-# becomes one deploy. The half-hourly schedule is only a backup, since GitHub often skips it.
-# To ship straight away, run it from the Actions tab ("Run workflow").
+# Each push to main starts a run that waits DEBOUNCE seconds and then deploys whatever main is
+# by then. A newer push cancels the waiting run and takes its place, so a burst of merges
+# becomes one deploy. To ship straight away, run it from the Actions tab ("Run workflow"):
+# that skips the wait.
+#
+# Vercel's free plan allows 100 deployments in any 24 hours. Before deploying, the run counts
+# the deployments Vercel recorded on this repository in the last 24 hours (every kind, including
+# ones started from the Vercel dashboard). From LIMIT on it doesn't deploy and says why in the
+# run summary; a manual run may go up to MANUAL_LIMIT. The hourly schedule then picks up
+# anything left behind once older deployments age out of the window.
 #
 # The `vercel-live` tag marks the last commit sent to Vercel, and its date is when it was sent.
 #
@@ -17,11 +21,12 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write # moves the vercel-live tag
+  deployments: read # counts Vercel's deployments for the daily limit
 
 concurrency:
   group: vercel-deploy
@@ -30,29 +35,24 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     env:
       HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
-      GAP: 1800
+      GH_TOKEN: ${{ github.token }}
+      DEBOUNCE: 150
+      LIMIT: 80
+      MANUAL_LIMIT: 95
     steps:
+      - name: Wait for more merges
+        if: github.event_name == 'push'
+        run: |
+          echo "Waiting ${DEBOUNCE}s; a newer push to main replaces this run."
+          sleep "$DEBOUNCE"
+
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 1
-
-      - name: Wait until 30 minutes after the last deploy
-        if: github.event_name != 'workflow_dispatch'
-        run: |
-          git fetch -q --depth=1 origin "+refs/tags/vercel-live:refs/tags/vercel-live" || true
-          last=$(git for-each-ref --format='%(taggerdate:unix)' refs/tags/vercel-live)
-          now=$(date +%s)
-          wait=$(( ${last:-0} + GAP - now ))
-          if [ "$wait" -gt 0 ]; then
-            echo "Last deploy was $(( now - last ))s ago; waiting ${wait}s."
-            sleep "$wait"
-          else
-            echo "Last deploy was long enough ago."
-          fi
 
       - name: Has main moved since the last deploy?
         id: check
@@ -71,8 +71,40 @@ jobs:
           fi
           echo "head=$head" >> "$GITHUB_OUTPUT"
 
-      - name: Deploy to Vercel
+      - name: Stay under Vercel's daily limit
+        id: limit
         if: steps.check.outputs.deploy == 'true'
+        env:
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          limit=$LIMIT
+          if [ "$EVENT" = workflow_dispatch ]; then limit=$MANUAL_LIMIT; fi
+          since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          count=0
+          for page in 1 2; do
+            # Newest first. ISO times in UTC compare correctly as strings.
+            if ! n=$(gh api "repos/$REPO/deployments?per_page=100&page=$page" \
+                --jq "[.[] | select(.created_at >= \"$since\")] | length"); then
+              echo "::warning::Couldn't count Vercel deployments, so deploying without the check."
+              count=0
+              break
+            fi
+            count=$(( count + n ))
+            if [ "$n" -lt 100 ]; then break; fi
+          done
+          echo "Vercel deployments in the last 24 hours: $count (this run stops at $limit)."
+          if [ "$count" -ge "$limit" ]; then
+            msg="Not deployed: $count Vercel deployments in the last 24 hours, and this run stops at $limit of the 100 allowed. The hourly run deploys main once older ones drop out of the window, or run this workflow by hand (it may go up to $MANUAL_LIMIT)."
+            echo "::warning title=Deploy held back::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy to Vercel
+        if: steps.check.outputs.deploy == 'true' && steps.limit.outputs.ok == 'true'
         run: |
           if [ -z "$HOOK" ]; then
             echo "::notice::VERCEL_DEPLOY_HOOK isn't set, so nothing was deployed."

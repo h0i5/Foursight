@@ -114,10 +114,15 @@ jobs:
         with:
           node-version: 22
       - name: Build main and the branch
+        # Both at once, so the step takes one build's time instead of two.
         run: |
           for d in main branch; do
-            (cd "$d" && npm ci --no-audit --no-fund && npm run build) || exit 1
+            (cd "$d" && npm ci --no-audit --no-fund && npm run build) > "$RUNNER_TEMP/build-$d.log" 2>&1 &
           done
+          code=0
+          for job in $(jobs -p); do wait "$job" || code=1; done
+          for d in main branch; do echo "::group::Build $d"; cat "$RUNNER_TEMP/build-$d.log"; echo "::endgroup::"; done
+          exit $code
       - name: Serve both
         run: |
           (cd main && npm run start -- -p 3001 > "$RUNNER_TEMP/main.log" 2>&1 &)
