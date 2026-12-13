@@ -38,6 +38,12 @@ export default function Footer() {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <span>Built by <Me /></span>
           {/* The chart library's licence asks for a reachable credit; it lives on /credits. */}
+          <Link href="/agents" className={link}>
+            For agents
+          </Link>
+          <Link href="/leaderboard" className={link}>
+            Leaderboard
+          </Link>
           <Link href="/credits" className={link}>
             Credits
           </Link>

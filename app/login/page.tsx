@@ -12,6 +12,7 @@ var crypto = require("crypto");
 import { setCookie } from "cookies-next";
 import Loading from "../components/Loading";
 import { toast } from "@/app/components/ds/Toast";
+import { takeAfterSignIn } from "@/app/lib/after-sign-in";
 
 function LoginContent() {
   const router = useRouter();
@@ -70,7 +71,7 @@ function LoginContent() {
     if (results?.status === 200) {
       toast.success({ title: "Signed in" });
       setCookie("token", results.data.token, cookieOptions(results.data.token));
-      router.push("/dashboard");
+      router.push(takeAfterSignIn());
     } else if (results?.status === 401) {
       toast.error({ title: "That username and password don't match" });
     } else if (results?.status === 429) {

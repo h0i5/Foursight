@@ -21,6 +21,7 @@ import {
 } from "@/app/lib/api";
 import { refreshProfile, saveProfile, useProfile } from "@/app/lib/profile";
 import { cn } from "@/app/lib/utils";
+import { Connections } from "./Connections";
 
 const sha256 = async (s: string) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
@@ -261,7 +262,8 @@ function SettingsSkeleton() {
           <div className="min-h-[76px] py-3 flex flex-col justify-center gap-2">{line("w-12")}{line("w-40")}</div>
         </div>
       </section>
-      {[2, 1].map((n, s) => (
+      {/* Sign-in, Privacy, and Apps and agents (two rows for most people). */}
+      {[2, 1, 2].map((n, s) => (
         <section key={s}>
           <Skeleton className="h-6 w-24 mb-1" />
           <div className="divide-y divide-border">
@@ -377,7 +379,7 @@ function SettingsInner() {
       </Group>
 
       <Group title="Privacy">
-        <Row label="Hide me from leaderboards" sub="Leaderboards aren't live yet. This is kept for when they are.">
+        <Row label="Hide me from leaderboards" sub="Your name stays off the weekly and monthly boards.">
           <Switch
             label="Hide me from leaderboards"
             on={profile.hideFromLeaderboards}
@@ -385,6 +387,8 @@ function SettingsInner() {
           />
         </Row>
       </Group>
+
+      <Connections />
     </div>
   );
 }

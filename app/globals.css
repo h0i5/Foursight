@@ -593,3 +593,50 @@ form > label {
     pointer-events: none;
     transition: opacity 140ms ease-in, transform 160ms ease-in, visibility 0s linear 160ms;
 }
+
+/* ─── Glow border: a short line of light travelling round the edge ─────── */
+/* Used once, on the landing page's link to /agents. A conic gradient masked to a 1px ring
+   turns with an animated angle; reduced motion leaves a plain still border. */
+@property --glow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.glow-border {
+  position: relative;
+  isolation: isolate;
+  border-radius: 9999px;
+  background: rgb(var(--background));
+}
+.glow-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background:
+    conic-gradient(from var(--glow-angle), transparent 0deg 250deg, rgb(var(--brand) / 0.35) 300deg, rgb(var(--brand)) 340deg, transparent 360deg),
+    rgb(var(--border));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: glow-turn 4.5s linear infinite;
+}
+.glow-border::after {
+  /* A soft halo that follows the same line, so it reads as light and not a stripe. */
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -2;
+  border-radius: inherit;
+  background: conic-gradient(from var(--glow-angle), transparent 0deg 290deg, rgb(var(--brand) / 0.28) 340deg, transparent 360deg);
+  filter: blur(6px);
+  animation: glow-turn 4.5s linear infinite;
+}
+@keyframes glow-turn { to { --glow-angle: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .glow-border::before, .glow-border::after { animation: none; }
+  .glow-border::before { background: rgb(var(--border)); }
+  .glow-border::after { display: none; }
+}

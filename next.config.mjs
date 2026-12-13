@@ -41,6 +41,15 @@ const nextConfig = {
       },
       ...MD_PAGES.map((source) => ({ source, headers: [{ key: 'Vary', value: 'Accept' }] })),
       {
+        // An app's approval page must never be framed by another site (clickjacking).
+        source: '/connect',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      },
+      {
         // The service worker must never be served stale, or a fix to it could take a day to land.
         source: '/sw.js',
         headers: [

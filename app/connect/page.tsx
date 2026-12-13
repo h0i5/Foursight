@@ -1,0 +1,189 @@
+"use client";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { AppWindow, Laptop, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AuthSwitch } from "@/app/components/auth/AuthState";
+import { Button, LinkButton } from "@/app/components/ds/Button";
+import { Segmented } from "@/app/components/ds/Segmented";
+import { Skeleton } from "@/app/components/ds/Skeleton";
+import { LogoMark } from "@/app/components/ds/Logo";
+import { toast } from "@/app/components/ds/Toast";
+import { answerConnectRequest, errorMessage, getConnectRequest, type ConnectRequest, type Scope } from "@/app/lib/api";
+import { rememberAfterSignIn } from "@/app/lib/after-sign-in";
+import { cn } from "@/app/lib/utils";
+
+const card = "mx-auto w-full max-w-md rounded-3xl border border-border bg-background p-6 sm:p-8";
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="px-4 pt-10 md:pt-20 pb-24">
+      <div className={card}>{children}</div>
+    </div>
+  );
+}
+
+/** Same boxes as the loaded card, so nothing moves when it fills in. */
+function CardSkeleton() {
+  return (
+    <Shell>
+      <div aria-hidden>
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-11 rounded-2xl" />
+          <Skeleton className="size-11 rounded-2xl" />
+        </div>
+        <Skeleton className="mt-6 h-7 w-56" />
+        <Skeleton className="mt-3 h-4 w-40" />
+        <Skeleton className="mt-6 h-[104px] w-full rounded-2xl" />
+        <Skeleton className="mt-6 h-11 w-full" />
+        <Skeleton className="mt-3 h-11 w-full" />
+      </div>
+    </Shell>
+  );
+}
+
+function Fact({ icon: Icon, children, warn }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode; warn?: boolean }) {
+  return (
+    <li className="flex gap-3 text-sm leading-relaxed">
+      <Icon className={cn("mt-0.5 size-4 shrink-0", warn ? "text-negative" : "text-muted-foreground")} />
+      <span className="text-muted-foreground">{children}</span>
+    </li>
+  );
+}
+
+function Approve({ handle, req }: { handle: string; req: ConnectRequest }) {
+  const asksTrade = req.scopes.includes("trade");
+  const [scope, setScope] = useState<Scope>(asksTrade ? "trade" : "read");
+  const [busy, setBusy] = useState<null | "approve" | "deny">(null);
+  async function answer(decision: "approve" | "deny") {
+    setBusy(decision);
+    try {
+      const next = await answerConnectRequest(handle, decision, scope === "trade" ? ["read", "trade"] : ["read"]);
+      // The rest happens on Foursight's server, which then sends you back to the app.
+      window.location.assign(next);
+    } catch (err) {
+      setBusy(null);
+      toast.error({ title: errorMessage(err, "That didn't go through. Start again from your app.") });
+    }
+  }
+  return (
+    <>
+      <div className="mt-6">
+        <p className="text-[15px] font-medium">What can it do?</p>
+        <div className="mt-3">
+          <Segmented
+            look="solid"
+            label="Access"
+            value={scope}
+            onChange={setScope}
+            fill="phone"
+            options={[
+              { value: "read", label: "Read only" },
+              { value: "trade", label: "Read and trade" },
+            ]}
+          />
+        </div>
+        <p className="mt-3 min-h-[2.5rem] text-sm text-muted-foreground">
+          {scope === "trade"
+            ? "See your portfolio and prices, and place or cancel orders in your practice account."
+            : "See your portfolio, orders and prices. It can't place orders."}
+        </p>
+      </div>
+      <div className="mt-6 flex flex-col gap-3">
+        <Button size="lg" onClick={() => answer("approve")} disabled={!!busy}>
+          {busy === "approve" ? "Allowing…" : "Allow"}
+        </Button>
+        <Button size="lg" variant="secondary" onClick={() => answer("deny")} disabled={!!busy}>
+          Don&apos;t allow
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function ConnectContent() {
+  const params = useSearchParams();
+  const handle = params.get("request") ?? "";
+  const [req, setReq] = useState<ConnectRequest | null | "loading" | "error">("loading");
+
+  useEffect(() => {
+    if (!handle) return setReq(null);
+    let live = true;
+    getConnectRequest(handle)
+      .then((r) => live && setReq(r))
+      .catch(() => live && setReq("error"));
+    return () => {
+      live = false;
+    };
+  }, [handle]);
+
+  if (req === "loading") return <CardSkeleton />;
+  if (req === null || req === "error" || req.decided) {
+    return (
+      <Shell>
+        <LogoMark size={44} />
+        <h1 className="mt-6 font-display text-2xl font-semibold tracking-tight">
+          {req === "error" ? "This didn't load" : "This sign-in has expired"}
+        </h1>
+        <p className="mt-2 text-muted-foreground">
+          {req === "error" ? "Check your connection and refresh the page." : "Each link works once, for 10 minutes. Start connecting again from your app."}
+        </p>
+        <LinkButton href="/agents" variant="secondary" className="mt-6 w-full">
+          How connecting works
+        </LinkButton>
+      </Shell>
+    );
+  }
+
+  const name = req.app.name || "An app";
+  return (
+    <Shell>
+      <div className="flex items-center gap-3">
+        <LogoMark size={44} />
+        <span className="text-muted-foreground" aria-hidden>
+          ⋯
+        </span>
+        <span className="grid size-11 place-items-center rounded-2xl bg-muted">
+          <AppWindow className="size-5 text-muted-foreground" />
+        </span>
+      </div>
+      <h1 className="mt-6 font-display text-2xl font-semibold tracking-tight break-words">{name} wants to use your Foursight account</h1>
+      <ul className="mt-5 space-y-2.5 rounded-2xl bg-muted/60 p-4">
+        {req.app.verified ? (
+          <Fact icon={ShieldCheck}>Published at {req.app.domain}</Fact>
+        ) : (
+          <Fact icon={ShieldAlert} warn>
+            Foursight can&apos;t check who made this app. Only allow it if you just started connecting from an app you trust.
+          </Fact>
+        )}
+        {req.localApp ? (
+          <Fact icon={Laptop}>Runs on your computer</Fact>
+        ) : (
+          <Fact icon={AppWindow}>Sends you back to {req.redirectHost}</Fact>
+        )}
+        <Fact icon={AppWindow}>Practice money only. Disconnect any time in Settings.</Fact>
+      </ul>
+      <AuthSwitch
+        signedIn={<Approve handle={handle} req={req} />}
+        signedOut={
+          <div className="mt-6 flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">Sign in to choose what it can do.</p>
+            <LinkButton href="/login" size="lg" onClick={() => rememberAfterSignIn(`/connect?request=${encodeURIComponent(handle)}`)}>
+              Sign in
+            </LinkButton>
+            <LinkButton href="/signup" size="lg" variant="secondary" onClick={() => rememberAfterSignIn(`/connect?request=${encodeURIComponent(handle)}`)}>
+              Create an account
+            </LinkButton>
+          </div>
+        }
+      />
+    </Shell>
+  );
+}
+
+export default function ConnectPage() {
+  return (
+    <Suspense fallback={<CardSkeleton />}>
+      <ConnectContent />
+    </Suspense>
+  );
+}
