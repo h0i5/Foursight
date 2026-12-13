@@ -1,0 +1,479 @@
+[
+  {
+    "dev": "p360",
+    "theme": "light",
+    "tab": "Claude",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 107"
+    ],
+    "overlaps": [
+      "CODE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p360",
+    "theme": "light",
+    "tab": "Claude Code",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 107",
+      "PRE 464"
+    ],
+    "overlaps": [
+      "CODE",
+      "PRE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p360",
+    "theme": "dark",
+    "tab": "Claude",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 107"
+    ],
+    "overlaps": [
+      "CODE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p360",
+    "theme": "dark",
+    "tab": "Claude Code",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 107",
+      "PRE 464"
+    ],
+    "overlaps": [
+      "CODE",
+      "PRE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p360",
+    "theme": "dark",
+    "tab": "Cursor",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 107",
+      "PRE 248"
+    ],
+    "overlaps": [
+      "CODE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p390",
+    "theme": "light",
+    "tab": "Claude",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 77"
+    ],
+    "overlaps": [
+      "CODE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p390",
+    "theme": "light",
+    "tab": "Claude Code",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 77",
+      "PRE 434"
+    ],
+    "overlaps": [
+      "CODE",
+      "PRE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p390",
+    "theme": "light",
+    "tab": "Cursor",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 77",
+      "PRE 218"
+    ],
+    "overlaps": [
+      "CODE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p390",
+    "theme": "dark",
+    "tab": "Claude",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 77"
+    ],
+    "overlaps": [
+      "CODE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p390",
+    "theme": "dark",
+    "tab": "Claude Code",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 77",
+      "PRE 434"
+    ],
+    "overlaps": [
+      "CODE",
+      "PRE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p390",
+    "theme": "dark",
+    "tab": "Cursor",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 77",
+      "PRE 218"
+    ],
+    "overlaps": [
+      "CODE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p430",
+    "theme": "light",
+    "tab": "Claude",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 37"
+    ],
+    "overlaps": [
+      "CODE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p430",
+    "theme": "light",
+    "tab": "Claude Code",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 37",
+      "PRE 394"
+    ],
+    "overlaps": [
+      "CODE",
+      "PRE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p430",
+    "theme": "dark",
+    "tab": "Claude",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 37"
+    ],
+    "overlaps": [
+      "CODE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p430",
+    "theme": "dark",
+    "tab": "Claude Code",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 37",
+      "PRE 394"
+    ],
+    "overlaps": [
+      "CODE",
+      "PRE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "p430",
+    "theme": "dark",
+    "tab": "Cursor",
+    "pageOverflowX": 0,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "CODE 37",
+      "PRE 178"
+    ],
+    "overlaps": [
+      "CODE"
+    ],
+    "clipped": [
+      "https://mcp.foursight.harshiyer.in/mcp"
+    ],
+    "tileHeights": [
+      105,
+      105,
+      105,
+      105,
+      105
+    ]
+  },
+  {
+    "dev": "desk",
+    "theme": "light",
+    "tab": "Claude",
+    "pageOverflowX": -15,
+    "sectionOverflow": 0,
+    "scrollers": [],
+    "overlaps": [],
+    "clipped": [],
+    "tileHeights": [
+      90,
+      90,
+      90,
+      90,
+      90
+    ]
+  },
+  {
+    "dev": "desk",
+    "theme": "light",
+    "tab": "Claude Code",
+    "pageOverflowX": -15,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "PRE 128"
+    ],
+    "overlaps": [
+      "PRE"
+    ],
+    "clipped": [],
+    "tileHeights": [
+      90,
+      90,
+      90,
+      90,
+      90
+    ]
+  },
+  {
+    "dev": "desk",
+    "theme": "dark",
+    "tab": "Claude",
+    "pageOverflowX": -15,
+    "sectionOverflow": 0,
+    "scrollers": [],
+    "overlaps": [],
+    "clipped": [],
+    "tileHeights": [
+      90,
+      90,
+      90,
+      90,
+      90
+    ]
+  },
+  {
+    "dev": "desk",
+    "theme": "dark",
+    "tab": "Claude Code",
+    "pageOverflowX": -15,
+    "sectionOverflow": 0,
+    "scrollers": [
+      "PRE 128"
+    ],
+    "overlaps": [
+      "PRE"
+    ],
+    "clipped": [],
+    "tileHeights": [
+      90,
+      90,
+      90,
+      90,
+      90
+    ]
+  },
+  {
+    "dev": "desk",
+    "theme": "dark",
+    "tab": "Cursor",
+    "pageOverflowX": -15,
+    "sectionOverflow": 0,
+    "scrollers": [],
+    "overlaps": [],
+    "clipped": [],
+    "tileHeights": [
+      90,
+      90,
+      90,
+      90,
+      90
+    ]
+  }
+]
