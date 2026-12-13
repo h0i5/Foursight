@@ -220,9 +220,42 @@ const API = {
     available: true,
     source: "nse",
     quarters: [
-      { date: "2026-09-30", promoter: 50.11, fii: 19.07, dii: 19.61, mf: 9.86, others: 11.21 },
-      { date: "2026-06-30", promoter: 50.11, fii: 19.42, dii: 19.09, mf: 9.4, others: 11.38 },
+      { date: "2026-09-30", promoter: 50.11, fii: 19.07, dii: 19.61, mf: 9.86, others: 11.21, encumbered: 1.25 },
+      { date: "2026-06-30", promoter: 50.11, fii: 19.42, dii: 19.09, mf: 9.4, others: 11.38, encumbered: 1.25 },
     ],
+  }),
+  // The stock page's Key stats in Overview, the shape GET /api/v2/market/company answers with.
+  "/market/company": () => ({
+    symbol: "RELIANCE",
+    available: true,
+    industry: "Refineries & Marketing",
+    index: "Nifty 50",
+    lotSize: 500,
+    shares: 13532472634,
+    ttmEps: 51.2,
+    dividendsPastYear: 5.5,
+    upcoming: [{ date: "2027-01-16", kind: "results", label: "Results" }],
+    source: "nse",
+  }),
+  // The stock page's Financials tab, the shape GET /api/v2/market/financials answers with.
+  "/market/financials": () => ({
+    symbol: "RELIANCE",
+    available: true,
+    basis: "consolidated",
+    bank: false,
+    quarters: [
+      { end: "2026-09-30", revenue: 258027, profit: 18165, eps: 13.43 },
+      { end: "2026-06-30", revenue: 248660, profit: 26994, eps: 19.95 },
+      { end: "2026-03-31", revenue: 261388, profit: 19407, eps: 14.34 },
+      { end: "2025-12-31", revenue: 243865, profit: 18540, eps: 13.7 },
+      { end: "2025-09-30", revenue: 235481, profit: 16563, eps: 12.24 },
+    ],
+    actions: [
+      { exDate: "2027-01-20", kind: "dividend", label: "Interim dividend", amount: 6 },
+      { exDate: "2026-08-14", kind: "dividend", label: "Final dividend", amount: 5.5 },
+      { exDate: "2024-10-28", kind: "bonus", label: "Bonus 1:1", amount: null },
+    ],
+    source: "nse",
   }),
   "/market/indices": () => ({
     indices: [
