@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useMounted } from "@/app/hooks/useMounted";
 import { Share, SquarePlus, X } from "lucide-react";
 import { Button } from "@/app/components/ds/Button";
@@ -124,17 +124,20 @@ const RECEIPT_SHOWN = "fs_install_receipt_shown";
 export function ReceiptInstall({ className, style }: { className?: string; style?: React.CSSProperties }) {
   const mode = useInstallMode();
   // Decided once, when the receipt appears, so the line doesn't vanish while it's read.
-  const [show, setShow] = useState<boolean | null>(null);
+  const decided = useRef<boolean | null>(null);
+  const [show, setShow] = useState(false);
   const [steps, setSteps] = useState(false);
   useEffect(() => {
-    if (show !== null || !mode) return;
-    let first = false;
-    try {
-      first = !localStorage.getItem(RECEIPT_SHOWN) && !resting();
-      localStorage.setItem(RECEIPT_SHOWN, "1");
-    } catch {}
-    setShow(first);
-  }, [mode, show]);
+    if (!mode) return;
+    if (decided.current === null) {
+      decided.current = false;
+      try {
+        decided.current = !localStorage.getItem(RECEIPT_SHOWN) && !resting();
+        localStorage.setItem(RECEIPT_SHOWN, "1");
+      } catch {}
+    }
+    setShow(decided.current);
+  }, [mode]);
 
   if (!mode || !show) return null;
 
