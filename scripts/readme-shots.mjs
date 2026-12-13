@@ -228,7 +228,7 @@ async function shoot() {
         const step = PAGES.find((p) => p[0] === name)[4];
         if (step) { try { await step(page); } catch (e) { console.log("step failed", name, e.message); } }
         for (const level of LEVELS) {
-          await page.evaluate((l) => { if (l === "off") delete document.documentElement.dataset.depth; else document.documentElement.dataset.depth = l; }, level);
+          await page.evaluate((l) => { if (l === "off") delete document.documentElement.dataset.relief; else document.documentElement.dataset.relief = l; }, level);
           await page.mouse.move(0, 0);
           await page.waitForTimeout(400);
           const png = await page.screenshot();
@@ -238,8 +238,8 @@ async function shoot() {
           // Close-ups at full resolution: the order ticket and the hero buttons, at rest and pressed.
           const crops = [];
           if (name === "stock" && device === "desktop") crops.push(["closeup-ticket", page.locator("form:has(#qty)").first(), page.locator("form:has(#qty) button[type=submit]").first()]);
-          if (name === "landing" && device === "desktop") crops.push(["closeup-hero", page.locator("main a[href='/signup'].btn").first().locator(".."), page.locator("main a[href='/signup'].btn").first()]);
-          if (name === "ticket") crops.push(["closeup-sheet", page.locator("form:has(#qty)").first(), page.locator("form:has(#qty) button[type=submit]").first()]);
+          if (name === "landing" && device === "desktop") crops.push(["closeup-hero", page.locator("a.btn[href='/signup']:visible").last().locator("xpath=ancestor::div[contains(@class,'mt-9')][1]"), page.locator("a.btn[href='/signup']:visible").last()]);
+          if (name === "ticket") crops.push(["closeup-sheet", page.locator("form:has(#qty):visible").last(), page.locator("form:has(#qty):visible button[type=submit]").last()]);
           for (const [cname, box, press] of crops) {
             try {
               const b = await box.boundingBox();
