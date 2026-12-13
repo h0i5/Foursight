@@ -2,6 +2,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Hold } from "@/app/components/ds/Hold";
+import { Sheet } from "@/app/components/ds/Sheet";
+import { AppTile } from "@/app/components/agents/AppTile";
+import { appForDomain } from "@/app/lib/agent/apps";
+import { Group, Row, ROW } from "./Rows";
 import { Skeleton } from "@/app/components/ds/Skeleton";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Button, buttonClass } from "@/app/components/ds/Button";
@@ -24,22 +28,8 @@ import { cn } from "@/app/lib/utils";
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const access = (scopes: Scope[]) => (scopes.includes("trade") ? "Read and trade" : "Read only");
 
-const rowClass = "flex items-center justify-between gap-4 min-h-[76px] py-3";
-
-function Line({ title, sub, children }: { title: React.ReactNode; sub?: React.ReactNode; children?: React.ReactNode }) {
-  return (
-    <div className={rowClass}>
-      <div className="min-w-0">
-        <p className="text-[15px] font-medium truncate">{title}</p>
-        {sub != null && <p className="text-sm text-muted-foreground truncate">{sub}</p>}
-      </div>
-      {children}
-    </div>
-  );
-}
-
 /** A button that asks once more before it acts. */
-function SureButton({ label, onConfirm }: { label: string; onConfirm: () => Promise<void> }) {
+function SureButton({ label, onConfirm, className }: { label: string; onConfirm: () => Promise<void>; className?: string }) {
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -52,6 +42,7 @@ function SureButton({ label, onConfirm }: { label: string; onConfirm: () => Prom
       size="sm"
       variant={armed ? "danger" : "secondary"}
       disabled={busy}
+      className={className}
       onClick={async () => {
         if (!armed) return setArmed(true);
         setBusy(true);
@@ -143,17 +134,11 @@ function Trades({ app, onChange }: { app: ConnectedApp & { trades: AppTrades }; 
     }
   };
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-4 -mt-1">
-      {/* Both lines take the same space, so switching never moves the row. */}
-      <p className="grid text-sm text-muted-foreground">
-        {(Object.keys(TRADES_HELP) as AppTrades[]).map((t) => (
-          <span key={t} className={cn("col-start-1 row-start-1", t !== app.trades && "invisible")} aria-hidden={t !== app.trades}>
-            {TRADES_HELP[t]}
-          </span>
-        ))}
-      </p>
+    <div className="space-y-3">
+      <p className="text-[15px] font-medium">When it places an order</p>
       <Segmented
         look="solid"
+        fill="phone"
         label={`How ${app.name} places orders`}
         value={app.trades}
         onChange={pick}
@@ -162,7 +147,27 @@ function Trades({ app, onChange }: { app: ConnectedApp & { trades: AppTrades }; 
           { value: "confirm", label: <span className="whitespace-nowrap">Confirm in chat</span> },
         ]}
       />
+      {/* Both lines take the same space, so switching never moves the sheet. */}
+      <p className="grid text-sm text-muted-foreground">
+        {(Object.keys(TRADES_HELP) as AppTrades[]).map((t) => (
+          <span key={t} className={cn("col-start-1 row-start-1", t !== app.trades && "invisible")} aria-hidden={t !== app.trades}>
+            {TRADES_HELP[t]}.
+          </span>
+        ))}
+      </p>
     </div>
+  );
+}
+
+const TRADES_VALUE: Record<AppTrades, string> = { autopilot: "Autopilot", confirm: "Confirm in chat" };
+
+function Tile({ app }: { app: ConnectedApp }) {
+  const known = appForDomain(app.domain);
+  if (known) return <AppTile app={known} size={32} />;
+  return (
+    <span aria-hidden className="app-tile grid size-8 shrink-0 place-items-center rounded-[9px] font-display text-sm font-semibold">
+      {app.name.slice(0, 1).toUpperCase()}
+    </span>
   );
 }
 
@@ -184,117 +189,150 @@ export function Connections() {
     load();
   }, []);
 
+  const [open, setOpen] = useState<string | null>(null);
+  const [keysOpen, setKeysOpen] = useState(false);
+  const app = data?.apps.find((x) => x.id === open);
+  const trades = (a: ConnectedApp) => (a.scopes.includes("trade") ? (a.trades ? TRADES_VALUE[a.trades] : "Read and trade") : "Read only");
+
   const fallback = (
     <div className="divide-y divide-border" aria-hidden>
       {[0, 1].map((i) => (
-        <div key={i} className={rowClass}>
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-3.5 w-28" />
-            <Skeleton className="h-3.5 w-44" />
+        <div key={i} className={cn("flex items-center justify-between gap-3", ROW)}>
+          <div className="flex items-center gap-3">
+            <Skeleton className="size-8" />
+            <Skeleton className="h-3.5 w-24" />
           </div>
-          <Skeleton className="h-9 w-24" />
+          <Skeleton className="h-3.5 w-20" />
         </div>
       ))}
     </div>
   );
 
   return (
-    <section id="connections" className="scroll-mt-24">
-      <h2 className="font-display text-xl font-semibold tracking-tight mb-1">Apps and agents</h2>
+    <Group title="Apps and agents" id="connections">
       <Hold id="connections" ready={!!data || failed} fallback={fallback}>
         {failed && !data ? (
-          <Line title="Connected apps" sub="These didn't load.">
+          <Row label="Connected apps" value="Didn't load">
             <Button size="sm" variant="secondary" onClick={load}>
               Try again
             </Button>
-          </Line>
+          </Row>
         ) : data ? (
           <div className="divide-y divide-border">
             {data.apps.length === 0 ? (
-              <Line title="Connected apps" sub="None yet">
+              <Row label="Connected apps" value="None yet">
                 <Link href="/agents" className={buttonClass("secondary", "sm")}>
                   Connect one
                 </Link>
-              </Line>
+              </Row>
             ) : (
-              data.apps.map((a) => (
-                <div key={a.id}>
-                  <Line title={a.name} sub={`${access(a.scopes)} · since ${day(a.connectedAt)}`}>
-                    <SureButton
-                      label="Disconnect"
-                      onConfirm={async () => {
-                        try {
-                          await disconnectApp(a.id);
-                          toast.success({ title: `${a.name} disconnected` });
-                          await load();
-                        } catch (err) {
-                          toast.error({ title: errorMessage(err, "That didn't work. Try again.") });
-                        }
-                      }}
-                    />
-                  </Line>
-                  {a.trades && a.scopes.includes("trade") && (
-                    <Trades
-                      app={{ ...a, trades: a.trades }}
-                      onChange={(t) => setData((d) => d && { ...d, apps: d.apps.map((x) => (x.id === a.id ? { ...x, trades: t } : x)) })}
-                    />
-                  )}
-                </div>
-              ))
+              data.apps.map((a) => <Row key={a.id} icon={<Tile app={a} />} label={a.name} value={trades(a)} onClick={() => setOpen(a.id)} />)
             )}
-
-            {data.keys.map((k) => (
-              <Line
-                key={k.id}
-                title={k.name}
-                sub={`${k.prefix}… · ${access(k.scopes)} · ${k.lastUsedAt ? `used ${day(k.lastUsedAt)}` : "not used yet"}`}
-              >
-                <SureButton
-                  label="Turn off"
-                  onConfirm={async () => {
-                    try {
-                      await revokeApiKey(k.id);
-                      toast.success({ title: "Key turned off" });
-                      await load();
-                    } catch (err) {
-                      toast.error({ title: errorMessage(err, "That didn't work. Try again.") });
-                    }
-                  }}
-                />
-              </Line>
-            ))}
-
-            {fresh ? (
-              <div className="py-4 space-y-3">
-                <p className="text-[15px] font-medium">Your new key</p>
-                <div className="flex items-center gap-2 rounded-full bg-muted py-1.5 pl-5 pr-1.5">
-                  <code className="min-w-0 flex-1 truncate font-mono text-[13px]">{fresh}</code>
-                  <CopyButton text={fresh} />
-                </div>
-                <p className="text-sm text-muted-foreground">Copy it now. It won&apos;t be shown again.</p>
-                <Button size="sm" variant="secondary" onClick={() => setFresh(null)}>
-                  Done
-                </Button>
-              </div>
-            ) : making ? (
-              <NewKey
-                onCancel={() => setMaking(false)}
-                onMade={async (key) => {
-                  setMaking(false);
-                  setFresh(key);
-                  await load();
-                }}
-              />
-            ) : (
-              <Line title="API keys" sub={`For scripts and apps without MCP. Up to ${data.limits.keys}.`}>
-                <Button size="sm" variant="secondary" disabled={data.keys.length >= data.limits.keys} onClick={() => setMaking(true)}>
-                  Make a key
-                </Button>
-              </Line>
-            )}
+            <Row label="API keys" value={`${data.keys.length} of ${data.limits.keys}`} onClick={() => setKeysOpen(true)} />
           </div>
         ) : null}
       </Hold>
-    </section>
+
+      <Sheet open={!!app} onClose={() => setOpen(null)} title={app?.name}>
+        {app && (
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
+              <Tile app={app} />
+              <p className="text-sm text-muted-foreground">
+                {access(app.scopes)} · since {day(app.connectedAt)}
+              </p>
+            </div>
+            {app.trades && app.scopes.includes("trade") && (
+              <Trades
+                app={{ ...app, trades: app.trades }}
+                onChange={(t) => setData((d) => d && { ...d, apps: d.apps.map((x) => (x.id === app.id ? { ...x, trades: t } : x)) })}
+              />
+            )}
+            <SureButton
+              label={`Disconnect ${app.name}`}
+              className="w-full h-11 text-sm"
+              onConfirm={async () => {
+                try {
+                  await disconnectApp(app.id);
+                  toast.success({ title: `${app.name} disconnected` });
+                  setOpen(null);
+                  await load();
+                } catch (err) {
+                  toast.error({ title: errorMessage(err, "That didn't work. Try again.") });
+                }
+              }}
+            />
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet
+        open={keysOpen}
+        onClose={() => {
+          setKeysOpen(false);
+          setMaking(false);
+          setFresh(null);
+        }}
+        title="API keys"
+      >
+        {data && (
+          <div>
+            <p className="text-sm text-muted-foreground">For scripts and apps without MCP. Up to {data.limits.keys}.</p>
+            <div className="divide-y divide-border">
+              {data.keys.map((k) => (
+                <div key={k.id} className={cn("flex items-center justify-between gap-4", ROW)}>
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-medium truncate">{k.name}</p>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {k.prefix}… · {access(k.scopes)} · {k.lastUsedAt ? `used ${day(k.lastUsedAt)}` : "not used yet"}
+                    </p>
+                  </div>
+                  <SureButton
+                    label="Turn off"
+                    onConfirm={async () => {
+                      try {
+                        await revokeApiKey(k.id);
+                        toast.success({ title: "Key turned off" });
+                        await load();
+                      } catch (err) {
+                        toast.error({ title: errorMessage(err, "That didn't work. Try again.") });
+                      }
+                    }}
+                  />
+                </div>
+              ))}
+              {fresh ? (
+                <div className="py-4 space-y-3">
+                  <p className="text-[15px] font-medium">Your new key</p>
+                  <div className="flex items-center gap-2 rounded-full bg-muted py-1.5 pl-5 pr-1.5">
+                    <code className="min-w-0 flex-1 truncate font-mono text-[13px]">{fresh}</code>
+                    <CopyButton text={fresh} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">Copy it now. It won&apos;t be shown again.</p>
+                  <Button size="sm" variant="secondary" onClick={() => setFresh(null)}>
+                    Done
+                  </Button>
+                </div>
+              ) : making ? (
+                <NewKey
+                  onCancel={() => setMaking(false)}
+                  onMade={async (key) => {
+                    setMaking(false);
+                    setFresh(key);
+                    await load();
+                  }}
+                />
+              ) : (
+                <div className="pt-4">
+                  <Button className="w-full" variant="secondary" disabled={data.keys.length >= data.limits.keys} onClick={() => setMaking(true)}>
+                    Make a key
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </Sheet>
+    </Group>
   );
 }
