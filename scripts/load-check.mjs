@@ -257,6 +257,63 @@ const API = {
     ],
     source: "nse",
   }),
+  // The stock page's Peers in Overview, the shape GET /api/v2/market/peers answers with.
+  "/market/peers": () => ({
+    symbol: "INFY",
+    available: true,
+    group: "Nifty IT",
+    peers: [
+      { symbol: "TCS", name: "Tata Consultancy Services Limited" },
+      { symbol: "WIPRO", name: "Wipro Limited" },
+      { symbol: "HCLTECH", name: "HCL Technologies Limited" },
+      { symbol: "TECHM", name: "Tech Mahindra Limited" },
+      { symbol: "LTM", name: "LTIMindtree Limited" },
+      { symbol: "COFORGE", name: "Coforge Limited" },
+    ],
+    source: "nse",
+  }),
+  // Peers' prices, the shape GET /api/v2/market/quotes?symbols=… answers with.
+  "/market/quotes": () => ({
+    quotes: Object.fromEntries(
+      [
+        ["TCS", 3980.5, -41],
+        ["WIPRO", 301.7, 2.9],
+        ["HCLTECH", 1712, 14.4],
+        ["TECHM", 1645.3, 8.2],
+        ["LTM", 6120.4, -22.6],
+        ["COFORGE", 1904.8, 31.1],
+      ].map(([s, p, ch]) => [s, { price: p, prevClose: p - ch, open: p - ch, high: p + 5, low: p - 5, change: ch, changePct: Math.round((ch / (p - ch)) * 10000) / 100, volume: 100000, asOf: NOW.toISOString() }]),
+    ),
+    missing: [],
+  }),
+  // The Delivery cell in Key stats, the shape GET /api/v2/market/delivery answers with.
+  "/market/delivery": () => ({
+    symbol: "INFY",
+    available: true,
+    delivery: { date: "2026-12-11", percent: 70.66, delivered: 4521337, traded: 6398722 },
+    source: "nse",
+  }),
+  // The stock page's Shareholding tab, below the pattern: GET /api/v2/market/insider and /market/deals.
+  "/market/insider": () => ({
+    symbol: "INFY",
+    available: true,
+    trades: [
+      { date: "2026-12-04", name: "Meera Pillai", category: "Promoter Group", action: "sell", mode: "Market Sale", shares: 850000, value: 1610000000, holdingAfter: 0.58 },
+      { date: "2026-11-20", name: "Vikram Shah", category: "Employees/Designated Employees", action: "buy", mode: "ESOP", shares: 12400, value: 23300000, holdingAfter: 0.01 },
+      { date: "2026-10-28", name: "Arun Rao", category: "Promoters", action: "pledge", mode: null, shares: 200000, value: null, holdingAfter: 0.29 },
+    ],
+    source: "nse",
+  }),
+  "/market/deals": () => ({
+    symbol: "INFY",
+    available: true,
+    date: "2026-12-11",
+    deals: [
+      { kind: "block", side: "buy", client: "NORTHGATE MUTUAL FUND", shares: 1250000, price: 1885.4 },
+      { kind: "bulk", side: "sell", client: "BLUE HARBOUR CAPITAL PTE - ODI", shares: 640000, price: 1891.25 },
+    ],
+    source: "nse",
+  }),
   "/market/indices": () => ({
     indices: [
       ["NIFTY", 24850.2, 120.4],
