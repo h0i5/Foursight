@@ -221,6 +221,25 @@ export async function movers(kind: keyof typeof MOVER_KINDS, cap: keyof typeof C
     }));
 }
 
+/* ─── Company data ────────────────────────────────────────────────────── */
+
+export type Filing = { id: string; category: string; summary: string | null; time: string; url: string | null };
+
+/** A stock's latest NSE filings, newest first. available is false when NSE couldn't be reached. */
+export async function filings(symbol: string, limit = 10): Promise<{ available: boolean; filings: Filing[] }> {
+  const d = await get<{ available?: boolean; filings?: Filing[] }>(`/market/filings?symbol=${encodeURIComponent(symbol)}&limit=${limit}`, 300);
+  return { available: !!d.available, filings: Array.isArray(d.filings) ? d.filings : [] };
+}
+
+/** One quarter's shareholding pattern, as percent of all shares. fii, dii and mf are null when unread. */
+export type Holders = { date: string; promoter: number; fii: number | null; dii: number | null; mf: number | null; others: number };
+
+/** The latest quarter's shareholding pattern and the one before, newest first. */
+export async function shareholding(symbol: string): Promise<{ available: boolean; quarters: Holders[] }> {
+  const d = await get<{ available?: boolean; quarters?: Holders[] }>(`/market/shareholding?symbol=${encodeURIComponent(symbol)}`, 3600);
+  return { available: !!d.available, quarters: Array.isArray(d.quarters) ? d.quarters : [] };
+}
+
 export function indexInfo(idOrSlug: string): IndexInfo | undefined {
   const k = idOrSlug.trim().toUpperCase();
   return INDICES.find((i) => i.id === k || i.slug.toUpperCase() === k || i.name.toUpperCase() === k);

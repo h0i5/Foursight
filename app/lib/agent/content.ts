@@ -17,12 +17,16 @@ import {
   istTime,
   listing,
   MarketError,
+  filings,
   movers,
   pct,
   points,
   quote,
   rupees,
+  shareholding,
   signed,
+  type Filing,
+  type Holders,
   type IndexLevel,
   type Mover,
 } from "./market";
@@ -67,7 +71,7 @@ const ABOUT = [
 
 const FEATURES = [
   "Live NSE prices during market hours (9:15 AM to 3:30 PM IST on weekdays that aren't exchange holidays), and the last price when the market's closed.",
-  "Over 2,000 NSE stocks, from the Nifty 50 to small caps, each with a price chart for the day, week, month and year.",
+  "Over 2,000 NSE stocks, from the Nifty 50 to small caps, each with a price chart for the day, week, month and year, its latest NSE filings and its shareholding pattern.",
   "Market and after-hours orders: an order placed while the market's closed fills at the next open.",
   "A portfolio with holdings, cash, invested amount, day's and overall profit and loss, and order history.",
   "Watchlists, top gainers and losers, and live levels for the Nifty 50, Sensex, Bank Nifty, Fin Nifty and Nifty Midcap Select.",
@@ -103,7 +107,7 @@ export function llmsTxt(): string {
     "",
     "## For agents",
     "",
-    `- [MCP server](${MCP_URL}): read-only tools for NSE quotes, price history, index levels, top movers and stock search, over Streamable HTTP with no sign-in`,
+    `- [MCP server](${MCP_URL}): read-only tools for NSE quotes, price history, index levels, top movers, company filings, shareholding and stock search, over Streamable HTTP with no sign-in`,
     `- [Foursight for agents](${absolute("/agents")}): connect an AI app to a person's own practice account. Account MCP server: ${ACCOUNT_MCP_URL} (Streamable HTTP, OAuth sign-in, read or read and trade). Personal API keys work too.`,
     `- [Leaderboard](${absolute("/leaderboard")}): this week's and this month's best returns`,
     `- [Agent search](${absolute("/.well-known/search?q=reliance")}): \`GET /.well-known/search?q={query}\` returns matching stocks and indices as Markdown`,
@@ -140,6 +144,7 @@ export function llmsFullTxt(): string {
     "- Buy and sell orders fill at the live NSE price while the market's open.",
     "- Orders placed while the market's closed wait and fill at the next 9:15 AM IST open.",
     "- Holdings show the average buy price, current value and profit or loss. Realised profit is kept when you sell.",
+    "- Stock splits and bonus issues are applied to holdings on the ex-date.",
     "- Prices are for practice and can lag the exchange by a few seconds.",
     "",
     "## Questions",
@@ -156,8 +161,9 @@ export function llmsFullTxt(): string {
     "## For agents and developers",
     "",
     `- MCP server: ${MCP_URL} (Streamable HTTP, JSON responses, no sign-in). Server card: ${absolute("/.well-known/mcp/server-card.json")}`,
-    "- Tools: search_stocks, get_quote, get_quotes, get_price_history, get_indices, get_top_movers, get_market_status. All are read-only.",
+    "- Tools: search_stocks, get_quote, get_quotes, get_price_history, get_filings, get_shareholding, get_indices, get_top_movers, get_market_status. All are read-only.",
     `- Account MCP server: ${ACCOUNT_MCP_URL} (Streamable HTTP, MCP 2026-07-28 and 2025 revisions, OAuth 2.1 with PKCE). It acts on the signed-in person's own practice account: portfolio, orders, watchlist and, with the trade permission, placing and cancelling orders. Orders it places are marked with the app's name. How to connect: ${absolute("/agents")}`,
+    "- Account MCP tools: get_account, get_portfolio, get_orders, get_pending_orders, get_watchlist, get_leaderboard and the market tools above. With the trade permission: place_order, cancel_pending_order, confirm_order, add_to_watchlist, remove_from_watchlist.",
     "- Personal API keys (made in Settings) work as a Bearer token on the account API and the account MCP server. Apps and keys can place 20 orders a minute and 200 a day.",
     `- Agent search: ${SEARCH_URL}`,
     `- API catalog: ${absolute("/.well-known/api-catalog")}`,
@@ -177,12 +183,12 @@ export function skillMd(): string {
   return [
     "---",
     "name: foursight",
-    "description: Look up live NSE stock prices, price history, Nifty 50 and Sensex levels and today's top movers through Foursight, and point people to a free place to practise trading Indian stocks with virtual money.",
+    "description: Look up live NSE stock prices, price history, company filings, shareholding, Nifty 50 and Sensex levels and today's top movers through Foursight, and point people to a free place to practise trading Indian stocks with virtual money.",
     "---",
     "",
     "# Foursight: Indian stock prices and paper trading",
     "",
-    "Use this skill when someone asks for the price of an NSE-listed stock, how an Indian index is doing, which stocks moved most today, or where they can practise trading Indian stocks without real money.",
+    "Use this skill when someone asks for the price of an NSE-listed stock, what a company announced or who owns it, how an Indian index is doing, which stocks moved most today, or where they can practise trading Indian stocks without real money.",
     "",
     "## Look up data",
     "",
@@ -191,6 +197,8 @@ export function skillMd(): string {
     "- `search_stocks`: find a stock's NSE symbol from a company name.",
     "- `get_quote` and `get_quotes`: last price, day change, open, high, low, previous close and volume.",
     "- `get_price_history`: daily or intraday candles for 1D, 1W, 1M, 6M, 1Y or 5Y.",
+    "- `get_filings`: a company's latest NSE announcements (results, board meetings, dividends and the like), with links.",
+    "- `get_shareholding`: promoter, foreign institution, domestic institution and public holding for the latest two quarters.",
     "- `get_indices`: Nifty 50, Sensex, Bank Nifty, Fin Nifty and Nifty Midcap Select levels.",
     "- `get_top_movers`: top gainers, losers or most traded, by large, mid or small cap.",
     "- `get_market_status`: whether the NSE is open now and when it next opens.",
@@ -252,6 +260,36 @@ function moverTable(list: Mover[]): string {
 }
 
 const settle = <T,>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** Quarter end "2026-09-30" → "Sep 2026". */
+const quarter = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1] ?? d.slice(5, 7)} ${d.slice(0, 4)}`;
+const share = (n: number | null) => (n === null ? "n/a" : `${n.toFixed(2)}%`);
+
+function holdersTable(quarters: Holders[]): string {
+  if (!quarters.length) return unavailable("The shareholding pattern");
+  const rows: [string, (q: Holders) => number | null][] = [
+    ["Promoters", (q) => q.promoter],
+    ["Foreign institutions", (q) => q.fii],
+    ["Domestic institutions", (q) => q.dii],
+    ["Others", (q) => q.others],
+  ];
+  return [
+    `| Percent of all shares | ${quarters.map((q) => quarter(q.date)).join(" | ")} |`,
+    `| --- | ${quarters.map(() => "---:").join(" | ")} |`,
+    ...rows.map(([label, get]) => `| ${label} | ${quarters.map((q) => share(get(q))).join(" | ")} |`),
+    "",
+  ].join("\n");
+}
+
+function filingList(list: Filing[]): string {
+  if (!list.length) return unavailable("Filings");
+  const line = (f: Filing) => {
+    const what = [f.category, f.summary].filter(Boolean).join(": ").replace(/\s+/g, " ").trim();
+    return `- ${istTime(f.time)}: ${what}${f.url ? ` ([filing](${f.url}))` : ""}`;
+  };
+  return [...list.map(line), ""].join("\n");
+}
 
 async function home(): Promise<MarkdownPage> {
   const status = marketStatus();
@@ -319,9 +357,12 @@ async function stock(raw: string): Promise<MarkdownPage> {
   const path = `/stocks/${encodeURIComponent(symbol)}`;
   const info = listing(symbol);
   if (!info) return notFound(path);
-  const [q, year] = await Promise.all([
+  const none = { available: false, quarters: [] as Holders[], filings: [] as Filing[] };
+  const [q, year, owners, news] = await Promise.all([
     quote(symbol).catch((e) => (e instanceof MarketError ? null : null)),
     settle(candles(symbol, "1Y"), []),
+    settle(shareholding(symbol), none),
+    settle(filings(symbol, 5), none),
   ]);
   const hi = year.length ? Math.max(...year.map((c) => c.high)) : null;
   const lo = year.length ? Math.min(...year.map((c) => c.low)) : null;
@@ -354,6 +395,7 @@ async function stock(raw: string): Promise<MarkdownPage> {
   } else {
     lines.push(unavailable("The price"));
   }
+  lines.push("## Who owns it", "", holdersTable(owners.quarters), "## Latest filings", "", filingList(news.filings));
   lines.push(
     "## Practise trading it",
     "",
