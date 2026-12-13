@@ -14,7 +14,7 @@ export const TERMS: LegalDoc = {
   title: "Terms of Service",
   updated: "13 December 2026",
   intro:
-    "Foursight is a paper trading site for NSE stocks. You trade with practice money at market prices. It's built and run by h0i5 as a personal, open-source project, not a company. By using Foursight you agree to these terms.",
+    "Foursight is a paper trading site for NSE stocks. You trade with practice money at market prices. It's built and run by Harsh Iyer as a personal, open-source project, not a company. By using Foursight you agree to these terms.",
   sections: [
     {
       id: "practice-money",
@@ -152,7 +152,7 @@ export const PRIVACY: LegalDoc = {
   title: "Privacy Policy",
   updated: "13 December 2026",
   intro:
-    "Foursight keeps only what it needs to run your practice account. We don't sell your data, show ads, or use tracking cookies. Foursight is run by h0i5, who decides how this data is used (the \"data fiduciary\" under India's Digital Personal Data Protection Act, 2023).",
+    "Foursight keeps only what it needs to run your practice account. We don't sell your data, show ads, or use tracking cookies. Foursight is run by Harsh Iyer, who decides how this data is used (the \"data fiduciary\" under India's Digital Personal Data Protection Act, 2023).",
   sections: [
     {
       id: "what-we-collect",
