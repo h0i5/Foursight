@@ -23,6 +23,8 @@ const PAGES: Record<string, (open: boolean) => Promise<Copy> | Copy> = {
   signup: () => ({ big: "₹2,50,000", title: "of practice money, free", sub: "No card and no real money." }),
   login: () => ({ title: "Pick up where you left off", sub: "Log in to your paper trading portfolio." }),
   credits: () => ({ title: "Credits", sub: "The people and open-source projects behind Foursight." }),
+  terms: () => ({ title: "Terms of Service", sub: "The rules for using Foursight, a paper trading site with practice money." }),
+  privacy: () => ({ title: "Privacy Policy", sub: "What Foursight collects, why, and what you can do about it." }),
   topmovers: async (open) => {
     const top = await topGainers(3);
     const pct = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}%`;

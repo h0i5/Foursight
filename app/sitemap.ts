@@ -15,6 +15,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: absolute("/signup"), changeFrequency: "yearly", priority: 0.5 },
     { url: absolute("/login"), changeFrequency: "yearly", priority: 0.3 },
     { url: absolute("/credits"), changeFrequency: "yearly", priority: 0.2 },
+    { url: absolute("/terms"), changeFrequency: "yearly", priority: 0.2 },
+    { url: absolute("/privacy"), changeFrequency: "yearly", priority: 0.2 },
   ];
   for (const i of INDICES) {
     pages.push({ url: absolute(`/indices/${i.slug}`), changeFrequency: "daily", priority: 0.7 });

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { ChevronRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { COLUMNS, DISCLAIMER } from "@/app/components/footer/links";
+import { COLUMNS, DISCLAIMER, LEGAL } from "@/app/components/footer/links";
 import { Credit } from "@/app/components/footer/parts";
 import { Group, ROW } from "./Rows";
 
@@ -10,7 +10,7 @@ const PICK = ["For agents", "Leaderboard", "GitHub", "Report a bug", "Credits"];
 
 /** What the footer holds, for phones, where signed-in pages have no footer. */
 export function About() {
-  const links = COLUMNS.flatMap((c) => c.links).filter((l) => PICK.includes(l.label));
+  const links = [...COLUMNS.flatMap((c) => c.links).filter((l) => PICK.includes(l.label)), ...LEGAL];
   return (
     <div className="md:hidden flex flex-col gap-3">
       <Group title="About Foursight">

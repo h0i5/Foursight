@@ -6,7 +6,7 @@ import { AGENT_APPS } from "@/app/lib/agent/apps";
 import { AppTile, FoursightTile } from "@/app/components/agents/AppTile";
 import { ThemeSwitch } from "@/app/components/theme/ThemeToggle";
 import { cn } from "@/app/lib/utils";
-import { COLUMNS, DISCLAIMER } from "./links";
+import { COLUMNS, DISCLAIMER, LEGAL } from "./links";
 import { Credit, FLink, MarketLine } from "./parts";
 
 const year = new Date().getFullYear();
@@ -64,6 +64,12 @@ export function DesktopFooter({ landing, agents }: { landing: boolean; agents: b
       <div className="flex items-center justify-between gap-6 border-t border-border py-6 text-[13px] text-muted-foreground">
         <p>
           © {year} Foursight · <Credit />
+          {LEGAL.map((l) => (
+            <span key={l.href}>
+              {" · "}
+              <FLink link={l} />
+            </span>
+          ))}
         </p>
         <p>{DISCLAIMER}</p>
         <ThemeSwitch />
