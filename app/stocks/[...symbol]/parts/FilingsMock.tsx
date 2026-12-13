@@ -40,7 +40,7 @@ function usePages(url: string | null, max: number, width: number) {
     (async () => {
       try {
         const m = await pdfjs();
-        const doc = await m.getDocument({ url: viaMock(url) }).promise;
+        const doc = await m.getDocument({ url: viaMock(url), disableAutoFetch: true, disableStream: true, rangeChunkSize: 65536 }).promise;
         if (!live) return;
         setTotal(doc.numPages);
         const out: string[] = [];
@@ -231,9 +231,180 @@ function OptionC({ all, onOpen }: { all: Brief[]; onOpen: (f: Brief) => void }) 
   );
 }
 
+
+/* ─── File previews: one page per filing, like a file manager ───────── */
+
+// One PDF at a time, so a grid of previews doesn't open twenty downloads at once.
+let queue: Promise<unknown> = Promise.resolve();
+const inTurn = <T,>(job: () => Promise<T>) => {
+  const run = queue.then(job, job);
+  queue = run.catch(() => {});
+  return run;
+};
+
+// A filing's first page is usually the letter to the exchanges ("Sub: ... Please find enclosed").
+// When it is, and there's more, the preview shows the next page, where the document starts.
+const COVER = /\b(Sub(ject)?\s*:|Dear\s+Sir|Listing\s+(Department|Compliance)|Scrip\s+Code|Trading\s+Symbol)/i;
+
+const thumbs = new Map<string, Promise<{ src: string; pages: number; page: number }>>();
+function thumbOf(url: string, width: number) {
+  if (!thumbs.has(url))
+    thumbs.set(
+      url,
+      inTurn(async () => {
+        const m = await pdfjs();
+        // Range requests: only the start of the file and the pages drawn are downloaded.
+        const doc = await m.getDocument({ url: viaMock(url), disableAutoFetch: true, disableStream: true, rangeChunkSize: 65536 }).promise;
+        let n = 1;
+        if (doc.numPages > 1) {
+          const text = (await (await doc.getPage(1)).getTextContent()).items.map((i: { str?: string }) => i.str ?? "").join(" ");
+          if (COVER.test(text)) n = 2;
+        }
+        const page = await doc.getPage(n);
+        const base = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: (width * 2) / base.width });
+        const c = document.createElement("canvas");
+        c.width = vp.width;
+        c.height = vp.height;
+        await page.render({ canvasContext: c.getContext("2d")!, viewport: vp }).promise;
+        const pages = doc.numPages;
+        doc.destroy();
+        return { src: c.toDataURL("image/jpeg", 0.82), pages, page: n };
+      }),
+    );
+  return thumbs.get(url)!;
+}
+
+function useThumb(url: string | null, width: number) {
+  const [t, setT] = useState<{ src: string; pages: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!url) return;
+    let live = true;
+    thumbOf(url, width)
+      .then((r) => live && setT(r))
+      .catch((e) => {
+        console.log("pdf failed", url, e);
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [url, width]);
+  return { t, failed, loading: !!url && !t && !failed };
+}
+
+const pagesLabel = (n?: number) => (n ? `${n} ${n === 1 ? "page" : "pages"}` : null);
+const meta = (f: Brief) => [filedWhen(f.time), f.size].filter(Boolean).join(" · ");
+
+/** The page itself, white like paper in both themes, on a sunk tile. */
+function Paper({ src, loading, className }: { src?: string; loading: boolean; className?: string }) {
+  return src ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" className={cn("bg-white rounded-[4px] shadow-[0_1px_2px_rgb(0_0_0/0.12),0_4px_12px_-4px_rgb(0_0_0/0.18)] dark:brightness-[0.9]", className)} />
+  ) : (
+    <span className={cn("block aspect-[1/1.414] rounded-[4px] bg-white/90 dark:bg-white/10", loading && "animate-pulse", className)} />
+  );
+}
+
+function FileTile({ f, onOpen }: { f: Brief; onOpen: (f: Brief) => void }) {
+  const { t, loading } = useThumb(f.url, 200);
+  return (
+    <button onClick={() => onOpen(f)} data-thumb-loading={loading ? "" : undefined} className="group text-left min-w-0">
+      <span className="well relative block aspect-[4/5] rounded-2xl bg-muted overflow-hidden transition-colors group-hover:bg-foreground/[0.07]">
+        <span className="absolute inset-0 grid place-items-center p-[13%] pb-[15%]">
+          <Paper src={t?.src} loading={loading} className="w-full max-h-full object-contain object-top" />
+        </span>
+        {t && <span className="absolute right-2 bottom-2 rounded-full bg-background/90 backdrop-blur px-2 py-0.5 text-xs font-medium text-muted-foreground">{pagesLabel(t.pages)}</span>}
+      </span>
+      <span className="mt-2.5 block font-semibold text-[15px] truncate">{f.category}</span>
+      <span className="block text-sm text-muted-foreground truncate">{meta(f)}</span>
+    </button>
+  );
+}
+
+/** A plain row with no filing text: kind, date and size. */
+function FileRow({ f, onOpen, thumb }: { f: Brief; onOpen: (f: Brief) => void; thumb?: boolean }) {
+  const { t, loading } = useThumb(thumb ? f.url : null, 64);
+  return (
+    <button onClick={() => onOpen(f)} data-thumb-loading={loading ? "" : undefined} className="w-full text-left flex items-center gap-3 py-2.5 row-bleed row-hover">
+      {thumb ? (
+        <span className="well shrink-0 grid place-items-center w-12 h-14 rounded-xl bg-muted p-1.5">
+          <Paper src={t?.src} loading={loading} className="h-full w-auto max-w-full" />
+        </span>
+      ) : (
+        <Tile f={f} />
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold truncate">{f.category}</span>
+        <span className="block text-sm text-muted-foreground truncate">{[meta(f), pagesLabel(t?.pages)].filter(Boolean).join(" · ")}</span>
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+    </button>
+  );
+}
+
+function byMonth(rows: Brief[]) {
+  const groups: { month: string; rows: Brief[] }[] = [];
+  for (const f of rows) {
+    const month = monthOf(f.time);
+    if (groups.at(-1)?.month === month) groups.at(-1)!.rows.push(f);
+    else groups.push({ month, rows: [f] });
+  }
+  return groups;
+}
+
+const RECENT_DAYS = 30;
+const RECENT_MAX = 6;
+
+/* D: the newest as a grid of previews, the rest as a list. */
+function OptionD({ all, onOpen }: { all: Brief[]; onOpen: (f: Brief) => void }) {
+  const since = Date.now() - RECENT_DAYS * 86_400_000;
+  const recent = all.filter((f) => Date.parse(f.time) >= since).slice(0, RECENT_MAX);
+  const rest = all.slice(recent.length);
+  return (
+    <div data-pdf-done="">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-5 pt-1">
+        {recent.map((f) => (
+          <FileTile key={f.id} f={f} onOpen={onOpen} />
+        ))}
+      </div>
+      {rest.length > 0 && (
+        <>
+          <h3 className="text-[17px] font-semibold pt-10 pb-1">Earlier</h3>
+          {byMonth(rest).map((g) => (
+            <section key={g.month} aria-label={g.month} className="pt-4 first:pt-1">
+              <h3 className={MONTH}>{g.month}</h3>
+              {g.rows.map((f) => (
+                <FileRow key={f.id} f={f} onOpen={onOpen} />
+              ))}
+            </section>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+/* E: one list, every row with its page, like a file manager's list view. */
+function OptionE({ all, onOpen }: { all: Brief[]; onOpen: (f: Brief) => void }) {
+  return (
+    <div data-pdf-done="">
+      {byMonth(all).map((g) => (
+        <section key={g.month} aria-label={g.month} className="pt-5 first:pt-1">
+          <h3 className={MONTH}>{g.month}</h3>
+          {g.rows.map((f) => (
+            <FileRow key={f.id} f={f} onOpen={onOpen} thumb />
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
 /* ─── Reader ────────────────────────────────────────────────────────── */
 
-function Reader({ f, onClose }: { f: Brief; onClose: () => void }) {
+function Reader({ f, onClose, plain }: { f: Brief; onClose: () => void; plain?: boolean }) {
   const [wide, setWide] = useState(false);
   useEffect(() => {
     const q = window.matchMedia("(min-width: 768px)");
@@ -271,6 +442,13 @@ function Reader({ f, onClose }: { f: Brief; onClose: () => void }) {
       </div>
 
       <div className="px-4 sm:px-6 pb-16">
+        {plain ? (
+          <>
+            <h2 className="mt-2 text-[22px] leading-tight font-semibold tracking-[-0.01em]">{f.category}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{[filedWhen(f.time), pagesLabel(total ?? undefined), f.size].filter(Boolean).join(" · ")}</p>
+          </>
+        ) : (
+        <>
         <div className="mt-2 flex items-center gap-2.5 text-sm">
           <Tile f={f} size={32} />
           <span className="font-medium">{f.category}</span>
@@ -301,13 +479,16 @@ function Reader({ f, onClose }: { f: Brief; onClose: () => void }) {
           </div>
         )}
 
-        <div className="mt-8 flex items-baseline justify-between">
+        </>
+        )}
+
+        {!plain && <div className="mt-8 flex items-baseline justify-between">
           <h3 className="font-semibold">Document</h3>
           <span className="text-sm text-muted-foreground">
             {[total ? `${total} ${total === 1 ? "page" : "pages"}` : null, f.size].filter(Boolean).join(" · ")}
           </span>
-        </div>
-        <div className="mt-3 flex flex-col gap-3">
+        </div>}
+        <div className={cn("flex flex-col gap-3", plain ? "mt-5" : "mt-3")}>
           {failed && <p className="text-sm text-muted-foreground">This document isn&apos;t loading right now.</p>}
           {!failed && !pages && <div className="aspect-[1/1.414] rounded-xl bg-muted animate-pulse" />}
           {pages?.map((src, i) => (
@@ -347,14 +528,18 @@ export function FilingsMock({ state, variant, readId }: { state: State; variant:
   const rest = state.filings.filter((f) => !f.brief);
   return (
     <>
-      {variant === "b" ? (
+      {variant === "d" ? (
+        <OptionD all={state.filings} onOpen={setOpen} />
+      ) : variant === "e" ? (
+        <OptionE all={state.filings} onOpen={setOpen} />
+      ) : variant === "b" ? (
         <OptionB recent={recent} rest={rest} onOpen={setOpen} />
       ) : variant === "c" ? (
         <OptionC all={state.filings} onOpen={setOpen} />
       ) : (
         <OptionA recent={recent} rest={rest} onOpen={setOpen} />
       )}
-      {open && <Reader f={open} onClose={() => setOpen(null)} />}
+      {open && <Reader f={open} onClose={() => setOpen(null)} plain={variant === "d" || variant === "e"} />}
     </>
   );
 }
