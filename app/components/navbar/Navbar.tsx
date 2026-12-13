@@ -6,6 +6,8 @@ import { SearchShortcut } from "@/app/components/ds/Kbd";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Bot, History, LogOut, Palette, Search, Settings, TrendingUp, User, Vibrate } from "lucide-react";
+import { appNamed } from "@/app/lib/agent/apps";
+import { AppMark } from "@/app/components/agents/AppTile";
 import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
 import { usePending, waiting } from "@/app/lib/pending";
@@ -92,6 +94,9 @@ function SearchButton() {
     </>
   );
 }
+
+// The apps shown on the account menu's way in to /agents.
+const AGENT_LOGOS = ["Claude", "ChatGPT", "Cursor"].map((n) => appNamed(n)!);
 
 function AccountMenu() {
   const [open, setOpen] = useState(false);
@@ -186,7 +191,14 @@ function AccountMenu() {
           </Link>
           <Link role="menuitem" href="/agents" className={item}>
             {icon(Bot)}
-            {text("Connect your AI", "Claude, ChatGPT and more")}
+            <span className="flex-1 min-w-0">{text("Connect your AI")}</span>
+            <span className="flex shrink-0 items-center -space-x-1.5 pr-1" aria-hidden>
+              {AGENT_LOGOS.map((a) => (
+                <span key={a.name} className="grid size-6 md:size-7 place-items-center rounded-full bg-popover ring-1 ring-border">
+                  <AppMark app={a} size={12} />
+                </span>
+              ))}
+            </span>
           </Link>
           {buzz != null && (
             <button
