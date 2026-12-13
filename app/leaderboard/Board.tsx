@@ -19,7 +19,7 @@ function Row({ r, me }: { r: LeaderRow; me?: boolean }) {
   return (
     <li className={cn(ROW, me && "rounded-2xl bg-brand/[0.07] px-3 -mx-3")}>
       <span className={cn("w-8 shrink-0 text-right tabular-nums text-sm font-semibold", r.rank <= 3 ? "text-foreground" : "text-muted-foreground")}>{r.rank}</span>
-      <PatternAvatar seed={r.handle} size={36} />
+      <PatternAvatar seed={r.handle} index={r.pattern ?? undefined} size={36} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium">{r.name}</span>
         <span className="block truncate text-[13px] text-muted-foreground">
@@ -50,7 +50,7 @@ function Podium({ rows }: { rows: LeaderRow[] }) {
           )}
         >
           <span className="relative">
-            <PatternAvatar seed={r.handle} size={48} className="block" />
+            <PatternAvatar seed={r.handle} index={r.pattern ?? undefined} size={48} className="block" />
             <span
               className={cn(
                 "absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full text-[11px] font-bold tabular-nums ring-2 ring-background",
