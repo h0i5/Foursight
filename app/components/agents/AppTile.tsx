@@ -39,7 +39,7 @@ export function AppChip({ app }: { app: AgentApp }) {
   const tint = app.color === "ink" ? "rgb(var(--foreground) / 0.07)" : `${app.color}1f`;
   return (
     <span
-      className="mx-0.5 inline-flex translate-y-[-0.08em] items-center gap-1.5 whitespace-nowrap rounded-full py-[0.12em] pl-[0.45em] pr-[0.6em] align-middle text-[0.92em] font-semibold text-foreground"
+      className="inline-flex translate-y-[-0.08em] items-center gap-1.5 whitespace-nowrap rounded-full py-[0.12em] pl-[0.45em] pr-[0.6em] align-middle text-[0.92em] font-semibold text-foreground"
       style={{ background: tint }}
     >
       <Icon aria-hidden className={cn("size-[1em]", app.color === "ink" && "text-foreground")} style={app.color === "ink" ? undefined : { color: app.color }} />
