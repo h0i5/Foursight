@@ -8,6 +8,7 @@ import { toast } from "@/app/components/ds/Toast";
 import { googleAuthURL, googleFedcmConfig, googleIdTokenSignIn } from "@/app/lib/api";
 import { saveSession } from "@/app/lib/session";
 import { takeAfterSignIn } from "@/app/lib/after-sign-in";
+import { track } from "@/app/lib/analytics";
 import { cn } from "@/app/lib/utils";
 
 /** The parts of Google's sign-in library (accounts.google.com/gsi/client) used here. */
@@ -87,6 +88,7 @@ export function GoogleSignIn({ context, label }: { context: "signin" | "signup";
             if (!credential) return;
             try {
               saveSession(await googleIdTokenSignIn(credential, nonce));
+              track("sign-in", { method: "google" });
               router.replace(takeAfterSignIn());
             } catch {
               toast.error({ title: "Google sign-in failed", description: "Try again in a moment" });

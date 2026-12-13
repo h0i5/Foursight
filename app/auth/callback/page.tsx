@@ -6,6 +6,7 @@ import { saveSession } from "@/app/lib/session";
 import { Suspense } from "react";
 import { StatusScreen } from "@/app/components/ds/StatusScreen";
 import { takeAfterSignIn } from "@/app/lib/after-sign-in";
+import { track } from "@/app/lib/analytics";
 
 function AuthCallbackContent() {
   const router = useRouter();
@@ -36,6 +37,7 @@ function AuthCallbackContent() {
 
     if (token && clientID && username) {
       saveSession({ token, clientID, username, email });
+      track("sign-in", { method: "google" });
       // replace, not push: Back shouldn't return to this page.
       router.replace(takeAfterSignIn());
     } else {

@@ -12,6 +12,7 @@ import { appForDomain } from "@/app/lib/agent/apps";
 import { toast } from "@/app/components/ds/Toast";
 import { answerConnectRequest, errorMessage, getConnectRequest, type ConnectRequest, type Scope } from "@/app/lib/api";
 import { rememberAfterSignIn } from "@/app/lib/after-sign-in";
+import { track } from "@/app/lib/analytics";
 import { cn } from "@/app/lib/utils";
 
 const card = "mx-auto w-full max-w-md rounded-3xl border border-border bg-background p-6 sm:p-8";
@@ -59,10 +60,14 @@ function Approve({ handle, req }: { handle: string; req: ConnectRequest }) {
   const asksTrade = req.scopes.includes("trade");
   const [scope, setScope] = useState<Scope>(asksTrade ? "trade" : "read");
   const [busy, setBusy] = useState<null | "approve" | "deny">(null);
+  useEffect(() => {
+    track("agent-connect-started", { access: asksTrade ? "trade" : "read" });
+  }, [asksTrade]);
   async function answer(decision: "approve" | "deny") {
     setBusy(decision);
     try {
       const next = await answerConnectRequest(handle, decision, scope === "trade" ? ["read", "trade"] : ["read"]);
+      track("agent-connect-finished", { result: decision === "approve" ? "allowed" : "denied", access: scope });
       // The rest happens on Foursight's server, which then sends you back to the app.
       window.location.assign(next);
     } catch (err) {
