@@ -230,7 +230,7 @@ async function shoot() {
           const btn = page.getByRole("button", { name: "Account" }).first();
           const menu = page.locator('[role="menu"]').first();
           await btn.click();
-          await page.waitForTimeout(600);
+          await page.waitForTimeout(900);
           const b = await menu.boundingBox();
           const vw = d.viewport.width;
           const x = Math.max(0, Math.floor(b.x - 40));
@@ -242,19 +242,24 @@ async function shoot() {
             return { width: Math.round(r.width), height: Math.round(r.height), radius: getComputedStyle(m).borderTopLeftRadius, rows };
           });
           // Outside press: tap/click on plain page well away from the menu, then Escape.
-          const open = async () => (await btn.getAttribute("aria-expanded")) === "true";
-          const before = await open();
-          if (d.hasTouch) await page.touchscreen.tap(20, d.viewport.height - 200);
-          else await page.mouse.click(40, d.viewport.height - 200);
-          await page.waitForTimeout(300);
-          const afterOutside = await open();
-          await btn.click();
-          await page.waitForTimeout(300);
-          await page.keyboard.press("Escape");
-          await page.waitForTimeout(300);
-          const afterEsc = await open();
-          const focused = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
-          fs.appendFileSync(`${OUT}/menu-checks.txt`, `${device} ${theme}: ${JSON.stringify(sizes)} openBefore=${before} openAfterOutsidePress=${afterOutside} openAfterEscape=${afterEsc} focusAfterEscape=${focused}\n`);
+          const open = () => page.evaluate(() => document.querySelector('button[aria-haspopup="menu"]')?.getAttribute("aria-expanded") === "true");
+          const check = async () => {
+            const before = await open();
+            if (d.hasTouch) await page.touchscreen.tap(20, d.viewport.height - 200);
+            else await page.mouse.click(40, d.viewport.height - 200);
+            await page.waitForTimeout(400);
+            const afterOutside = await open();
+            await page.evaluate(() => document.querySelector('button[aria-haspopup="menu"]').click());
+            await page.waitForTimeout(400);
+            const reopened = await open();
+            await page.keyboard.press("Escape");
+            await page.waitForTimeout(400);
+            const afterEsc = await open();
+            const focused = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
+            return `openBefore=${before} openAfterOutsidePress=${afterOutside} reopened=${reopened} openAfterEscape=${afterEsc} focusAfterEscape=${focused}`;
+          };
+          const result = await check().catch((e) => "check failed: " + e.message.split("\n")[0]);
+          fs.appendFileSync(`${OUT}/menu-checks.txt`, `${device} ${theme}: ${JSON.stringify(sizes)} ${result}\n`);
         } else {
           png = await page.screenshot();
         }
