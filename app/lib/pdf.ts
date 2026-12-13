@@ -24,22 +24,22 @@ function pdfjs() {
 }
 
 /** Opens a filing's PDF (an NSE archive link) for drawing, trying once more if the first try fails. */
-export async function openFiling(url: string): Promise<PdfDoc> {
+export async function openFiling(url: string, chunk = 65536): Promise<PdfDoc> {
   try {
-    return await load(url);
+    return await load(url, chunk);
   } catch {
     await new Promise((r) => setTimeout(r, 1200));
-    return load(url);
+    return load(url, chunk);
   }
 }
 
-async function load(url: string): Promise<PdfDoc> {
+async function load(url: string, chunk: number): Promise<PdfDoc> {
   const m = await pdfjs();
   return m.getDocument({
     url: filingFileUrl(url),
     disableAutoFetch: true,
     disableStream: true,
-    rangeChunkSize: 65536,
+    rangeChunkSize: chunk,
     isEvalSupported: false,
     cMapUrl: `${BASE}/cmaps/`,
     cMapPacked: true,
