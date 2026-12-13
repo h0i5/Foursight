@@ -348,7 +348,7 @@ function ProfileSettings({ profile }: { profile: Profile }) {
                 onChange={(v) => save({ avatar: v })}
                 options={[
                   { value: "photo", label: "Photo" },
-                  { value: "initials", label: "Initials" },
+                  { value: "initials", label: "Avatar" },
                 ]}
               />
             </div>

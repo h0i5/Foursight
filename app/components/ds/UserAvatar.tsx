@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { cn } from "@/app/lib/utils";
 import type { Profile } from "@/app/lib/api";
-import { initials } from "@/app/lib/profile";
+import { PatternAvatar } from "@/app/components/ds/PatternAvatar";
 
 /**
- * The person's picture: their Google photo when they chose it, otherwise their initials
- * on a brand-tinted circle. Always exactly `size` pixels, so nothing moves when the photo
- * loads or fails.
+ * The person's picture: their Google photo when they chose it, otherwise their pattern
+ * (see PatternAvatar). Always exactly `size` pixels, so nothing moves when the photo loads
+ * or fails.
  */
 export function UserAvatar({ profile, size = 36, className }: { profile: Profile; size?: number; className?: string }) {
   const [broken, setBroken] = useState<string | null>(null);
@@ -17,13 +17,12 @@ export function UserAvatar({ profile, size = 36, className }: { profile: Profile
     <span
       aria-hidden
       className={cn(
-        "relative inline-grid place-items-center shrink-0 rounded-full overflow-hidden font-display font-semibold select-none",
-        "bg-brand/15 text-brand",
+        "relative inline-block shrink-0 rounded-full overflow-hidden select-none",
         className,
       )}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}
+      style={{ width: size, height: size }}
     >
-      {initials(profile.displayName)}
+      <PatternAvatar seed={profile.handle} size={size} className="absolute inset-0 h-full w-full" />
       {photo && (
         <img
           src={photo}
