@@ -64,6 +64,13 @@ function ChatStage() {
  */
 export function ConnectAgentCard({ className, look = "tiles" }: { className?: string; look?: "tiles" | "chat" }) {
   const [show, setShow] = useState(false);
+  // Preview only: ?card=chat picks the look.
+  const [picked, setPicked] = useState(look);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("card");
+    if (q === "chat" || q === "tiles") setPicked(q);
+  }, []);
+  look = picked;
 
   useEffect(() => {
     if (flag(DISMISSED) || flag(CONNECTED)) return;
