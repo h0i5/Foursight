@@ -280,11 +280,8 @@ async function shoot() {
   // [name, path, signed in, devices], as the README uses them.
   // PREVIEW ONLY: the filings designs. [name, path, signed in, devices, action]
   const PAGES = [
-    ["fd", "/stocks/RELIANCE?fv=d", true, ["desktop", "phone"], "tabs"],
-    ["fd-more", "/stocks/RELIANCE?fv=d", true, ["desktop", "phone"], "more"],
-    ["fe", "/stocks/RELIANCE?fv=e", true, ["desktop", "phone"], "tabs"],
-    ["fe-more", "/stocks/RELIANCE?fv=e", true, ["phone"], "more"],
-    ["reader2", "/stocks/RELIANCE?fv=d&read=106884613", true, ["desktop", "phone"], "reader"],
+    ["ff", "/stocks/RELIANCE?fv=f", true, ["desktop", "phone"], "tabs"],
+    ["ff-more", "/stocks/RELIANCE?fv=f", true, ["desktop", "phone"], "more"],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },

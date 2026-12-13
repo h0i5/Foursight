@@ -403,6 +403,51 @@ function OptionE({ all, onOpen }: { all: Brief[]; onOpen: (f: Brief) => void }) 
   );
 }
 
+
+/* F: the newest three as wide tiles showing the top half of their page, then the list. */
+function WideTile({ f, onOpen }: { f: Brief; onOpen: (f: Brief) => void }) {
+  const { t, loading } = useThumb(f.url, 360);
+  return (
+    <button onClick={() => onOpen(f)} data-thumb-loading={loading ? "" : undefined} className="group text-left min-w-0">
+      <span className="well relative block aspect-[16/9] rounded-2xl bg-muted overflow-hidden transition-colors group-hover:bg-foreground/[0.07]">
+        <span className="absolute left-1/2 top-[9%] w-[76%] -translate-x-1/2">
+          <Paper src={t?.src} loading={loading} className="w-full rounded-b-none" />
+        </span>
+        {t && <span className="absolute right-2 bottom-2 rounded-full bg-background/90 backdrop-blur px-2 py-0.5 text-xs font-medium text-muted-foreground">{pagesLabel(t.pages)}</span>}
+      </span>
+      <span className="mt-2.5 block font-semibold text-[15px] truncate">{f.category}</span>
+      <span className="block text-sm text-muted-foreground truncate">{meta(f)}</span>
+    </button>
+  );
+}
+
+function OptionF({ all, onOpen }: { all: Brief[]; onOpen: (f: Brief) => void }) {
+  const recent = all.slice(0, 3);
+  const rest = all.slice(3);
+  return (
+    <div data-pdf-done="">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-5 pt-1">
+        {recent.map((f) => (
+          <WideTile key={f.id} f={f} onOpen={onOpen} />
+        ))}
+      </div>
+      {rest.length > 0 && (
+        <>
+          <h3 className="text-[17px] font-semibold pt-10 pb-1">Earlier</h3>
+          {byMonth(rest).map((g) => (
+            <section key={g.month} aria-label={g.month} className="pt-4 first:pt-1">
+              <h3 className={MONTH}>{g.month}</h3>
+              {g.rows.map((f) => (
+                <FileRow key={f.id} f={f} onOpen={onOpen} />
+              ))}
+            </section>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
 /* ─── Reader ────────────────────────────────────────────────────────── */
 
 function Reader({ f, onClose, plain }: { f: Brief; onClose: () => void; plain?: boolean }) {
@@ -529,7 +574,9 @@ export function FilingsMock({ state, variant, readId }: { state: State; variant:
   const rest = state.filings.filter((f) => !f.brief);
   return (
     <>
-      {variant === "d" ? (
+      {variant === "f" ? (
+        <OptionF all={state.filings} onOpen={setOpen} />
+      ) : variant === "d" ? (
         <OptionD all={state.filings} onOpen={setOpen} />
       ) : variant === "e" ? (
         <OptionE all={state.filings} onOpen={setOpen} />
@@ -540,7 +587,7 @@ export function FilingsMock({ state, variant, readId }: { state: State; variant:
       ) : (
         <OptionA recent={recent} rest={rest} onOpen={setOpen} />
       )}
-      {open && <Reader f={open} onClose={() => setOpen(null)} plain={variant === "d" || variant === "e"} />}
+      {open && <Reader f={open} onClose={() => setOpen(null)} plain={variant === "d" || variant === "e" || variant === "f"} />}
     </>
   );
 }
