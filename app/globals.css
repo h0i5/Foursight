@@ -672,6 +672,11 @@ form > label {
   background-image: radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px);
   background-size: 18px 18px;
 }
+/* A quiet dot grid behind small product pictures on /agents. */
+.stage-dots {
+  background-image: radial-gradient(rgb(var(--foreground) / 0.07) 1px, transparent 1.5px);
+  background-size: 14px 14px;
+}
 @media (prefers-reduced-motion: reduce) {
   .tile-drift, .link-dots { animation: none; }
 }
