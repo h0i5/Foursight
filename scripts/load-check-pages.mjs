@@ -159,7 +159,6 @@ const NEVER = [
   /^app\/(og|mcp|md|logout|auth|\.well-known)\//, // image cards, agent and markdown routes, redirects
   /^app\/(sitemap|manifest)\.ts$/,
   /^app\/(favicon\.ico|icon\.svg|apple-icon\.png)$/,
-  /^app\/lib\/logo-map\.json$/, // read by the job that fills the logo bucket, not by the site
 ];
 
 // Route handlers (route.ts) answer requests but never render a page; neither does code only
