@@ -6,10 +6,10 @@ import type { OgTheme } from "./theme";
 
 export const svgUrl = (svg: string) => "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64");
 
-/** Foursight's mark: the price line and binoculars, white on a brand-coloured circle. */
+/** Foursight's mark: the price line and binoculars, white on a brand-coloured rounded square. */
 export function markSvg(t: OgTheme) {
   const ink = t.brandFg, hole = t.brand;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="${t.brand}"/><polyline points="20,70 40,50 54,66 80,38" fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><g fill="${ink}"><circle cx="50" cy="40" r="4.6"/><circle cx="59.5" cy="40" r="4.6"/><rect x="50" y="35.6" width="9.5" height="5"/><rect x="47.8" y="31.4" width="4.4" height="4.4"/><rect x="57.3" y="31.4" width="4.4" height="4.4"/></g><g fill="${hole}"><circle cx="50" cy="40.6" r="2"/><circle cx="59.5" cy="40.6" r="2"/></g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="28" fill="${t.brand}"/><polyline points="20,70 40,50 54,66 80,38" fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><g fill="${ink}"><circle cx="50" cy="40" r="4.6"/><circle cx="59.5" cy="40" r="4.6"/><rect x="50" y="35.6" width="9.5" height="5"/><rect x="47.8" y="31.4" width="4.4" height="4.4"/><rect x="57.3" y="31.4" width="4.4" height="4.4"/></g><g fill="${hole}"><circle cx="50" cy="40.6" r="2"/><circle cx="59.5" cy="40.6" r="2"/></g></svg>`;
 }
 
 /** NSE's octagon mark, as in app/components/ds/IndexIcon.tsx. */

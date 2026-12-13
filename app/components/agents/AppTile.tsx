@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { AgentApp } from "@/app/lib/agent/apps";
-import { LogoMark } from "@/app/components/ds/Logo";
+import { LOGO_RADIUS, LogoMark } from "@/app/components/ds/Logo";
 import { cn } from "@/app/lib/utils";
 
 /** An app's mark on a rounded tile, the way app icons sit on a home screen. */
@@ -9,7 +9,7 @@ export function AppTile({ app, size = 48, className, style }: { app: AgentApp; s
   return (
     <span
       className={cn("app-tile grid shrink-0 place-items-center", className)}
-      style={{ width: size, height: size, borderRadius: size * 0.28, ...style }}
+      style={{ width: size, height: size, borderRadius: size * LOGO_RADIUS, ...style }}
       title={app.name}
     >
       <Icon
@@ -26,7 +26,7 @@ export function FoursightTile({ size = 48, className, style }: { size?: number; 
   return (
     <span
       className={cn("grid shrink-0 place-items-center bg-brand shadow-[0_10px_30px_-10px_rgb(var(--brand)/0.7)]", className)}
-      style={{ width: size, height: size, borderRadius: size * 0.28, ...style }}
+      style={{ width: size, height: size, borderRadius: size * LOGO_RADIUS, ...style }}
     >
       <LogoMark size={size * 0.86} />
     </span>
