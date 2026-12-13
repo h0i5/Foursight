@@ -1,0 +1,4 @@
+desktop light: {"width":256,"height":374,"radius":"30px","rows":[52,48,48,48,52,48,48]} openBefore=true openAfterOutsidePress=false reopened=true openAfterEscape=false focusAfterEscape=Account
+desktop dark: {"width":256,"height":374,"radius":"30px","rows":[52,48,48,48,52,48,48]} openBefore=true openAfterOutsidePress=false reopened=true openAfterEscape=false focusAfterEscape=Account
+phone light: {"width":272,"height":430,"radius":"34px","rows":[56,56,56,56,56,56,56]} openBefore=true openAfterOutsidePress=false reopened=true openAfterEscape=false focusAfterEscape=null
+phone dark: {"width":272,"height":430,"radius":"34px","rows":[56,56,56,56,56,56,56]} openBefore=true openAfterOutsidePress=false reopened=true openAfterEscape=false focusAfterEscape=null
