@@ -39,6 +39,7 @@ export type EventName =
   | "filings-open"
   | "filing-click"
   | "filings-error"
+  | "shareholding-open"
   | "movers-cap"
   | "leaderboard-period"
   | "portfolio-view"

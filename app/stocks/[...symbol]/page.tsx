@@ -45,6 +45,7 @@ import { PastYear, PastYearSkeleton } from "./parts/PastYear";
 import { AppBar } from "@/app/components/ds/AppBar";
 import { PageTabs } from "@/app/components/ds/PageTabs";
 import { FilingsList, useFilings } from "./parts/Filings";
+import { ShareholdingView, useShareholding } from "./parts/Shareholding";
 
 export const runtime = "edge";
 
@@ -66,9 +67,10 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const [loginPrompt, setLoginPrompt] = useState(false);
   const [following, setFollowing] = useState<boolean | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [tab, setTab] = useState<"overview" | "filings">("overview");
+  const [tab, setTab] = useState<"overview" | "filings" | "shareholding">("overview");
   // Asked for only once the Filings tab opens: NSE is read on demand and asks for restraint.
   const filings = useFilings(symbol, tab === "filings");
+  const holders = useShareholding(symbol, tab === "shareholding");
   // Ticks every minute, so "Live" turns to "Delayed" if the quotes stop coming.
   const [now, setNow] = useState(() => Date.now());
   const loggedIn = useLoggedIn();
@@ -324,10 +326,12 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 options={[
                   { value: "overview", label: "Overview" },
                   { value: "filings", label: "Filings" },
+                  { value: "shareholding", label: "Shareholding" },
                 ]}
                 value={tab}
                 onChange={(t) => {
                   if (t === "filings" && tab !== "filings") track("filings-open");
+                  if (t === "shareholding" && tab !== "shareholding") track("shareholding-open");
                   setTab(t);
                 }}
               />
@@ -382,6 +386,11 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               {tab === "filings" && (
                 <div className="mt-4">
                   <FilingsList state={filings} symbol={symbol} />
+                </div>
+              )}
+              {tab === "shareholding" && (
+                <div className="mt-6">
+                  <ShareholdingView state={holders} symbol={symbol} />
                 </div>
               )}
             </div>

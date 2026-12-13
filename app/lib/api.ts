@@ -187,6 +187,27 @@ export async function getFilings(symbol: string, limit = 10): Promise<{ availabl
   return { available: !!data?.available, filings: Array.isArray(data?.filings) ? data.filings : [] };
 }
 
+/** One quarter of a company's shareholding pattern, as percent of all shares. */
+export type ShareholdingQuarter = {
+  /** Quarter end, YYYY-MM-DD. */
+  date: string;
+  promoter: number;
+  /** Foreign institutions; null when NSE's breakdown couldn't be read. */
+  fii: number | null;
+  /** Domestic institutions, mutual funds included. */
+  dii: number | null;
+  mf: number | null;
+  /** Everyone else (all non-promoter shares when there's no breakdown). */
+  others: number;
+};
+
+/** A stock's latest shareholding pattern and the quarter before, newest first. */
+export async function getShareholding(symbol: string): Promise<{ available: boolean; quarters: ShareholdingQuarter[] }> {
+  const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+  const { data } = await axios.get(`${base}/market/shareholding?symbol=${encodeURIComponent(symbol)}`, { timeout: 10000 });
+  return { available: !!data?.available, quarters: Array.isArray(data?.quarters) ? data.quarters : [] };
+}
+
 export async function getMoversByCap(): Promise<MoversByCap> {
   const d = await post("/getTopMovers");
   const bucket = (g: any) => ({
