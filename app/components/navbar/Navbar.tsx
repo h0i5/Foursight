@@ -140,7 +140,7 @@ function AccountMenu() {
 
   // Phones: each icon circle is as tall as two lines of text and sits 10px from its row's
   // top, bottom and left (36px circle, 56px row). Desktop is tighter, for a pointer: 32px
-  // circle, 8px around it, 48px row, the height of the theme switch. Rows take the shared
+  // circle, 8px around it, 48px rows (52px with a second line). Rows take the shared
   // rounded highlight (.row-hover) with a radius of the circle's radius plus that distance
   // (18 + 10 = 28, 16 + 8 = 24), so it curves around the circle evenly. The rows sit 6px
   // inside the menu, and the menu's radius is the row's plus those 6px (34, 30), so the
@@ -195,11 +195,11 @@ function AccountMenu() {
           <div className="h-px -mx-1.5 my-1.5 md:my-1 bg-border" />
           <Link role="menuitem" href="/portfolio/orders" className={item}>
             {icon(History)}
-            {text("Order history", waitingCount ? `${waitingCount} waiting for the open` : undefined)}
+            {text("Order history", waitingCount ? `${waitingCount} waiting for the open` : "Every order you’ve placed")}
           </Link>
           <Link role="menuitem" href="/topmovers" className={item}>
             {icon(TrendingUp)}
-            {text("Top movers")}
+            {text("Top movers", "Today’s biggest moves")}
           </Link>
           <Link role="menuitem" href="/agents" className={item}>
             {icon(Bot)}
