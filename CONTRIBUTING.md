@@ -1,5 +1,12 @@
 # Contributing to Foursight
 
+## Green
+
+Two greens, two jobs. `brand` (Foursight teal) is ours: ticks, receipts, "Filled", "Live" and
+other status dots, Buy and anything else that means done, on or yours. `positive` (and
+`negative`) only say which way a price or a profit moved: day change, P&L, gainers, bids,
+chart lines. If a green isn't a number going up, it's `brand`.
+
 ## Loading without layout shift
 
 Nothing on a page may move while it loads, and a signed-in visitor must never see the

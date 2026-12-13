@@ -455,8 +455,8 @@ function Status({ market, delayed }: { market: ReturnType<typeof useMarketStatus
   if (!market) return null;
   const live = market.open && !delayed;
   return (
-    <span className={cn("inline-flex items-center gap-1.5", live && "text-positive")}>
-      <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", live ? "bg-positive" : market.open ? "bg-amber-500" : "bg-muted-foreground")} />
+    <span className={cn("inline-flex items-center gap-1.5", live && "text-brand")}>
+      <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", live ? "bg-brand" : market.open ? "bg-amber-500" : "bg-muted-foreground")} />
       {live ? "Live" : market.open ? "Delayed" : "Market closed"}
     </span>
   );

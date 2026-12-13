@@ -27,7 +27,7 @@ function when(t: number | null) {
 
 const STATUS: Record<PendingOrder["status"], { label: string; chip: string; circle: string }> = {
   queued: { label: "Waiting", chip: "bg-foreground/[0.07] text-foreground", circle: "bg-muted text-muted-foreground" },
-  filled: { label: "Filled", chip: "bg-positive/10 text-positive", circle: "" },
+  filled: { label: "Filled", chip: "bg-brand/10 text-brand", circle: "" },
   cancelled: { label: "Cancelled", chip: "bg-muted text-muted-foreground", circle: "bg-muted text-muted-foreground" },
   rejected: { label: "Didn't fill", chip: "bg-negative/10 text-negative", circle: "bg-negative/10 text-negative" },
 };
@@ -83,7 +83,7 @@ export function WaitingOrders({ side = "ALL" }: { side?: "ALL" | "BUY" | "SELL" 
         const s = STATUS[o.status];
         const buy = o.side === "BUY";
         const Icon = o.status === "queued" ? Clock : o.status === "cancelled" ? Ban : o.status === "rejected" ? CircleAlert : buy ? ArrowDownLeft : ArrowUpRight;
-        const circle = o.status === "filled" ? (buy ? "bg-positive/10 text-positive" : "bg-negative/10 text-negative") : s.circle;
+        const circle = o.status === "filled" ? (buy ? "bg-brand/10 text-brand" : "bg-negative/10 text-negative") : s.circle;
         const detail =
           o.status === "queued"
             ? `Fills at the open${opens ? `, ${opens}` : ""}`

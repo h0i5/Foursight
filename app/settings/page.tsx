@@ -28,6 +28,8 @@ import { cn } from "@/app/lib/utils";
 import { Connections } from "./Connections";
 import { About } from "./About";
 import { Group, Row, ROW } from "./Rows";
+import { InstallSetting } from "@/app/components/pwa/InstallPrompt";
+import { haptic, hapticsEnabled, hapticsSupported, setHapticsEnabled } from "@/app/lib/haptics";
 
 const sha256 = async (s: string) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
@@ -130,6 +132,38 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
         style={{ transitionDuration: "200ms" }}
       />
     </button>
+  );
+}
+
+/**
+ * Settings kept on this phone, not the account. Shown wherever the main pointer is a finger,
+ * from the first paint so nothing below it moves; the switch fades in once the saved choice
+ * has been read.
+ */
+function ThisDevice() {
+  const [buzz, setBuzz] = useState<boolean | null>(null);
+  useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
+  return (
+    <div className="hidden [@media(pointer:coarse)]:block">
+      <Group title="This device">
+        <Row label="Home screen app">
+          <InstallSetting />
+        </Row>
+        <Row label="Vibration">
+          <span className={cn("transition-opacity", buzz == null && "opacity-0 pointer-events-none")}>
+            <Switch
+              label="Vibration"
+              on={!!buzz}
+              onChange={(v) => {
+                setHapticsEnabled(v);
+                setBuzz(v);
+                if (v) haptic("select");
+              }}
+            />
+          </span>
+        </Row>
+      </Group>
+    </div>
   );
 }
 
@@ -276,6 +310,7 @@ function SettingsInner() {
         <SettingsSkeleton />
       )}
       <Connections />
+      <ThisDevice />
       <About />
     </div>
   );

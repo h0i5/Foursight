@@ -6,7 +6,7 @@ import { openSearch, warmSearch } from "@/app/components/search/open";
 import { SearchShortcut } from "@/app/components/ds/Kbd";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bot, History, LogOut, Palette, Search, Settings, TrendingUp, User, Vibrate } from "lucide-react";
+import { Bot, History, LogOut, Palette, Search, Settings, TrendingUp, User } from "lucide-react";
 import { appNamed } from "@/app/lib/agent/apps";
 import { AppMark } from "@/app/components/agents/AppTile";
 import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
@@ -17,7 +17,6 @@ import { AuthSwitch, SignedIn } from "@/app/components/auth/AuthState";
 import { cn } from "@/app/lib/utils";
 import { LogoMark } from "@/app/components/ds/Logo";
 import { wrap } from "@/app/components/ds/Section";
-import { haptic, hapticsEnabled, hapticsSupported, setHapticsEnabled } from "@/app/lib/haptics";
 import { useProfile } from "@/app/lib/profile";
 import { UserAvatar } from "@/app/components/ds/UserAvatar";
 
@@ -129,15 +128,11 @@ function AccountMenu() {
     };
   }, [open]);
 
-  // Vibration on/off, shown only on phones that can vibrate. Read after mount, since the
-  // server can't know the device or the saved choice.
-  const [buzz, setBuzz] = useState<boolean | null>(null);
   // Orders waiting for the open, read the first time the menu opens, so Order history says
   // where they are.
   const [opened, setOpened] = useState(false);
   if (open && !opened) setOpened(true);
   const waitingCount = waiting(usePending(opened)).length;
-  useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
 
   // Phones: each icon circle is as tall as two lines of text and sits 10px from its row's
   // top, bottom and left (36px circle, 56px row). Desktop is tighter, for a pointer: 32px
@@ -213,22 +208,6 @@ function AccountMenu() {
               ))}
             </span>
           </Link>
-          {buzz != null && (
-            <button
-              type="button"
-              role="menuitemcheckbox"
-              aria-checked={buzz}
-              onClick={() => {
-                setHapticsEnabled(!buzz);
-                setBuzz(!buzz);
-                if (!buzz) haptic("select");
-              }}
-              className={item}
-            >
-              {icon(Vibrate)}
-              {text("Vibration", buzz ? "On" : "Off")}
-            </button>
-          )}
           <div className={row}>
             {icon(Palette, "bg-muted")}
             <span className="flex-1 min-w-0">{text("Theme")}</span>

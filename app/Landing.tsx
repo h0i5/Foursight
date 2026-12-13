@@ -410,7 +410,7 @@ function Market({ live }: { live: Live }) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">The market right now</h2>
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span className={cn("h-2 w-2 rounded-full", live.open ? "bg-positive" : "bg-muted-foreground")} />
+            <span className={cn("h-2 w-2 rounded-full", live.open ? "bg-brand" : "bg-muted-foreground")} />
             {live.open ? "Live" : "Market closed"}
           </span>
         </div>

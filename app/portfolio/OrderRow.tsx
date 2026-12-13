@@ -18,7 +18,7 @@ export function OrderRow({ order: o, compact }: { order: Order; compact?: boolea
       href={`/stocks/${encodeURIComponent(o.symbol)}`}
       className="flex items-center gap-3 py-3 row-bleed row-hover"
     >
-      <span className={cn("h-10 w-10 rounded-full grid place-items-center shrink-0", buy ? "bg-positive/10 text-positive" : "bg-negative/10 text-negative")}>
+      <span className={cn("h-10 w-10 rounded-full grid place-items-center shrink-0", buy ? "bg-brand/10 text-brand" : "bg-negative/10 text-negative")}>
         <Icon className="h-[18px] w-[18px]" />
       </span>
       <div className="min-w-0 flex-1">

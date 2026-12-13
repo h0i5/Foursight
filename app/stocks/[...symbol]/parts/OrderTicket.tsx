@@ -14,6 +14,7 @@ import { rupees, price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { deliveryCharges } from "@/app/lib/charges";
 import { useMarketStatus } from "@/app/hooks/useMarketStatus";
+import { ReceiptInstall } from "@/app/components/pwa/InstallPrompt";
 
 const FIRST_ORDER_CHECKED = "fs:first-order-checked";
 
@@ -267,7 +268,7 @@ function OrderReceipt({ r, style, onDone }: { r: Receipt; style?: React.CSSPrope
   useEffect(() => doneRef.current?.focus({ preventScroll: true }), []);
   return (
     <div style={style} className="flex flex-col items-center justify-center text-center py-4" role="status" aria-live="polite">
-      <span className={cn("receipt-mark", r.queued ? "bg-muted text-foreground" : "bg-positive text-white")}>
+      <span className={cn("receipt-mark", r.queued ? "bg-muted text-foreground" : "bg-brand text-brand-foreground")}>
         <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="relative">
           {r.queued ? (
             <>
@@ -298,6 +299,7 @@ function OrderReceipt({ r, style, onDone }: { r: Receipt; style?: React.CSSPrope
           Done
         </Button>
       </div>
+      <ReceiptInstall className="receipt-line mt-6" style={{ animationDelay: "540ms" }} />
     </div>
   );
 }
