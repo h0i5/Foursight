@@ -46,7 +46,9 @@ const SESSION = ["token", "clientID", "username", "email"].map((name, i) => ({
   sameSite: "Lax",
 }));
 
-const browser = await chromium.launch();
+// Linux Chromium hints fonts by default, which rounds each letter's width up and spreads
+// small text apart. Real phones and Macs don't, so turn it off to match them.
+const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
 for (const [name, path, signedIn, device, full, action] of SHOTS) {
   const d = DEVICES[device];
   for (const theme of ["light", "dark"]) {

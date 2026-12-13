@@ -6,7 +6,9 @@ const sharp = (await import("sharp")).default;
 const file = "file://" + path.resolve(process.argv[2]);
 const out = process.argv[3];
 fs.mkdirSync(out, { recursive: true });
-const browser = await chromium.launch();
+// Linux Chromium hints fonts by default, which rounds each letter's width up and spreads
+// small text apart. Real phones and Macs don't, so turn it off to match them.
+const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
 for (const [name, width, scale] of [["email-desktop", 760, 2], ["email-phone", 390, 3]]) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: scale, colorScheme: "light" });
   const page = await ctx.newPage();
