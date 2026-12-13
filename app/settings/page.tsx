@@ -24,6 +24,7 @@ import {
 import { refreshProfile, saveProfile, useProfile } from "@/app/lib/profile";
 import { cn } from "@/app/lib/utils";
 import { Connections } from "./Connections";
+import { About } from "./About";
 import { Group, Row, ROW } from "./Rows";
 
 const sha256 = async (s: string) =>
@@ -321,6 +322,8 @@ function SettingsInner() {
       </Group>
 
       <Connections />
+
+      <About />
 
       <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title="Edit profile">
         <div className="divide-y divide-border">

@@ -131,7 +131,8 @@ export default function RootLayout({
         <ThemeProvider>
           <div className="flex flex-col min-h-screen bg-background overflow-x-clip">
             <Navbar logStatus={true} />
-            <main className="flex-grow">
+            {/* At least a screen tall, so the footer starts below the first screen and pages that grow while loading never push it around. */}
+            <main className="flex-grow min-h-[100svh]">
               {children}
             </main>
             <Footer />
