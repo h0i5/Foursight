@@ -109,14 +109,14 @@ const meta = (f: Filing) => [filedWhen(f.time), f.size].filter(Boolean).join(" Â
 // Many filings open with a covering letter to the exchanges ("Please find attached a media
 // release..."). When page one only covers a document attached after it, the preview shows
 // page two, where that document starts. A letter that is itself the filing keeps page one.
-const COVER = /\b(please\s+find\s+(attached|enclosed)|(attached|enclosed)\s+here\s*with|we\s+(enclose|attach)|is\s+(attached|enclosed))\b/i;
+const COVER = /\b(please\s+find\s+(attached|enclosed)|(attached|enclosed|sending|submitting|enclosing)\s+here\s*with|we\s+(enclose|attach)|is\s+(attached|enclosed))\b/i;
 
 // Signed filings often need most of the file to draw page one, so previews fetch it in
 // 256 KB pieces (a few requests) rather than 64 KB ones (dozens, one after another).
 const PREVIEW_CHUNK = 262144;
 
 // Drawn previews are kept in the browser, so a filing seen once shows at once after that.
-const STORE = "filing-previews-v1";
+const STORE = "filing-previews-v2";
 const KEEP = 60;
 const keyUrl = (key: string) => `/__filing-preview/${encodeURIComponent(key)}`;
 
