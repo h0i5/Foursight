@@ -33,6 +33,8 @@ const PAGES = [
   ["portfolio", "/portfolio"],
   ["watchlist", "/watchlist"],
   ["credits", "/credits"],
+  ["terms", "/terms"],
+  ["privacy", "/privacy"],
 ];
 const SIZES = [
   [390, 844],

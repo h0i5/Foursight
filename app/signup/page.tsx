@@ -99,6 +99,10 @@ export default function SignUpPage() {
           <ActionLabel phase={loading ? "busy" : "idle"}>Create account</ActionLabel>
         </Button>
       </form>
+      <p className="mt-5 text-center text-[13px] text-muted-foreground">
+        By continuing, you agree to the <AuthLink href="/terms">Terms</AuthLink> and{" "}
+        <AuthLink href="/privacy">Privacy Policy</AuthLink>.
+      </p>
     </AuthShell>
   );
 }
