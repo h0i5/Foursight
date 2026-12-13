@@ -18,29 +18,24 @@ const DEVICES = {
 
 // [name, path, signed in, device, full page, action]
 const SHOTS = [
-  ["landing-desktop", "/", false, "desktop", false],
-  ["landing-phone", "/", false, "phone", false],
-  ["agents-desktop", "/agents", false, "desktop", false],
-  ["agents-phone", "/agents", false, "phone", true],
-  ["dashboard-phone", "/dashboard", true, "phone", true],
-  ["dashboard-desktop", "/dashboard", true, "desktop", false],
-  ["stock-phone", "/stocks/RELIANCE", true, "phone", true],
   ["stock-desktop", "/stocks/RELIANCE", true, "desktop", false],
-  ["filings-phone", "/stocks/RELIANCE", true, "phone", true, "tab:Filings"],
-  ["shareholding-phone", "/stocks/RELIANCE", true, "phone", true, "tab:Shareholding"],
+  ["filings-desktop", "/stocks/RELIANCE", true, "desktop", false, "tab:Filings"],
+  ["shareholding-desktop", "/stocks/RELIANCE", true, "desktop", false, "tab:Shareholding"],
+  ["stock-phone", "/stocks/RELIANCE", true, "phone", true],
   ["ticket-phone", "/stocks/INFY", true, "phone", false, "buy"],
-  ["portfolio-phone", "/portfolio", true, "phone", true],
-  ["portfolio-desktop", "/portfolio", true, "desktop", false],
-  ["index-phone", "/indices/nifty-50", true, "phone", false],
-  ["settings-phone", "/settings", true, "phone", true],
+  ["receipt-phone", "/stocks/INFY", true, "phone", false, "receipt"],
+  ["portfolio-desktop", "/portfolio", true, "desktop", true],
+  ["dashboard-desktop", "/dashboard", true, "desktop", true],
+  ["dashboard-phone", "/dashboard", true, "phone", true],
 ];
+const THEMES = (process.env.THEMES ?? "light").split(",");
 
 const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const TOKEN = `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ username: "demo", clientID: "c-demo", email: "demo@example.com", exp: 4102444800 })}.sig`;
+const TOKEN = `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ username: "harsh", clientID: "c-demo", email: "harsh@example.com", exp: 4102444800 })}.sig`;
 const host = new URL(BASE).hostname;
 const SESSION = ["token", "clientID", "username", "email"].map((name, i) => ({
   name,
-  value: [TOKEN, "c-demo", "demo", "demo@example.com"][i],
+  value: [TOKEN, "c-demo", "harsh", "harsh@example.com"][i],
   domain: host,
   path: "/",
   sameSite: "Lax",
@@ -51,7 +46,7 @@ const SESSION = ["token", "clientID", "username", "email"].map((name, i) => ({
 const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
 for (const [name, path, signedIn, device, full, action] of SHOTS) {
   const d = DEVICES[device];
-  for (const theme of ["light", "dark"]) {
+  for (const theme of THEMES) {
     const ctx = await browser.newContext({
       viewport: d.viewport,
       deviceScaleFactor: d.deviceScaleFactor,
@@ -81,9 +76,16 @@ for (const [name, path, signedIn, device, full, action] of SHOTS) {
         // Scroll the tabs to the top so the content starts the shot.
         await page.getByRole("tablist").first().evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 70));
         await page.waitForTimeout(800);
-      } else if (action === "buy") {
+      } else if (action === "buy" || action === "receipt") {
         await page.getByRole("button", { name: "Buy", exact: true }).last().click({ timeout: 8000 });
-        await page.waitForTimeout(2000);
+        await page.waitForTimeout(1500);
+        await page.locator("#qty").fill("10", { timeout: 8000 }).catch(() => {});
+        await page.locator("#qty").evaluate((el) => el.blur()).catch(() => {});
+        await page.waitForTimeout(800);
+        if (action === "receipt") {
+          await page.locator("form button[type=submit]").last().click({ timeout: 8000 });
+          await page.waitForTimeout(3000);
+        }
       }
     } catch (e) {
       console.log(`${name}: action failed: ${e.message}`);

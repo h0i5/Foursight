@@ -86,11 +86,13 @@ async function sampleAccount() {
       nextBefore: null,
     },
     "/me/pending": { orders: [], queueing: true },
+    // A practice order in the email shots: answered here, never sent to the live backend.
+    "/transaction/buyScrip": { message: "Order placed" },
     "/me/email": { productUpdates: true },
     "/me/profile": {
-      displayName: "Demo",
-      handle: "demo",
-      email: "demo@example.com",
+      displayName: "Harsh",
+      handle: "harsh",
+      email: "harsh@example.com",
       avatar: "initials",
       photoUrl: null,
       signIn: { password: true, google: false },
