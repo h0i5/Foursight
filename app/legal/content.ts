@@ -89,7 +89,7 @@ export const PRIVACY: LegalDoc = {
       title: "Cookies",
       blocks: [
         {
-          p: "One cookie keeps you signed in for up to 7 days, and a few settings are saved in your browser. No tracking cookies. Vercel Analytics counts visits without cookies.",
+          p: "Sign-in cookies keep you signed in for up to 7 days, and a few settings are saved in your browser. No tracking cookies. Vercel Analytics counts visits without cookies.",
         },
       ],
     },
