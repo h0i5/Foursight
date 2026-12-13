@@ -7,6 +7,7 @@ import { Segmented } from "@/app/components/ds/Segmented";
 import { Skeleton } from "@/app/components/ds/Skeleton";
 import { Button } from "@/app/components/ds/Button";
 import { LoadError } from "@/app/components/ds/LoadError";
+import { ActionLabel, useAction } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
 import { UserAvatar } from "@/app/components/ds/UserAvatar";
 import { hasFedCM, loadGsi } from "@/app/components/ds/GoogleSignIn";
@@ -72,10 +73,12 @@ function TextSetting({
   help: string;
   disabled?: boolean;
   maxLength: number;
-  onSave: (v: string) => Promise<void>;
+  /** Resolves to true once it's saved. */
+  onSave: (v: string) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState(value);
-  const [saving, setSaving] = useState(false);
+  const action = useAction();
+  const saving = action.phase !== "idle";
   useEffect(() => setDraft(value), [value]);
   const changed = draft.trim() !== value && draft.trim() !== "";
   return (
@@ -84,12 +87,7 @@ function TextSetting({
       onSubmit={async (e) => {
         e.preventDefault();
         if (!changed || saving) return;
-        setSaving(true);
-        try {
-          await onSave(draft.trim());
-        } finally {
-          setSaving(false);
-        }
+        action.run(() => onSave(draft.trim()));
       }}
     >
       <label htmlFor={id} className="block text-[15px] font-medium mb-2">
@@ -124,8 +122,8 @@ function TextSetting({
             "pr-3",
           )}
         />
-        <Button type="submit" size="sm" disabled={!changed || saving} className="shrink-0">
-          Save
+        <Button type="submit" size="sm" disabled={!changed} className="shrink-0" {...action.buttonProps}>
+          <ActionLabel phase={action.phase}>Save</ActionLabel>
         </Button>
       </div>
       <p className="mt-2 h-5 text-sm text-muted-foreground truncate">{help}</p>
@@ -172,9 +170,9 @@ function LinkGoogle({ onLinked }: { onLinked: (p: Profile) => void }) {
             if (!credential) return;
             try {
               onLinked(await linkGoogle(credential, nonce));
-              toast.success({ title: "Google is linked" });
+              toast.success({ title: "Google linked" });
             } catch (err) {
-              toast.error({ title: errorMessage(err, "Linking Google didn't work. Try again.") });
+              toast.error({ title: "Couldn't link Google", description: errorMessage(err, "Try again in a moment") });
               setAttempt((n) => n + 1);
             }
           },
@@ -206,7 +204,7 @@ function AddPassword({ onAdded }: { onAdded: (p: Profile) => void }) {
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState("");
   const [again, setAgain] = useState("");
-  const [saving, setSaving] = useState(false);
+  const action = useAction({ hold: 700 });
   if (!open)
     return (
       <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
@@ -218,23 +216,28 @@ function AddPassword({ onAdded }: { onAdded: (p: Profile) => void }) {
       className="w-full basis-full grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (pw.length < 8) return toast.error({ title: "Use at least 8 characters" });
-        if (pw !== again) return toast.error({ title: "The two passwords don't match" });
-        setSaving(true);
-        try {
-          onAdded(await addPassword(await sha256(pw)));
-          toast.success({ title: "Password added" });
-        } catch (err) {
-          toast.error({ title: errorMessage(err, "That didn't work. Try again.") });
-        } finally {
-          setSaving(false);
-        }
+        if (pw.length < 8) return toast.error({ title: "Password too short", description: "Use at least 8 characters" });
+        if (pw !== again) return toast.error({ title: "Passwords don't match" });
+        let added: Profile | null = null;
+        // The tick shows on Save, then the form closes into the new sign-in method.
+        action.run(
+          async () => {
+            try {
+              added = await addPassword(await sha256(pw));
+              return true;
+            } catch (err) {
+              toast.error({ title: "Couldn't add the password", description: errorMessage(err, "Try again in a moment") });
+              return false;
+            }
+          },
+          () => added && onAdded(added)
+        );
       }}
     >
       <input type="password" autoComplete="new-password" placeholder="New password" aria-label="New password" value={pw} onChange={(e) => setPw(e.target.value)} className={cn(input, "px-5")} />
       <input type="password" autoComplete="new-password" placeholder="Type it again" aria-label="Type the password again" value={again} onChange={(e) => setAgain(e.target.value)} className={cn(input, "px-5")} />
-      <Button type="submit" size="lg" disabled={saving}>
-        Save
+      <Button type="submit" size="lg" {...action.buttonProps}>
+        <ActionLabel phase={action.phase}>Save</ActionLabel>
       </Button>
     </form>
   );
@@ -300,12 +303,15 @@ function SettingsInner() {
     return <LoadError what="your settings" onRetry={() => setAttempt((n) => n + 1)} />;
   }
 
-  const save = async (patch: ProfilePatch, ok?: string) => {
+  // Saves show on the control itself (a tick on Save, the switch or picture changing), so
+  // only a failure gets a toast.
+  const save = async (patch: ProfilePatch): Promise<boolean> => {
     try {
       saveProfile(await updateProfile(patch));
-      if (ok) toast.success({ title: ok });
+      return true;
     } catch (err) {
-      toast.error({ title: errorMessage(err, "That didn't save. Try again.") });
+      toast.error({ title: "That didn't save", description: errorMessage(err, "Try again in a moment") });
+      return false;
     }
   };
 
@@ -337,7 +343,7 @@ function SettingsInner() {
           value={profile.displayName}
           maxLength={50}
           help="Shown on your home page and menu."
-          onSave={(v) => save({ displayName: v }, "Name saved")}
+          onSave={(v) => save({ displayName: v })}
         />
         <TextSetting
           id="handle"
@@ -347,7 +353,7 @@ function SettingsInner() {
           maxLength={32}
           disabled={!!profile.handleChangeableFrom}
           help={handleHelp}
-          onSave={(v) => save({ handle: v }, "Handle saved")}
+          onSave={(v) => save({ handle: v })}
         />
         <Row label="Email" sub={`${profile.email} · only you can see this`} />
       </Group>

@@ -12,6 +12,7 @@ import { getOrders, type Order } from "@/app/lib/api";
 import { Button } from "@/app/components/ds/Button";
 import { OrderRow } from "../OrderRow";
 import { WaitingOrders } from "../WaitingOrders";
+import { ActionLabel } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
 import { Download } from "lucide-react";
 import { downloadOrders } from "@/app/lib/orders-csv";
@@ -27,7 +28,7 @@ function OrdersPageInner() {
     setExporting(true);
     downloadOrders()
       .then((n) => toast.success({ title: `Saved ${n} ${n === 1 ? "order" : "orders"}` }))
-      .catch(() => toast.error({ title: "The download didn't work. Try again." }))
+      .catch(() => toast.error({ title: "Download didn't work", description: "Try again in a moment" }))
       .finally(() => setExporting(false));
   };
   const [failed, setFailed] = useState(false);
@@ -87,9 +88,11 @@ function OrdersPageInner() {
         />
         {/* Kept in place, unseen, while orders load, so the row's height doesn't change. */}
         {(orders === null || orders.length > 0) && (
-          <Button variant="secondary" size="sm" onClick={exportCsv} disabled={exporting || !orders} aria-label="Download CSV of your orders" className={orders ? undefined : "invisible"}>
-            <Download className="h-4 w-4" />
-            {exporting ? "Saving…" : "CSV"}
+          <Button variant="secondary" size="sm" onClick={exportCsv} disabled={!orders} aria-busy={exporting || undefined} data-acting={exporting || undefined} aria-label="Download CSV of your orders" className={orders ? undefined : "invisible"}>
+            <ActionLabel phase={exporting ? "busy" : "idle"}>
+              <Download className="h-4 w-4" />
+              CSV
+            </ActionLabel>
           </Button>
         )}
       </div>
