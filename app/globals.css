@@ -655,7 +655,8 @@ form > label {
     animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* The account menu opens from its button: a short fade and scale, closing a touch faster. */
+/* Menus open from their button: a short fade and scale, closing a touch faster. Every menu
+   uses it (the account menu, the filing viewer's Ask AI menu). */
 .menu-pop {
     transform-origin: top right;
     transition: opacity 180ms cubic-bezier(0.32, 0.72, 0, 1), transform 220ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
@@ -666,6 +667,9 @@ form > label {
     visibility: hidden;
     pointer-events: none;
     transition: opacity 140ms ease-in, transform 160ms ease-in, visibility 0s linear 160ms;
+}
+@media (prefers-reduced-motion: reduce) {
+    .menu-pop, .menu-pop[data-closed] { transform: none; transition: opacity 120ms, visibility 0s linear 120ms; }
 }
 
 /* ─── Glow border: a short line of light travelling round the edge ─────── */

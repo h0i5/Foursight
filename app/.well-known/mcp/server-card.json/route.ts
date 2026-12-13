@@ -12,7 +12,7 @@ export function GET() {
     version: "1.0",
     protocolVersion: PROTOCOL_VERSIONS[0],
     serverInfo: SERVER_INFO,
-    description: "Read-only Indian stock market data from Foursight: live NSE quotes, price history, company filings, shareholding, index levels, top movers and stock search.",
+    description: "Read-only Indian stock market data from Foursight: live NSE quotes, price history, company data (key stats, results, filings, shareholding, peers, delivery, insider trades, bulk and block deals), index levels, top movers and stock search.",
     instructions: INSTRUCTIONS,
     iconUrl: absolute("/logo.png"),
     documentationUrl: absolute("/llms.txt"),

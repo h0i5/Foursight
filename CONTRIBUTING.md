@@ -7,6 +7,14 @@ other status dots, Buy and anything else that means done, on or yours. `positive
 `negative`) only say which way a price or a profit moved: day change, P&L, gainers, bids,
 chart lines. If a green isn't a number going up, it's `brand`.
 
+## Opening and closing
+
+Anything that opens over the page animates in and out; nothing appears or vanishes in one frame.
+
+- Sheets, dialogs and full-screen viewers use `useSheetMotion` (`app/components/ds/sheet-motion.ts`), usually through `Sheet`: up from the bottom on phones, a short fade and scale on larger screens, on one curve and speed. Keep them mounted until `onHidden` runs, so the close plays out.
+- Menus use the `.menu-pop` class with `data-closed`, and stay in the page while closed.
+- Both turn to a plain fade or nothing under reduced motion. No bounce, and no movement on hover.
+
 ## Loading without layout shift
 
 Nothing on a page may move while it loads, and a signed-in visitor must never see the

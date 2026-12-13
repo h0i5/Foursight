@@ -47,6 +47,10 @@ import { AppBar } from "@/app/components/ds/AppBar";
 import { PageTabs } from "@/app/components/ds/PageTabs";
 import { FilingsList, useFilings } from "./parts/Filings";
 import { ShareholdingView, useShareholding } from "./parts/Shareholding";
+import { FinancialsView, useFinancials } from "./parts/Financials";
+import { KeyStats, useCompany } from "./parts/KeyStats";
+import { Peers, usePeers } from "./parts/Peers";
+import { InsiderView, useInsider } from "./parts/Insider";
 
 export const runtime = "edge";
 
@@ -68,10 +72,14 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const [loginPrompt, setLoginPrompt] = useState(false);
   const [following, setFollowing] = useState<boolean | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [tab, setTab] = useState<"overview" | "filings" | "shareholding">("overview");
-  // Asked for only once the Filings tab opens: NSE is read on demand and asks for restraint.
+  const [tab, setTab] = useState<"overview" | "financials" | "filings" | "shareholding">("overview");
+  const company = useCompany(symbol);
+  const peers = usePeers(symbol);
+  // Asked for only once their tab opens: NSE is read on demand and asks for restraint.
+  const financials = useFinancials(symbol, tab === "financials");
   const filings = useFilings(symbol, tab === "filings");
   const holders = useShareholding(symbol, tab === "shareholding");
+  const insider = useInsider(symbol, tab === "shareholding");
   // Ticks every minute, so "Live" turns to "Delayed" if the quotes stop coming.
   const [now, setNow] = useState(() => Date.now());
   const loggedIn = useLoggedIn();
@@ -332,11 +340,13 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 label={`About ${symbol}`}
                 options={[
                   { value: "overview", label: "Overview" },
+                  { value: "financials", label: "Financials" },
                   { value: "filings", label: "Filings" },
                   { value: "shareholding", label: "Shareholding" },
                 ]}
                 value={tab}
                 onChange={(t) => {
+                  if (t === "financials" && tab !== "financials") track("financials-open");
                   if (t === "filings" && tab !== "filings") track("filings-open");
                   if (t === "shareholding" && tab !== "shareholding") track("shareholding-open");
                   setTab(t);
@@ -389,15 +399,26 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 <Section title="Order book">
                   <Depth symbol={symbol} hold="depth" />
                 </Section>
+
+                <KeyStats data={company} quote={quote} />
+
+                {/* Last, so however many peers it turns out to have, only the footer moves. */}
+                <Peers state={peers} />
               </div>
+              {tab === "financials" && (
+                <div className="mt-6">
+                  <FinancialsView state={financials} />
+                </div>
+              )}
               {tab === "filings" && (
                 <div className="mt-4">
                   <FilingsList state={filings} symbol={symbol} />
                 </div>
               )}
               {tab === "shareholding" && (
-                <div className="mt-6">
+                <div className="mt-6 flex flex-col gap-14">
                   <ShareholdingView state={holders} symbol={symbol} />
+                  <InsiderView state={insider} />
                 </div>
               )}
             </div>
