@@ -231,13 +231,34 @@ export async function filings(symbol: string, limit = 10): Promise<{ available: 
   return { available: !!d.available, filings: Array.isArray(d.filings) ? d.filings : [] };
 }
 
-/** One quarter's shareholding pattern, as percent of all shares. fii, dii and mf are null when unread. */
-export type Holders = { date: string; promoter: number; fii: number | null; dii: number | null; mf: number | null; others: number };
+/**
+ * One quarter's shareholding pattern, as percent of all shares. fii, dii and mf are null when unread.
+ * encumbered is the percent of the promoters' own shares pledged or otherwise encumbered.
+ */
+export type Holders = {
+  date: string;
+  promoter: number;
+  fii: number | null;
+  dii: number | null;
+  mf: number | null;
+  others: number;
+  encumbered?: number | null;
+};
 
 /** The latest quarter's shareholding pattern and the one before, newest first. */
 export async function shareholding(symbol: string): Promise<{ available: boolean; quarters: Holders[] }> {
   const d = await get<{ available?: boolean; quarters?: Holders[] }>(`/market/shareholding?symbol=${encodeURIComponent(symbol)}`, 3600);
   return { available: !!d.available, quarters: Array.isArray(d.quarters) ? d.quarters : [] };
+}
+
+/** The backend's other company-data routes, each read with ?symbol= and passed on as it answers. */
+export const COMPANY_ROUTES = { company: 1800, financials: 1800, peers: 3600, delivery: 900, insider: 1800, deals: 900 } as const;
+export type CompanyRoute = keyof typeof COMPANY_ROUTES;
+
+export async function companyData(route: CompanyRoute, symbol: string): Promise<Record<string, unknown>> {
+  const d = await get<Record<string, unknown>>(`/market/${route}?symbol=${encodeURIComponent(symbol)}`, COMPANY_ROUTES[route]);
+  const { source: _s, ...rest } = d;
+  return { ...rest, available: !!d.available };
 }
 
 export function indexInfo(idOrSlug: string): IndexInfo | undefined {
