@@ -3,8 +3,7 @@
  * timeout and returns null on any failure, so a slow backend gives a plainer card, never a broken one.
  */
 import { API_URL } from "@/app/lib/config";
-import { SITE_URL } from "@/app/lib/site";
-import logoMap from "@/app/lib/logo-map.json";
+import { logoUrl, SITE_URL } from "@/app/lib/site";
 
 const TIMEOUT = 4000;
 
@@ -84,18 +83,11 @@ async function fetchImage(url: string, init?: RequestInit): Promise<string | nul
 
 /**
  * A company's logo as a data URL, or null if it has none or the image host is slow.
- * Most logos are WebP, which next/og can't draw, so those go through the site's own image
- * optimizer: asked for a format other than WebP, it sends the logo back as a JPEG.
+ * Logos live in the assets bucket and most are WebP, which next/og can't draw, so they go through
+ * the site's own image optimizer: asked for a format other than WebP, it sends back PNG or JPEG.
  */
 export async function logoDataUrl(symbol: string, origin: string): Promise<string | null> {
-  const map = logoMap as Record<string, string>;
-  const url = Object.hasOwn(map, symbol) ? map[symbol] : undefined;
-  if (!url?.startsWith("https://")) return null;
-  if (!/\.webp$/i.test(url)) {
-    const direct = await fetchImage(url);
-    if (direct) return direct;
-  }
-  const optimized = `${origin}/_next/image?url=${encodeURIComponent(`/logo/${symbol}`)}&w=128&q=75`;
+  const optimized = `${origin}/_next/image?url=${encodeURIComponent(logoUrl(symbol))}&w=128&q=75`;
   return fetchImage(optimized, { headers: { Accept: "image/png,image/jpeg" } });
 }
 

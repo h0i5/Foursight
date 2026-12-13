@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/app/lib/utils";
 import { initials, tintHue, TILE_RADIUS } from "@/app/lib/logo-tile";
+import { logoUrl } from "@/app/lib/site";
 
 /**
  * Stock icon: one rounded-square tile for every stock, so rows line up whatever shape the
@@ -27,7 +28,8 @@ const fits = new Map<string, Fit>();
 /**
  * "fill" when the logo is a square with its own coloured background reaching the edges (points
  * near its corners and the middle of each edge are opaque, alike and not white); "inset" for
- * everything else. Logos come from this site's /logo route, so the canvas can read them.
+ * everything else. Logos come from the assets bucket, which allows CORS, and load with
+ * crossOrigin="anonymous", so the canvas can read them.
  */
 function fitOf(img: HTMLImageElement): Fit {
   try {
@@ -107,7 +109,8 @@ function AvatarInner({ symbol, name, size, className }: { symbol: string; name?:
       {state !== "none" && (
         <img
           ref={img}
-          src={`/logo/${encodeURIComponent(symbol)}`}
+          src={logoUrl(symbol)}
+          crossOrigin="anonymous"
           alt=""
           width={size}
           height={size}

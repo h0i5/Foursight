@@ -65,6 +65,14 @@ const nextConfig = {
         pathname: '/**',
       },
     ],
+    // Company logos, for the link-preview cards (app/og/lib/data.ts).
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: new URL(process.env.NEXT_PUBLIC_ASSETS_URL ?? 'https://assets.foursight.harshiyer.in').hostname,
+        pathname: '/logos/**',
+      },
+    ],
   },
 };
 

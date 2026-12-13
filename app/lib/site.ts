@@ -7,6 +7,14 @@
 /** Production address. Set NEXT_PUBLIC_SITE_URL to change it (no trailing slash). */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://foursight.harshiyer.in").replace(/\/+$/, "");
 
+/** Where company logos live (Cloudflare R2). Set NEXT_PUBLIC_ASSETS_URL to change it. */
+export const ASSETS_URL = (process.env.NEXT_PUBLIC_ASSETS_URL ?? "https://assets.foursight.harshiyer.in").replace(/\/+$/, "");
+
+/** A stock's logo. A symbol with no logo answers 404. */
+export function logoUrl(symbol: string): string {
+  return `${ASSETS_URL}/logos/${encodeURIComponent(symbol)}`;
+}
+
 export const SITE_NAME = "Foursight";
 
 /** Names Google may fall back to if it won't show the main one. Most preferred first. */
