@@ -1,0 +1,21 @@
+# Temporary: renders the avatar mock-ups and commits the screenshots to this branch.
+name: Avatar mock-ups
+on:
+  push:
+    branches: [mock/avatar-styles]
+    paths: [mock-avatars/*.html, mock-avatars/shoot.mjs]
+permissions:
+  contents: write
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/playwright
+        with:
+          dir: pw
+      - run: cp mock-avatars/shoot.mjs $RUNNER_TEMP/pw/ && node $RUNNER_TEMP/pw/shoot.mjs mock-avatars mock-avatars/shots
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add mock-avatars/shots && git commit -m "Avatar mock-up screenshots" && git push
