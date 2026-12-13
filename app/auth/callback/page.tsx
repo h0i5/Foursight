@@ -26,6 +26,7 @@ function AuthCallbackContent() {
     const username = read("username");
     const email = read("email");
     const error = read("error");
+    const created = read("new") === "1";
 
     // Take the token out of the address bar and history straight away.
     window.history.replaceState(null, "", "/auth/callback");
@@ -38,7 +39,7 @@ function AuthCallbackContent() {
 
     if (token && clientID && username) {
       saveSession({ token, clientID, username, email });
-      track("sign-in", { method: "google" });
+      track(created ? "sign-up" : "sign-in", { method: "google" });
       // replace, not push: Back shouldn't return to this page.
       router.replace(takeAfterSignIn());
     } else {

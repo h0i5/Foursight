@@ -30,9 +30,9 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 | `cta-click` | `place`: hero, try-it, closing, navbar, menu, footer, dashboard-card, stock, connect; `target`: signup, login, agents, dashboard, stock | A sign-up, sign-in, agents or dashboard button is pressed |
 | `faq-open` | `question`: 1–n | A landing-page question is opened |
 | `sign-in-prompt` | `for`: trade, watchlist | A signed-out visitor tries to trade or star a stock |
-| `sign-up` | `method`: password | An account is made with the sign-up form |
+| `sign-up` | `method`: password, google | An account is made, with the sign-up form or by a first Google sign-in |
 | `sign-up-failed` | `reason`: missing-field, taken, rate-limit, security-check, error | The sign-up form is refused |
-| `sign-in` | `method`: password, google | Someone signs in (a Google sign-in also makes new accounts) |
+| `sign-in` | `method`: password, google | Someone signs in to an account they already have |
 | `sign-in-failed` | `method`; `reason`: wrong-password, rate-limit, security-check, refused, error | A sign-in fails |
 
 ### Trading

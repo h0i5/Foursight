@@ -87,8 +87,9 @@ export function GoogleSignIn({ context, label }: { context: "signin" | "signup";
           callback: async ({ credential }: { credential?: string }) => {
             if (!credential) return;
             try {
-              saveSession(await googleIdTokenSignIn(credential, nonce));
-              track("sign-in", { method: "google" });
+              const { newAccount, ...session } = await googleIdTokenSignIn(credential, nonce);
+              saveSession(session);
+              track(newAccount ? "sign-up" : "sign-in", { method: "google" });
               router.replace(takeAfterSignIn());
             } catch {
               track("sign-in-failed", { method: "google", reason: "error" });

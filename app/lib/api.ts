@@ -464,8 +464,8 @@ export async function googleFedcmConfig(): Promise<{ clientId: string; nonce: st
   return data;
 }
 
-/** Trades Google's ID token for a Foursight session. */
-export async function googleIdTokenSignIn(credential: string, nonce: string): Promise<Session> {
+/** Trades Google's ID token for a Foursight session. newAccount is true when this sign-in made the account. */
+export async function googleIdTokenSignIn(credential: string, nonce: string): Promise<Session & { newAccount?: boolean }> {
   const { data } = await axios.post(API_URL + "/auth/oauth/google/idtoken", { credential, nonce });
   return data;
 }
