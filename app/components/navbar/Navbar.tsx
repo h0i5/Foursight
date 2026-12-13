@@ -5,18 +5,19 @@ import { openSearch, warmSearch } from "@/app/components/search/open";
 import { SearchShortcut } from "@/app/components/ds/Kbd";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bot, History, LogOut, Palette, Search, Settings, TrendingUp, User, Vibrate } from "lucide-react";
+import { Bot, Download, History, LogOut, Palette, Search, Settings, TrendingUp, User } from "lucide-react";
 import { appNamed } from "@/app/lib/agent/apps";
 import { AppMark } from "@/app/components/agents/AppTile";
 import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
-import { LinkButton } from "@/app/components/ds/Button";
+import { LinkButton, buttonClass } from "@/app/components/ds/Button";
 import { HomeLink } from "@/app/components/ds/HomeLink";
 import { usePending, waiting } from "@/app/lib/pending";
 import { AuthSwitch, SignedIn } from "@/app/components/auth/AuthState";
 import { cn } from "@/app/lib/utils";
 import { LogoMark } from "@/app/components/ds/Logo";
 import { wrap } from "@/app/components/ds/Section";
-import { haptic, hapticsEnabled, hapticsSupported, setHapticsEnabled } from "@/app/lib/haptics";
+import { InstallSteps, useInstallMode } from "@/app/components/pwa/InstallPrompt";
+import { promptInstall } from "@/app/components/pwa/install";
 import { useProfile } from "@/app/lib/profile";
 import { UserAvatar } from "@/app/components/ds/UserAvatar";
 
@@ -96,6 +97,10 @@ function SearchButton() {
   );
 }
 
+// Mock-up switches (preview branches only).
+const PREVIEW_INSTALL = false;
+const INSTALL_ROW = "card" as "card" | "pill";
+
 // The apps shown on the account menu's way in to /agents.
 const AGENT_LOGOS = ["Claude", "ChatGPT", "Cursor"].map((n) => appNamed(n)!);
 
@@ -128,15 +133,19 @@ function AccountMenu() {
     };
   }, [open]);
 
-  // Vibration on/off, shown only on phones that can vibrate. Read after mount, since the
-  // server can't know the device or the saved choice.
-  const [buzz, setBuzz] = useState<boolean | null>(null);
+  // Phones only: a way to install Foursight where this browser can (see useInstallMode).
+  const installMode = useInstallMode() ?? (PREVIEW_INSTALL ? "ios" : null);
+  const [steps, setSteps] = useState(false);
+  const install = async () => {
+    setOpen(false);
+    if (installMode === "ios") setSteps(true);
+    else await promptInstall();
+  };
   // Orders waiting for the open, read the first time the menu opens, so Order history says
   // where they are.
   const [opened, setOpened] = useState(false);
   if (open && !opened) setOpened(true);
   const waitingCount = waiting(usePending(opened)).length;
-  useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
 
   // Phones: each icon circle is as tall as two lines of text and sits 10px from its row's
   // top, bottom and left (36px circle, 56px row). Desktop is tighter, for a pointer: 32px
@@ -192,6 +201,21 @@ function AccountMenu() {
               ? text(profile.displayName, `@${profile.handle} · Settings`)
               : text("Settings")}
           </Link>
+          {installMode && INSTALL_ROW === "card" && (
+            // Looks like the app it installs: the app icon on a brand tint with an Install
+            // pill, apart from the plain rows. Phones only. 6px inside the menu, so its
+            // radius is the menu's less 6 (34 - 6 = 28).
+            <button
+              type="button"
+              role="menuitem"
+              onClick={install}
+              className="md:hidden mt-1 flex w-full items-center gap-3 p-2.5 rounded-[28px] bg-brand/10 text-left transition-transform active:scale-[0.98]"
+            >
+              <LogoMark size={36} />
+              <span className="min-w-0 flex-1 text-sm leading-5 font-semibold">Get the app</span>
+              <span className={buttonClass("primary", "sm", "h-8 px-3.5 pointer-events-none")}>Install</span>
+            </button>
+          )}
           <div className="h-px -mx-1.5 my-1.5 md:my-1 bg-border" />
           <Link role="menuitem" href="/portfolio/orders" className={item}>
             {icon(History)}
@@ -212,33 +236,25 @@ function AccountMenu() {
               ))}
             </span>
           </Link>
-          {buzz != null && (
-            <button
-              type="button"
-              role="menuitemcheckbox"
-              aria-checked={buzz}
-              onClick={() => {
-                setHapticsEnabled(!buzz);
-                setBuzz(!buzz);
-                if (!buzz) haptic("select");
-              }}
-              className={item}
-            >
-              {icon(Vibrate)}
-              {text("Vibration", buzz ? "On" : "Off")}
-            </button>
-          )}
           <div className={row}>
             {icon(Palette, "bg-muted")}
             <span className="flex-1 min-w-0">{text("Theme")}</span>
             <ThemeSwitch />
           </div>
+          {installMode && INSTALL_ROW === "pill" && (
+            // A full-width brand pill, the one solid button in the menu. Phones only.
+            <button type="button" role="menuitem" onClick={install} className={buttonClass("primary", "md", "md:hidden w-full my-1")}>
+              <Download className="h-[18px] w-[18px]" strokeWidth={2} />
+              Download app
+            </button>
+          )}
           <div className="h-px -mx-1.5 my-1.5 md:my-1 bg-border" />
           <Link role="menuitem" href="/logout" className={cn(item, "text-negative [--row-hl:rgb(var(--negative)/0.06)] [--row-press:rgb(var(--negative)/0.1)]")}>
             {icon(LogOut, "bg-negative/10")}
             {text("Log out")}
           </Link>
         </div>
+      <InstallSteps open={steps} onClose={() => setSteps(false)} />
     </div>
   );
 }

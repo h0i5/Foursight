@@ -71,26 +71,44 @@ export function InstallPrompt({ className }: { className?: string }) {
         </button>
       </div>
 
-      <Sheet open={steps} onClose={() => setSteps(false)} title="Add to home screen">
-        <ol className="space-y-5 pb-2">
-          <li className="flex items-center gap-4">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted">
-              <Share className="h-5 w-5" />
-            </span>
-            <span>
-              Tap <span className="font-semibold">Share</span> in your browser&apos;s toolbar
-            </span>
-          </li>
-          <li className="flex items-center gap-4">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted">
-              <SquarePlus className="h-5 w-5" />
-            </span>
-            <span>
-              Choose <span className="font-semibold">Add to Home Screen</span>, then <span className="font-semibold">Add</span>
-            </span>
-          </li>
-        </ol>
-      </Sheet>
+      <InstallSteps open={steps} onClose={() => setSteps(false)} />
     </>
   );
+}
+
+/** iPhone and iPad have no install dialog: these are the two taps in Safari's Share menu. */
+export function InstallSteps({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Add to home screen">
+      <ol className="space-y-5 pb-2">
+        <li className="flex items-center gap-4">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted">
+            <Share className="h-5 w-5" />
+          </span>
+          <span>
+            Tap <span className="font-semibold">Share</span> in your browser&apos;s toolbar
+          </span>
+        </li>
+        <li className="flex items-center gap-4">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted">
+            <SquarePlus className="h-5 w-5" />
+          </span>
+          <span>
+            Choose <span className="font-semibold">Add to Home Screen</span>, then <span className="font-semibold">Add</span>
+          </span>
+        </li>
+      </ol>
+    </Sheet>
+  );
+}
+
+/**
+ * How this browser can install Foursight right now: its own dialog ("prompt"), the Share
+ * menu steps on iPhone and iPad ("ios"), or not at all (null, also inside the installed app).
+ */
+export function useInstallMode(): "prompt" | "ios" | null {
+  const mounted = useMounted();
+  const offered = useSyncExternalStore(onInstallChange, () => installOffer() !== null, () => false);
+  if (!mounted || isStandalone()) return null;
+  return offered ? "prompt" : isIOS() ? "ios" : null;
 }

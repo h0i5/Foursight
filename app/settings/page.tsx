@@ -27,6 +27,7 @@ import { cn } from "@/app/lib/utils";
 import { Connections } from "./Connections";
 import { About } from "./About";
 import { Group, Row, ROW } from "./Rows";
+import { haptic, hapticsEnabled, hapticsSupported, setHapticsEnabled } from "@/app/lib/haptics";
 
 const sha256 = async (s: string) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
@@ -129,6 +130,31 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
         style={{ transitionDuration: "200ms" }}
       />
     </button>
+  );
+}
+
+/**
+ * Settings kept on this phone, not the account. Only phones that can vibrate get it, which
+ * the server can't know, so it comes after the mount and sits last on the page.
+ */
+function ThisDevice() {
+  const [buzz, setBuzz] = useState<boolean | null>(null);
+  useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
+  if (buzz == null) return null;
+  return (
+    <Group title="This device">
+      <Row label="Vibration">
+        <Switch
+          label="Vibration"
+          on={buzz}
+          onChange={(v) => {
+            setHapticsEnabled(v);
+            setBuzz(v);
+            if (v) haptic("select");
+          }}
+        />
+      </Row>
+    </Group>
   );
 }
 
@@ -274,6 +300,7 @@ function SettingsInner() {
       )}
       <Connections />
       <About />
+      <ThisDevice />
     </div>
   );
 }
