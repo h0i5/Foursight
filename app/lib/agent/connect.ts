@@ -12,7 +12,7 @@ export const AGENT_PROMPT = `Check out Foursight: ${absolute("/llms.txt")}
 
 Foursight is a free, open-source paper trading site for Indian stocks. Everyone starts with ₹2.5 lakh of practice money and trades NSE stocks at real prices, so nothing is real money.
 
-Read the docs, connect to my account and help me practise.`;
+Read the docs and connect to my account. Let's start from there.`;
 
 export type ClientId = "claude" | "chatgpt" | "cursor" | "claude-code" | "other";
 
