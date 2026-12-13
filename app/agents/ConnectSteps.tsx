@@ -19,21 +19,30 @@ const TILE: Record<ClientId, AgentApp> = {
   other: { name: "Others", Icon: Plug as unknown as IconType, color: "ink" },
 };
 
+/** On phones the fourth and fifth tiles sit centred under the first three. */
+const PHONE_ROW_2 = ["col-start-2 sm:col-start-auto", "col-start-4 sm:col-start-auto"];
+
 /** The server address, a tile for each app, then that app's steps. */
 export function ConnectSteps({ url, clients }: { url: string; clients: Client[] }) {
   const [id, setId] = useState<ClientId>(clients[0].id);
   const c = clients.find((x) => x.id === id) ?? clients[0];
   // The steps box slides to each app's own height, so a short one leaves no gap.
   const { inner, style } = useAutoHeight();
+  const [, scheme = "", rest = url] = url.match(/^(https?:\/\/)(.*)$/) ?? [];
   return (
     <div className="text-left">
-      <div className="flex items-center gap-2 rounded-full border border-border bg-background py-1.5 pl-5 pr-1.5">
-        <code className="min-w-0 flex-1 truncate font-mono text-[13px]">{url}</code>
-        <CopyButton text={url} />
+      <div className="flex items-center gap-2 rounded-full border border-border bg-background py-1.5 pl-4 pr-1.5 sm:pl-5">
+        {/* Phones show the address without https:// so it fits whole; Copy still copies all of it. */}
+        <code className="min-w-0 flex-1 truncate font-mono text-[12.5px] sm:text-[13px]">
+          {scheme && <span className="max-sm:hidden">{scheme}</span>}
+          {rest}
+        </code>
+        <CopyButton text={url} compact />
       </div>
 
-      <div role="radiogroup" aria-label="App" className="mt-8 grid grid-cols-5 gap-2 sm:gap-3">
-        {clients.map((x) => {
+      {/* Phones: three over two, every tile the same size. Wider screens: one row of five. */}
+      <div role="radiogroup" aria-label="App" className="mt-8 grid grid-cols-6 gap-2 sm:grid-cols-5 sm:gap-3">
+        {clients.map((x, i) => {
           const on = x.id === c.id;
           return (
             <button
@@ -43,12 +52,15 @@ export function ConnectSteps({ url, clients }: { url: string; clients: Client[] 
               aria-checked={on}
               onClick={() => setId(x.id)}
               className={cn(
-                "flex flex-col items-center gap-2 px-1 pb-2.5 pt-3",
+                "col-span-2 flex min-w-0 flex-col items-center gap-2 px-1 pb-2.5 pt-3 sm:col-span-1",
+                PHONE_ROW_2[i - 3],
                 on ? "rounded-2xl bg-brand/[0.08] ring-1 ring-brand/40" : "row-hover",
               )}
             >
               <AppTile app={TILE[x.id]} size={44} />
-              <span className={cn("text-[12.5px] font-medium leading-tight", on ? "text-foreground" : "text-muted-foreground")}>{x.name}</span>
+              <span className={cn("whitespace-nowrap text-[12.5px] font-medium leading-tight", on ? "text-foreground" : "text-muted-foreground")}>
+                {x.name}
+              </span>
             </button>
           );
         })}
@@ -68,10 +80,13 @@ export function ConnectSteps({ url, clients }: { url: string; clients: Client[] 
           </ol>
           {c.code ? (
             <div className="relative mt-5 rounded-2xl bg-background">
-              <pre className="overflow-x-auto px-4 py-3.5 pr-24 font-mono text-[12.5px] leading-5">{c.code}</pre>
+              {/* Lines wrap rather than scroll, so the right padding keeps every line clear of Copy. */}
+              <pre className="whitespace-pre-wrap py-3.5 pl-4 pr-14 font-mono text-[12.5px] leading-5 [overflow-wrap:anywhere] sm:pr-28">
+                {c.code}
+              </pre>
               {/* The button's own .hit sets position: relative, so it's placed by a wrapper. */}
               <div className="absolute right-2 top-2">
-                <CopyButton text={c.code} />
+                <CopyButton text={c.code} compact />
               </div>
             </div>
           ) : null}
