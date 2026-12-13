@@ -14,6 +14,7 @@ import { Button, LinkButton } from "@/app/components/ds/Button";
 import { Sheet } from "@/app/components/ds/Sheet";
 import { Skeleton, SkeletonText } from "@/app/components/ds/Skeleton";
 import { Hold } from "@/app/components/ds/Hold";
+import { track } from "@/app/lib/analytics";
 import {
   addToWatchlist,
   removeFromWatchlist,
@@ -138,6 +139,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
     req.then(
       () => {
         done();
+        if (on) track("watchlist-add");
         toast.success(on ? { title: "Added to watchlist", action: { label: "View", href: "/watchlist" } } : { title: "Removed from watchlist" });
       },
       () => {
@@ -317,7 +319,10 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                   { value: "filings", label: "Filings" },
                 ]}
                 value={tab}
-                onChange={setTab}
+                onChange={(t) => {
+                  if (t === "filings" && tab !== "filings") track("filings-open");
+                  setTab(t);
+                }}
               />
               {/* Overview stays mounted while hidden, so the order book and its held height survive a switch. */}
               <div className={cn("mt-8 flex flex-col gap-14", tab !== "overview" && "hidden")}>

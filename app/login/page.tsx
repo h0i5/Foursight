@@ -13,6 +13,7 @@ import Loading from "../components/Loading";
 import { ActionLabel } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
 import { takeAfterSignIn } from "@/app/lib/after-sign-in";
+import { track } from "@/app/lib/analytics";
 
 function LoginContent() {
   const router = useRouter();
@@ -80,6 +81,7 @@ function LoginContent() {
         username: String(claims?.username ?? username),
         email: typeof claims?.email === "string" ? claims.email : null,
       });
+      track("sign-in", { method: "password" });
       router.push(takeAfterSignIn());
     } else if (results?.status === 401) {
       toast.error({ title: "Wrong username or password" });

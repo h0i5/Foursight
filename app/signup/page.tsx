@@ -10,6 +10,7 @@ var crypto = require("crypto");
 import { ActionLabel } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
 import { useRouter } from "next/navigation";
+import { track } from "@/app/lib/analytics";
 
 export default function SignUpPage() {
   const [username, setUsername] = useState("");
@@ -62,6 +63,7 @@ export default function SignUpPage() {
     setLoading(false);
     turnstile.reset();
     if (results?.status === 200) {
+      track("sign-up", { method: "password" });
       toast.success({ title: "Account created", description: "Sign in to start trading" });
       router.push("/login");
     } else if (results?.status === 409) {

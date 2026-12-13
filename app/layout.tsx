@@ -26,6 +26,7 @@ const mono = Geist_Mono({
   display: "optional",
 });
 import { Analytics } from "@vercel/analytics/react";
+import { Umami } from "./components/analytics/Umami";
 import { Toaster } from "@/app/components/ds/Toast";
 import { ThemeProvider } from "./components/theme/ThemeProvider";
 import Navbar from "./components/navbar/Navbar";
@@ -145,6 +146,7 @@ export default function RootLayout({
           <PwaSetup />
           <WebMcp />
           <Analytics />
+          <Umami />
         </ThemeProvider>
       </body>
     </html>

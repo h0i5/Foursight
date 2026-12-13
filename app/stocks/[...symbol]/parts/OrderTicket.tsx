@@ -8,11 +8,31 @@ import { Minus, Plus } from "lucide-react";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Button, LinkButton } from "@/app/components/ds/Button";
 import { haptic } from "@/app/lib/haptics";
-import { ACCOUNT_CHANGED, getAccount, ordersWaitForOpen, placeOrder, MAX_ORDER_QUANTITY, type Account } from "@/app/lib/api";
+import { ACCOUNT_CHANGED, getAccount, getOrders, ordersWaitForOpen, placeOrder, MAX_ORDER_QUANTITY, type Account } from "@/app/lib/api";
+import { analyticsOn, track } from "@/app/lib/analytics";
 import { rupees, price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { deliveryCharges } from "@/app/lib/charges";
 import { useMarketStatus } from "@/app/hooks/useMarketStatus";
+
+const FIRST_ORDER_CHECKED = "fs:first-order-checked";
+
+/**
+ * Sends "first-order" when this was the account's first order. Asks the server once per
+ * browser, and only while analytics is on, so it costs at most one small read.
+ */
+async function noteFirstOrder(queued: boolean) {
+  if (!analyticsOn()) return;
+  try {
+    if (localStorage.getItem(FIRST_ORDER_CHECKED)) return;
+    localStorage.setItem(FIRST_ORDER_CHECKED, "1");
+  } catch {
+    return;
+  }
+  // A filled order is already in the history; a queued one isn't yet.
+  const page = await getOrders(undefined, 2).catch(() => null);
+  if (page && page.orders.length === (queued ? 0 : 1)) track("first-order", { queued });
+}
 
 export type Side = "BUY" | "SELL";
 
@@ -79,7 +99,12 @@ export function OrderTicket({
     action.run(
       async () => {
         res = await placeOrder(side, symbol, qty);
-        if (res === "ok" || res === "queued") return true;
+        if (res === "ok" || res === "queued") {
+          const queued = res === "queued";
+          track("order", { side: side.toLowerCase(), source: "web", queued });
+          noteFirstOrder(queued);
+          return true;
+        }
         if (res === "signedOut") toast.error({ title: "Sign in again to trade" });
         else if (res === "insufficient") {
           toast.error(buy ? { title: "Not enough cash", description: `You have ${acct ? rupees(acct.cash) : "less than this order"}` } : { title: "Not enough shares", description: acct ? `You hold ${shares(held)}` : undefined });
