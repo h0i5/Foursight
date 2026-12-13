@@ -34,6 +34,7 @@ import { INDICES, getIndexDay, type IndexId } from "@/app/lib/indices";
 import { IndexCards } from "@/app/components/ds/IndexCards";
 import { cn } from "@/app/lib/utils";
 import { InstallPrompt } from "@/app/components/pwa/InstallPrompt";
+import { ConnectAgentCard } from "@/app/components/agents/ConnectAgentCard";
 
 // Rows in Biggest companies; the skeleton holds space for exactly this many.
 const CAPS = 10;
@@ -194,6 +195,7 @@ export default function DashboardPage() {
               </Hold>
             </Section>
             <InstallPrompt className="mt-10" />
+            <ConnectAgentCard className="mt-10" />
           </div>
         </aside>
       </div>
