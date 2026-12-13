@@ -560,7 +560,12 @@ async function run() {
       .catch(() => 0);
     if (!targets) return [];
     const snap = () =>
-      page.evaluate(() => window.__hover.els.map((el) => Math.round((el.getBoundingClientRect().top + window.scrollY) * 2) / 2)).catch(() => null);
+      page
+        .evaluate(() =>
+          // An element the hover took out (like the "today" that hovering hides) has no place to compare.
+          window.__hover.els.map((el) => (el.isConnected && el.getClientRects().length ? Math.round((el.getBoundingClientRect().top + window.scrollY) * 2) / 2 : null)),
+        )
+        .catch(() => null);
     const out = new Set();
     const compare = async (before, when) => {
       const now = await snap();
@@ -575,7 +580,7 @@ async function run() {
           const els = window.__hover.els;
           const out = [];
           for (let i = 0; i < els.length && out.length < 3; i++) {
-            if (Math.abs(now[i] - before[i]) < 0.5) continue;
+            if (now[i] === null || before[i] === null || Math.abs(now[i] - before[i]) < 0.5) continue;
             // Report the outermost element that moved, not each of its children.
             if (out.length && els[out[out.length - 1].i].contains(els[i])) continue;
             out.push({ i, s: `${name(els[i])} moved ${now[i] - before[i] > 0 ? "down" : "up"} ${Math.abs(now[i] - before[i])}px` });
