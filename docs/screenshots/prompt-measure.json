@@ -1,0 +1,102 @@
+{
+  "desktop-light": {
+    "cardRadius": "24px",
+    "btnRadius": "9999px",
+    "topGap": 12,
+    "rightGap": 20,
+    "btnHeight": 36,
+    "headerHeight": 61,
+    "labelLeft": 20,
+    "preLeft": 20,
+    "labelMidY": 31,
+    "btnMidY": 31,
+    "cardTop": 513.40625,
+    "peekTilesAtPointer": {
+      "centre": [
+        [
+          788.5,
+          425.4
+        ],
+        [
+          840.5,
+          425.4
+        ],
+        [
+          892.5,
+          425.4
+        ]
+      ],
+      "topLeft": [
+        [
+          796.4,
+          430.1
+        ],
+        [
+          848.4,
+          430.1
+        ],
+        [
+          900.4,
+          430.1
+        ]
+      ],
+      "bottomRight": [
+        [
+          780.6,
+          420.7
+        ],
+        [
+          832.6,
+          420.7
+        ],
+        [
+          884.6,
+          420.7
+        ]
+      ]
+    },
+    "sideTilesTransform": [
+      "translate3d(-9.83px, -5.86px, 0px)",
+      "translate3d(-9.83px, -5.86px, 0px)"
+    ]
+  },
+  "desktop-dark": {
+    "cardRadius": "24px",
+    "btnRadius": "9999px",
+    "topGap": 12,
+    "rightGap": 20,
+    "btnHeight": 36,
+    "headerHeight": 61,
+    "labelLeft": 20,
+    "preLeft": 20,
+    "labelMidY": 31,
+    "btnMidY": 31,
+    "cardTop": 513.40625
+  },
+  "phone-light": {
+    "cardRadius": "24px",
+    "btnRadius": "9999px",
+    "topGap": 12,
+    "rightGap": 20,
+    "btnHeight": 36,
+    "headerHeight": 61,
+    "labelLeft": 20,
+    "preLeft": 20,
+    "labelMidY": 31,
+    "btnMidY": 31,
+    "cardTop": 503.25
+  },
+  "phone-dark": {
+    "cardRadius": "24px",
+    "btnRadius": "9999px",
+    "topGap": 12,
+    "rightGap": 20,
+    "btnHeight": 36,
+    "headerHeight": 61,
+    "labelLeft": 20,
+    "preLeft": 20,
+    "labelMidY": 31,
+    "btnMidY": 31,
+    "cardTop": 503.25
+  }
+}
