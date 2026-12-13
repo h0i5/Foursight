@@ -98,7 +98,7 @@ export const PRIVACY: LegalDoc = {
       title: "Who sees it",
       blocks: [
         {
-          p: "Cloudflare, Vercel, Umami, Google (for sign-in) and Resend (for email) run parts of Foursight. Your leaderboard entry is public unless you hide it in Settings. Apps you connect see what you allow.",
+          p: "Cloudflare, Vercel, Umami, Google (for sign-in) and Amazon SES (for email) run parts of Foursight. Your leaderboard entry is public unless you hide it in Settings. Apps you connect see what you allow.",
         },
       ],
     },
