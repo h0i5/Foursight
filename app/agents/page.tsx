@@ -1,16 +1,17 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { ArrowLeftRight, ArrowRight, Eye, Power, ShieldCheck, Tag } from "lucide-react";
+import { ArrowRight, Power, ShieldCheck, Tag } from "lucide-react";
 import { wrap } from "@/app/components/ds/Section";
 import { JsonLd } from "@/app/components/JsonLd";
 import { AppChip, AppTile, FoursightTile } from "@/app/components/agents/AppTile";
 import { AGENT_APPS, appNamed } from "@/app/lib/agent/apps";
-import { ACCOUNT_MCP_URL, AGENT_FAQ, AGENT_PROMPT, CLIENTS, TOOL_GROUPS } from "@/app/lib/agent/connect";
+import { ACCOUNT_MCP_URL, AGENT_FAQ, AGENT_PROMPT, CLIENTS } from "@/app/lib/agent/connect";
 import { breadcrumbs, pageMeta } from "@/app/lib/seo";
 import { absolute, SITE_NAME } from "@/app/lib/site";
 import { cn } from "@/app/lib/utils";
 import { ConnectSteps } from "./ConnectSteps";
 import { PromptCard } from "./PromptCard";
+import { ToolCards } from "./ToolCards";
 
 const DESCRIPTION =
   "Connect Claude, ChatGPT, Cursor or any MCP app to your Foursight paper trading account. Your AI reads prices, checks your portfolio and places practice trades on NSE stocks, with your permission.";
@@ -26,8 +27,6 @@ const TRUST: [React.ComponentType<{ className?: string }>, string, string][] = [
   [Tag, "You can tell who traded", "Orders an app places carry its name in your order history."],
   [Power, "You can turn it off", "Disconnect an app or a key in Settings and it stops at once."],
 ];
-
-const GROUP_ICON: Record<string, React.ComponentType<{ className?: string }>> = { Read: Eye, Trade: ArrowLeftRight };
 
 const app = (name: string) => appNamed(name)!;
 
@@ -154,34 +153,7 @@ export default function Agents() {
       </Block>
 
       <Block title="What it can do" sub="Read is always on. Trading needs your yes, and you can take it back.">
-        <div className="grid gap-4 sm:grid-cols-2 text-left">
-          {TOOL_GROUPS.map((g) => (
-            <div key={g.title} className="rounded-3xl bg-muted/60 p-6">
-              <div className="flex items-center gap-3">
-                {(() => {
-                  const Icon = GROUP_ICON[g.title] ?? Eye;
-                  return (
-                    <span className="grid size-10 place-items-center rounded-xl bg-brand text-brand-foreground">
-                      <Icon className="size-5" />
-                    </span>
-                  );
-                })()}
-                <div>
-                  <h3 className="font-display text-lg font-semibold leading-tight">{g.title}</h3>
-                  <p className="text-[13px] text-muted-foreground">{g.note}</p>
-                </div>
-              </div>
-              <ul className="mt-4 space-y-3">
-                {g.tools.map(([name, what]) => (
-                  <li key={name}>
-                    <code className="font-mono text-[13px]">{name}</code>
-                    <p className="text-sm text-muted-foreground">{what}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+        <ToolCards />
       </Block>
 
       <Block title="Your account, your call">
