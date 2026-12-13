@@ -185,9 +185,6 @@ export default function Agents() {
       <Block title="Your account, your call" className="max-w-3xl">
         <TrustCards />
         <div className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm font-semibold">
-          <Link href="/settings#connections" className="hit inline-flex items-center gap-1.5 text-brand hover:underline underline-offset-4">
-            Connected apps and keys <HoverArrow className="size-3.5" />
-          </Link>
           <Link href="/leaderboard" className="hit inline-flex items-center gap-1.5 text-brand hover:underline underline-offset-4">
             See the leaderboard <HoverArrow className="size-3.5" />
           </Link>
