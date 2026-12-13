@@ -197,6 +197,63 @@ async function shoot() {
   }));
 
   const browser = await chromium.launch();
+  // ── one-off: /agents prompt card measurements ──
+  {
+    const res = {};
+    for (const [dev, w, dpr] of [["desktop", 1280, 2], ["phone", 390, 3]]) {
+      for (const theme of ["light", "dark"]) {
+        const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, deviceScaleFactor: dpr, colorScheme: theme });
+        await ctx.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
+        const page = await ctx.newPage();
+        await page.route(/\/_vercel\/|accounts\.google\.com|challenges\.cloudflare\.com/, (r) => r.abort());
+        try { await page.goto(BASE + "/agents", { waitUntil: "networkidle", timeout: 45000 }); } catch {}
+        await page.waitForTimeout(3500);
+        const m = await page.evaluate(() => {
+          const pre = document.getElementById("agent-prompt");
+          const card = pre.closest(".rounded-3xl");
+          const header = card.firstElementChild;
+          const btn = [...card.querySelectorAll("button")].find((b) => b.textContent.includes("Copy prompt"));
+          const label = header.querySelector("p");
+          const c = card.getBoundingClientRect(), b = btn.getBoundingClientRect(), l = label.getBoundingClientRect(), h = header.getBoundingClientRect();
+          const bw = parseFloat(getComputedStyle(card).borderTopWidth);
+          return {
+            cardRadius: getComputedStyle(card).borderTopRightRadius,
+            btnRadius: getComputedStyle(btn).borderTopRightRadius,
+            topGap: +(b.top - c.top - bw).toFixed(2),
+            rightGap: +(c.right - bw - b.right).toFixed(2),
+            btnHeight: b.height,
+            headerHeight: +h.height.toFixed(2),
+            labelLeft: +(l.left - c.left - bw).toFixed(2),
+            preLeft: +(parseFloat(getComputedStyle(pre).paddingLeft)).toFixed(2),
+            labelMidY: +((l.top + l.bottom) / 2 - c.top).toFixed(2),
+            btnMidY: +((b.top + b.bottom) / 2 - c.top).toFixed(2),
+            cardTop: c.top + window.scrollY,
+          };
+        });
+        const peek = async () => page.evaluate(() => [...document.querySelectorAll(".peek-up")].map((e) => { const r = e.getBoundingClientRect(); return [+r.x.toFixed(1), +r.y.toFixed(1)]; }));
+        if (dev === "desktop" && theme === "light") {
+          await page.mouse.move(640, 450); await page.waitForTimeout(1500);
+          const a = await peek();
+          await page.mouse.move(5, 5); await page.waitForTimeout(1500);
+          const b2 = await peek();
+          await page.mouse.move(1270, 890); await page.waitForTimeout(1500);
+          const c2 = await peek();
+          m.peekTilesAtPointer = { centre: a, topLeft: b2, bottomRight: c2 };
+          const side = await page.evaluate(() => [...document.querySelectorAll("[data-depth]")].slice(0, 2).map((e) => e.style.transform));
+          m.sideTilesTransform = side;
+          await page.mouse.move(640, 450); await page.waitForTimeout(1500);
+        }
+        res[`${dev}-${theme}`] = m;
+        const panel = await page.locator(".brand-panel").boundingBox();
+        await page.screenshot({ path: `${OUT}/prompt-${dev}-${theme}.png`, clip: { x: Math.max(0, panel.x - 16), y: Math.max(0, panel.y - 56), width: Math.min(w - Math.max(0, panel.x - 16), panel.width + 32), height: 200 } });
+        await ctx.close();
+      }
+    }
+    fs.writeFileSync(`${OUT}/prompt-measure.json`, JSON.stringify(res, null, 2));
+    console.log(JSON.stringify(res, null, 2));
+    await browser.close();
+    return;
+  }
   for (const [name, path, signedIn, devices] of PAGES) {
     if (ONLY && !ONLY.has(name)) continue;
     for (const device of devices) {
