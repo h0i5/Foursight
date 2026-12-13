@@ -5,6 +5,7 @@ import { RequireLogin } from "@/app/components/ds/RequireLogin";
 import { Page, PageTitle } from "@/app/components/ds/Section";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Skeleton } from "@/app/components/ds/Skeleton";
+import { Sheet } from "@/app/components/ds/Sheet";
 import { Button } from "@/app/components/ds/Button";
 import { LoadError } from "@/app/components/ds/LoadError";
 import { ActionLabel, useAction } from "@/app/components/ds/ActionLabel";
@@ -23,6 +24,7 @@ import {
 import { refreshProfile, saveProfile, useProfile } from "@/app/lib/profile";
 import { cn } from "@/app/lib/utils";
 import { Connections } from "./Connections";
+import { Group, Row, ROW } from "./Rows";
 
 const sha256 = async (s: string) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
@@ -33,28 +35,6 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "n
 
 const input =
   "w-full h-12 rounded-full bg-muted text-[15px] outline-none placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-brand/40 transition";
-
-/** A group of rows under a heading, divided by hairlines; no boxes. */
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section>
-      <h2 className="font-display text-xl font-semibold tracking-tight mb-1">{title}</h2>
-      <div className="divide-y divide-border">{children}</div>
-    </section>
-  );
-}
-
-function Row({ label, sub, children }: { label: string; sub?: React.ReactNode; children?: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4 min-h-[76px] py-3">
-      <div className="min-w-0">
-        <p className="text-[15px] font-medium">{label}</p>
-        {sub != null && <p className="text-sm text-muted-foreground truncate">{sub}</p>}
-      </div>
-      {children}
-    </div>
-  );
-}
 
 /** A text setting: label, a field with Save inside it, and one line of help. Fixed height. */
 function TextSetting({
@@ -202,25 +182,18 @@ function LinkGoogle({ onLinked }: { onLinked: (p: Profile) => void }) {
 const noSubscribe = () => () => {};
 
 function AddPassword({ onAdded }: { onAdded: (p: Profile) => void }) {
-  const [open, setOpen] = useState(false);
   const [pw, setPw] = useState("");
   const [again, setAgain] = useState("");
   const action = useAction({ hold: 700 });
-  if (!open)
-    return (
-      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-        Add password
-      </Button>
-    );
   return (
     <form
-      className="w-full basis-full grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
+      className="grid gap-3"
       onSubmit={async (e) => {
         e.preventDefault();
         if (pw.length < 8) return toast.error({ title: "Password too short", description: "Use at least 8 characters" });
         if (pw !== again) return toast.error({ title: "Passwords don't match" });
         let added: Profile | null = null;
-        // The tick shows on Save, then the form closes into the new sign-in method.
+        // The tick shows on Save, then the sheet closes and the row reads Set.
         action.run(
           async () => {
             try {
@@ -237,6 +210,7 @@ function AddPassword({ onAdded }: { onAdded: (p: Profile) => void }) {
     >
       <input type="password" autoComplete="new-password" placeholder="New password" aria-label="New password" value={pw} onChange={(e) => setPw(e.target.value)} className={cn(input, "px-5")} />
       <input type="password" autoComplete="new-password" placeholder="Type it again" aria-label="Type the password again" value={again} onChange={(e) => setAgain(e.target.value)} className={cn(input, "px-5")} />
+      <p className="text-sm text-muted-foreground">You&apos;ll sign in with your handle and this password. At least 8 characters.</p>
       <Button type="submit" size="lg" {...action.buttonProps}>
         <ActionLabel phase={action.phase}>Save</ActionLabel>
       </Button>
@@ -248,37 +222,23 @@ function SettingsSkeleton() {
   // The same rows and heights as the loaded page, so nothing moves when it fills in.
   const line = (w: string) => <Skeleton className={cn("h-3.5", w)} />;
   return (
-    <div className="space-y-12" aria-hidden>
+    <div className="space-y-10" aria-hidden>
+      <div className="flex items-center gap-4 h-14">
+        <div className="h-14 w-14 rounded-full bg-muted animate-pulse" />
+        <div className="flex flex-1 flex-col gap-2">{line("w-32")}{line("w-48")}</div>
+        <Skeleton className="h-9 w-16" />
+      </div>
       <section>
-        <Skeleton className="h-6 w-20 mb-1" />
+        <Skeleton className="h-6 w-24 mb-1" />
         <div className="divide-y divide-border">
-          <div className="flex items-center gap-4 min-h-[96px] py-4">
-            <div className="h-16 w-16 rounded-full bg-muted animate-pulse" />
-          </div>
-          {[0, 1].map((i) => (
-            <div key={i} className="py-4">
-              <div className="h-[22px] mb-2 flex items-center">{line("w-16")}</div>
-              <div className="h-12 rounded-full bg-muted animate-pulse" />
-              <div className="mt-2 h-5 flex items-center">{line("w-48")}</div>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={cn("flex items-center justify-between", ROW)}>
+              {line("w-28")}
+              {line("w-12")}
             </div>
           ))}
-          <div className="min-h-[76px] py-3 flex flex-col justify-center gap-2">{line("w-12")}{line("w-40")}</div>
         </div>
       </section>
-      {/* Sign-in, Privacy, and Apps and agents (two rows for most people). */}
-      {[2, 1, 2].map((n, s) => (
-        <section key={s}>
-          <Skeleton className="h-6 w-24 mb-1" />
-          <div className="divide-y divide-border">
-            {Array.from({ length: n }).map((_, i) => (
-              <div key={i} className="min-h-[76px] py-3 flex items-center justify-between">
-                <div className="flex flex-col gap-2">{line("w-20")}{line("w-32")}</div>
-                <Skeleton className="h-9 w-28" />
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
     </div>
   );
 }
@@ -288,6 +248,7 @@ function SettingsInner() {
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const fedcm = useSyncExternalStore(noSubscribe, hasFedCM, () => false);
+  const [sheet, setSheet] = useState<"profile" | "password" | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -322,70 +283,35 @@ function SettingsInner() {
     : "You can change it once every 30 days.";
 
   return (
-    <div className="space-y-12">
-      <Group title="Profile">
-        <div className="flex items-center gap-4 min-h-[96px] py-4">
-          <UserAvatar profile={profile} size={64} />
-          {profile.photoUrl && (
-            <Segmented
-              look="solid"
-              label="Picture"
-              value={profile.avatar}
-              onChange={(v) => save({ avatar: v })}
-              options={[
-                { value: "photo", label: "Photo" },
-                { value: "initials", label: "Initials" },
-              ]}
-            />
-          )}
+    <div className="space-y-10">
+      <section className="flex items-center gap-4 h-14">
+        <UserAvatar profile={profile} size={56} />
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-lg font-semibold truncate">{profile.displayName}</p>
+          <p className="text-sm text-muted-foreground truncate">
+            @{profile.handle} · {profile.email}
+          </p>
         </div>
-        <TextSetting
-          id="displayName"
-          label="Name"
-          value={profile.displayName}
-          maxLength={50}
-          help="Shown on your home page and menu."
-          onSave={(v) => save({ displayName: v })}
-        />
-        <TextSetting
-          id="handle"
-          label="Handle"
-          prefix="@"
-          value={profile.handle}
-          maxLength={32}
-          disabled={!!profile.handleChangeableFrom}
-          help={handleHelp}
-          onSave={(v) => save({ handle: v })}
-        />
-        <Row label="Email" sub={`${profile.email} · only you can see this`} />
-      </Group>
+        <Button size="sm" variant="secondary" onClick={() => setSheet("profile")}>
+          Edit
+        </Button>
+      </section>
 
-      <Group title="Sign-in">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 min-h-[76px] py-3">
-          <div className="min-w-0">
-            <p className="text-[15px] font-medium">Password</p>
-            <p className="text-sm text-muted-foreground truncate">
-              {profile.signIn.password ? `Sign in with @${profile.handle} and your password` : "Not set"}
-            </p>
-          </div>
-          {!profile.signIn.password && <AddPassword onAdded={saveProfile} />}
-        </div>
+      <Group title="Account">
+        <Row label="Password" value={profile.signIn.password ? "Set" : undefined}>
+          {!profile.signIn.password && (
+            <Button size="sm" variant="secondary" onClick={() => setSheet("password")}>
+              Add
+            </Button>
+          )}
+        </Row>
         <Row
           label="Google"
-          sub={
-            profile.signIn.google
-              ? "Linked"
-              : fedcm
-                ? "Not linked"
-                : `Sign in with Google as ${profile.email} to link it`
-          }
+          value={profile.signIn.google ? "Linked" : fedcm ? undefined : "Sign in with Google to link"}
         >
           {!profile.signIn.google && fedcm && <LinkGoogle onLinked={saveProfile} />}
         </Row>
-      </Group>
-
-      <Group title="Privacy">
-        <Row label="Hide me from leaderboards" sub="Your name stays off the weekly and monthly boards.">
+        <Row label="Hide me from leaderboards">
           <Switch
             label="Hide me from leaderboards"
             on={profile.hideFromLeaderboards}
@@ -395,6 +321,57 @@ function SettingsInner() {
       </Group>
 
       <Connections />
+
+      <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title="Edit profile">
+        <div className="divide-y divide-border">
+          {profile.photoUrl && (
+            <div className="flex items-center justify-between gap-4 pb-4">
+              <UserAvatar profile={profile} size={48} />
+              <Segmented
+                look="solid"
+                label="Picture"
+                value={profile.avatar}
+                onChange={(v) => save({ avatar: v })}
+                options={[
+                  { value: "photo", label: "Photo" },
+                  { value: "initials", label: "Initials" },
+                ]}
+              />
+            </div>
+          )}
+          <TextSetting
+            id="displayName"
+            label="Name"
+            value={profile.displayName}
+            maxLength={50}
+            help="Shown on your home page and menu."
+            onSave={(v) => save({ displayName: v })}
+          />
+          <TextSetting
+            id="handle"
+            label="Handle"
+            prefix="@"
+            value={profile.handle}
+            maxLength={32}
+            disabled={!!profile.handleChangeableFrom}
+            help={handleHelp}
+            onSave={(v) => save({ handle: v })}
+          />
+          <div className="pt-4">
+            <p className="text-[15px] font-medium">Email</p>
+            <p className="text-sm text-muted-foreground truncate">{profile.email} · only you can see this</p>
+          </div>
+        </div>
+      </Sheet>
+
+      <Sheet open={sheet === "password"} onClose={() => setSheet(null)} title="Add a password">
+        <AddPassword
+          onAdded={(p) => {
+            saveProfile(p);
+            setSheet(null);
+          }}
+        />
+      </Sheet>
     </div>
   );
 }

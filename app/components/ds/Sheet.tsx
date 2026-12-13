@@ -23,6 +23,9 @@ export function Sheet(props: { open: boolean; onClose: () => void; title?: strin
   return createPortal(<Panel {...props} onHidden={() => setMounted(false)} />, document.body);
 }
 
+/** Sheets open right now, so a closing one leaves the history entry to one still open. */
+let openSheets = 0;
+
 function Panel({ open, onClose, onHidden, title, children, className }: { open: boolean; onClose: () => void; onHidden: () => void; title?: string; children: React.ReactNode; className?: string }) {
   const close = useRef(onClose);
   useLayoutEffect(() => {
@@ -47,7 +50,10 @@ function Panel({ open, onClose, onHidden, title, children, className }: { open: 
     const html = document.documentElement;
     const prev = [document.body.style.overflow, html.style.overflow];
     document.body.style.overflow = html.style.overflow = "hidden";
-    history.pushState({ ...history.state, sheet: true }, "");
+    // Strict mode in development runs this effect twice; the second run finds the entry
+    // already pushed, and the first run's history.back() is skipped below.
+    openSheets++;
+    if (!history.state?.sheet) history.pushState({ ...history.state, sheet: true }, "");
     let popped = false;
     const pop = (e: PopStateEvent) => {
       if (e.state?.sheet) return;
@@ -59,7 +65,10 @@ function Panel({ open, onClose, onHidden, title, children, className }: { open: 
       document.removeEventListener("keydown", esc);
       window.removeEventListener("popstate", pop);
       [document.body.style.overflow, html.style.overflow] = prev;
-      if (!popped && history.state?.sheet) history.back();
+      openSheets--;
+      setTimeout(() => {
+        if (!popped && openSheets === 0 && history.state?.sheet) history.back();
+      });
       last?.focus?.({ preventScroll: true });
     };
   }, [open]);
