@@ -766,3 +766,6 @@ form > label {
 @media (prefers-reduced-motion: reduce) {
   .tile-drift, .link-dots, .pop-in, .rise-in, .peek-up { animation: none; }
 }
+  .tile-drift, .link-dots, .pop-in, .rise-in, .peek-up { animation: none; }
+}
+
