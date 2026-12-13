@@ -1,6 +1,7 @@
 "use client";
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "@/app/components/ds/Toast";
 import { WatchStar } from "@/app/components/ds/WatchStar";
 import { Avatar } from "@/app/components/ds/Avatar";
@@ -76,15 +77,21 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const loggedIn = useLoggedIn();
   const market = useMarketStatus();
 
+  const router = useRouter();
+
   useEffect(() => {
     if (!symbol) return;
     setFailed(false);
     getQuote(symbol)
-      .then(setQuote)
+      .then((q) => {
+        // The stock has moved to a new symbol: show it there, so old links still work.
+        if (q.symbol !== symbol) return router.replace(`/stocks/${encodeURIComponent(q.symbol)}`);
+        setQuote(q);
+      })
       .catch(() => setFailed(true));
     getCandles(symbol).then(setCandles).catch(() => setCandles({ "1D": [], "1W": [], "1M": [], "1Y": [] }));
     getMovers(6).then(setMovers).catch(() => {});
-  }, [symbol, attempt]);
+  }, [symbol, attempt, router]);
 
   // While the market's open, keep the price current. A failed fetch keeps the last price.
   useEffect(() => {

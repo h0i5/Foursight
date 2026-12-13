@@ -135,7 +135,8 @@ export async function getQuote(symbol: string): Promise<Quote> {
   const d = await post("/getStockQuote", { symbol: btoa(symbol) });
   const q = d?.stockQuote ?? {};
   return {
-    symbol,
+    // A renamed stock answers under the symbol it trades as now (ZOMATO -> ETERNAL).
+    symbol: typeof d?.symbol === "string" && d.symbol ? d.symbol : symbol,
     ltp: num(q.ltp),
     open: num(q.open),
     high: num(q.high),
