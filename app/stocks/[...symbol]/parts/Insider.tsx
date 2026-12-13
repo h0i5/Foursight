@@ -52,15 +52,37 @@ function shortRupees(n: number) {
   return "₹" + inr0.format(a);
 }
 
+/** NSE's longer categories, shortened so the date beside them still fits on a phone. */
+const CATEGORY: Record<string, string> = {
+  "employees/designated employees": "Employee",
+  "designated employees": "Employee",
+  "immediate relative": "Relative",
+  "key managerial personnel": "Key managerial",
+};
+const category = (c: string) => CATEGORY[c.toLowerCase()] ?? c;
+
+/** "Director · 30 Oct 2026": the category gives way before the date does. */
+function TradeLine({ t }: { t: InsiderTrade }) {
+  return (
+    <>
+      {t.category && <span className="truncate">{category(t.category)}</span>}
+      <span className="shrink-0 whitespace-pre">{t.category ? " · " : ""}{longDate(t.date)}</span>
+    </>
+  );
+}
+
 const DID: Record<InsiderTrade["action"], string> = { buy: "Bought", sell: "Sold", pledge: "Pledged", revoke: "Released", other: "Other" };
 
-/** Name and what they did on the left, the size of it on the right; two lines each side. */
-function Row({ name, sub, did, size }: { name: string; sub: string; did: string; size: string }) {
+/**
+ * Who on the left, with a line under it; what they did and its size on the right. `wrap` lets
+ * a long name take a second line (a deal's client) instead of being cut short.
+ */
+function Row({ name, sub, did, size, wrap }: { name: string; sub: React.ReactNode; did: string; size: string; wrap?: boolean }) {
   return (
     <li className="flex items-center gap-3 py-3">
       <div className="min-w-0 flex-1">
-        <div className="truncate">{name}</div>
-        <div className="truncate text-sm text-muted-foreground">{sub}</div>
+        <div className={wrap ? "line-clamp-2 break-words" : "truncate"}>{name}</div>
+        <div className="flex text-sm text-muted-foreground">{sub}</div>
       </div>
       <div className="shrink-0 text-right">
         <div className="font-semibold">{did}</div>
@@ -121,7 +143,7 @@ export function InsiderView({ state }: { state: State }) {
                 <Row
                   key={`${t.date}-${i}`}
                   name={t.name}
-                  sub={[t.category, longDate(t.date)].filter(Boolean).join(" · ")}
+                  sub={<TradeLine t={t} />}
                   did={DID[t.action]}
                   size={tradeSize(t)}
                 />
@@ -139,6 +161,7 @@ export function InsiderView({ state }: { state: State }) {
               <Row
                 key={`${d.client}-${i}`}
                 name={d.client}
+                wrap
                 sub={d.kind === "block" ? "Block deal" : "Bulk deal"}
                 did={d.side === "buy" ? "Bought" : "Sold"}
                 size={`${compact(d.shares)} shares at ₹${price(d.price)}`}
