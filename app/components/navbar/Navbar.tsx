@@ -10,6 +10,7 @@ import { appNamed } from "@/app/lib/agent/apps";
 import { AppMark } from "@/app/components/agents/AppTile";
 import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
+import { HomeLink } from "@/app/components/ds/HomeLink";
 import { usePending, waiting } from "@/app/lib/pending";
 import { AuthSwitch, SignedIn } from "@/app/components/auth/AuthState";
 import { cn } from "@/app/lib/utils";
@@ -33,11 +34,11 @@ export function isActive(pathname: string, href: string) {
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <Link href="/" className={cn("hit flex items-center gap-2.5 shrink-0", className)} aria-label="Foursight home">
+    <HomeLink className={cn("hit flex items-center gap-2.5 shrink-0", className)} aria-label="Foursight home">
       <LogoMark size={32} />
       {/* The wordmark gives way on the narrowest phones so the header never overflows. */}
       <span className="font-display text-[19px] font-semibold tracking-tight max-[379px]:sr-only">Foursight</span>
-    </Link>
+    </HomeLink>
   );
 }
 

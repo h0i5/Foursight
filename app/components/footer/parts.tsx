@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { LogoMark } from "@/app/components/ds/Logo";
+import { HomeLink } from "@/app/components/ds/HomeLink";
 import { useMarketStatus } from "@/app/hooks/useMarketStatus";
 import { cn } from "@/app/lib/utils";
 import { ME, type FooterLink } from "./links";
@@ -26,12 +27,12 @@ export function FLink({ link, className }: { link: FooterLink; className?: strin
 
 export function Brand({ size = 28 }: { size?: number }) {
   return (
-    <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Foursight home">
+    <HomeLink className="inline-flex items-center gap-2.5" aria-label="Foursight home">
       <LogoMark size={size} />
       <span className="font-display font-semibold tracking-tight text-foreground" style={{ fontSize: size * 0.72 }}>
         Foursight
       </span>
-    </Link>
+    </HomeLink>
   );
 }
 

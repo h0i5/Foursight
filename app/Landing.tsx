@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Minus, Plus } from "lucide-react";
 import { LinkButton } from "@/app/components/ds/Button";
+import { AuthSwitch } from "@/app/components/auth/AuthState";
 import { Avatar } from "@/app/components/ds/Avatar";
 import { Change } from "@/app/components/ds/Change";
 import { Skeleton, SkeletonText } from "@/app/components/ds/Skeleton";
@@ -153,9 +154,19 @@ function Hero({ live }: { live: Live }) {
             Buy and sell NSE stocks with ₹2.5 lakh of pretend money.
           </p>
           <div className="mt-9 flex flex-col sm:flex-row gap-3">
-            <LinkButton href="/signup" size="lg" className="px-7">
-              Sign up
-            </LinkButton>
+            {/* Signed-in people can land here from a cached page; give them their dashboard. */}
+            <AuthSwitch
+              signedIn={
+                <LinkButton href="/dashboard" size="lg" className="px-7">
+                  Go to dashboard
+                </LinkButton>
+              }
+              signedOut={
+                <LinkButton href="/signup" size="lg" className="px-7">
+                  Sign up
+                </LinkButton>
+              }
+            />
             <AgentsButton />
           </div>
           <Proof className="mt-6" />
@@ -290,10 +301,24 @@ function Closing({ live }: { live: Live }) {
   return (
     <section>
       <Wrap className="pt-24 md:pt-32 text-center">
-        <H2 className="md:text-6xl max-w-3xl mx-auto">Sign up when you&apos;re ready</H2>
-        <LinkButton href="/signup" size="lg" className="mt-10 px-8">
-          Sign up <ArrowRight className="h-4 w-4" />
-        </LinkButton>
+        <AuthSwitch
+          signedIn={
+            <>
+              <H2 className="md:text-6xl max-w-3xl mx-auto">Pick up where you left off</H2>
+              <LinkButton href="/dashboard" size="lg" className="mt-10 px-8">
+                Go to dashboard <ArrowRight className="h-4 w-4" />
+              </LinkButton>
+            </>
+          }
+          signedOut={
+            <>
+              <H2 className="md:text-6xl max-w-3xl mx-auto">Sign up when you&apos;re ready</H2>
+              <LinkButton href="/signup" size="lg" className="mt-10 px-8">
+                Sign up <ArrowRight className="h-4 w-4" />
+              </LinkButton>
+            </>
+          }
+        />
       </Wrap>
       <SceneFrame className="mt-16">
         <PixelHills points={live.hills} awake={live.open} dusk className="h-[200px] md:h-[320px]" />

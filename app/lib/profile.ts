@@ -2,6 +2,7 @@
 import { getCookie } from "cookies-next";
 import { useEffect, useSyncExternalStore } from "react";
 import { getProfile, type Profile } from "./api";
+import { sessionClientId } from "./session";
 
 /**
  * The signed-in person's profile, kept in localStorage so the menu and greeting show the
@@ -27,7 +28,7 @@ let lastParsed: Profile | null = null;
 /** The saved profile for the account that is signed in now, or null. */
 export function cachedProfile(): Profile | null {
   const raw = read();
-  const clientID = String(getCookie("clientID") ?? "");
+  const clientID = sessionClientId();
   // Same snapshot for the same inputs, as useSyncExternalStore needs.
   const key = `${clientID}\n${raw ?? ""}`;
   if (key !== lastKey) {
@@ -45,10 +46,10 @@ export function cachedProfile(): Profile | null {
 }
 
 export function saveProfile(profile: Profile) {
-  const clientID = getCookie("clientID");
+  const clientID = sessionClientId();
   if (!clientID) return;
   try {
-    localStorage.setItem(KEY, JSON.stringify({ clientID: String(clientID), profile } satisfies Saved));
+    localStorage.setItem(KEY, JSON.stringify({ clientID, profile } satisfies Saved));
   } catch {
     /* private mode: the menu falls back to the plain icon */
   }
@@ -72,17 +73,25 @@ function subscribe(cb: () => void) {
   };
 }
 
-let refreshing: Promise<void> | null = null;
+let refreshing: Promise<boolean> | null = null;
 
-/** Fetches the profile once per page load and saves it. Errors leave the saved one in place. */
-export function refreshProfile(force = false) {
-  if (!getCookie("token")) return Promise.resolve();
+/**
+ * Fetches the profile once per page load and saves it. Resolves to false when the request
+ * failed; errors leave the saved one in place.
+ */
+export function refreshProfile(force = false): Promise<boolean> {
+  if (!getCookie("token")) return Promise.resolve(false);
   if (!refreshing || force) {
     refreshing = getProfile()
       .then((p) => {
         if (p) saveProfile(p);
+        return true;
       })
-      .catch(() => {});
+      .catch(() => {
+        // The next call asks again instead of reusing this failure.
+        refreshing = null;
+        return false;
+      });
   }
   return refreshing;
 }

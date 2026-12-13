@@ -12,6 +12,7 @@ import { getAccount, getProfit, type Order } from "@/app/lib/api";
 import { ALLOC_COLORS, summarize, type Summary } from "@/app/lib/portfolio";
 import { pct, price, rupees, signedRupees } from "@/app/lib/format";
 import { OrderRow } from "./OrderRow";
+import { LoadError } from "@/app/components/ds/LoadError";
 import { MarketToday } from "./MarketToday";
 import { WaitingNote } from "./WaitingOrders";
 
@@ -19,6 +20,7 @@ function PortfolioPageInner() {
   const [sum, setSum] = useState<Summary | null>(null);
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState<"total" | "today">("total");
 
   useEffect(() => {
@@ -28,12 +30,19 @@ function PortfolioPageInner() {
         setOrders(a.orders);
       })
       .catch(() => setFailed(true));
-  }, []);
+  }, [attempt]);
 
+  // Everything on this page comes from that one request, so it gets one retry, in place.
   if (failed) {
     return (
       <Page>
-        <Empty title="We couldn't load your portfolio" body="Check your connection and refresh the page." />
+        <LoadError
+              what="your portfolio"
+              onRetry={() => {
+                setFailed(false);
+                setAttempt((n) => n + 1);
+              }}
+            />
       </Page>
     );
   }
