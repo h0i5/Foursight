@@ -17,6 +17,7 @@ import { haptic } from "@/app/lib/haptics";
 import { wrap } from "@/app/components/ds/Section";
 import { Spark } from "@/app/components/landing/Spark";
 import { AgentsButton } from "@/app/components/landing/AgentsButton";
+import { LetterDefs } from "@/app/components/landing/Lettering";
 import { PixelHills } from "@/app/components/landing/pixel";
 import { marketOpen } from "@/app/components/landing/market";
 import { Depth } from "@/app/stocks/[...symbol]/parts/Depth";
@@ -145,8 +146,9 @@ function Hero({ live }: { live: Live }) {
     <section className="pt-12 md:pt-20 pb-16 md:pb-20">
       <Wrap className="grid grid-cols-1 md:grid-cols-[1.1fr_0.9fr] gap-14 items-center">
         <div>
-          <h1 className="font-display text-[clamp(2.25rem,10.5vw,2.75rem)] leading-[1.04] sm:text-6xl lg:text-[76px] font-semibold tracking-tight">
-            Practice trading with <span className="text-brand">live prices</span>
+          <LetterDefs />
+          <h1 className="hero-letter font-display text-[clamp(2.25rem,10.5vw,2.75rem)] leading-[1.04] sm:text-6xl lg:text-[76px] font-semibold tracking-tight">
+            <span className="hl-a">Practice trading</span> <span className="hl-b">with <span className="text-brand">live prices</span></span>
           </h1>
           <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-lg leading-relaxed">
             Buy and sell NSE stocks with ₹2.5 lakh of pretend money.
