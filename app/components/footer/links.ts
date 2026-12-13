@@ -33,5 +33,11 @@ export const COLUMNS: FooterColumn[] = [
   },
 ];
 
+/** The legal pages, shown on the footer's bottom line and in Settings on phones. */
+export const LEGAL: FooterLink[] = [
+  { label: "Terms", href: "/terms" },
+  { label: "Privacy", href: "/privacy" },
+];
+
 export const TAGLINE = "Paper trading on live NSE prices.";
 export const DISCLAIMER = "Practice money only. Not investment advice.";

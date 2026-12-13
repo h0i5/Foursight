@@ -6,7 +6,7 @@ import { AppTile } from "@/app/components/agents/AppTile";
 import { ThemeSwitch } from "@/app/components/theme/ThemeToggle";
 import { SignedOut } from "@/app/components/auth/AuthState";
 import { cn } from "@/app/lib/utils";
-import { COLUMNS, DISCLAIMER, TAGLINE } from "./links";
+import { COLUMNS, DISCLAIMER, LEGAL, TAGLINE } from "./links";
 import { Brand, Credit, FLink, MarketLine } from "./parts";
 
 const year = new Date().getFullYear();
@@ -63,6 +63,12 @@ export function PhoneFooter({ landing }: { landing: boolean }) {
         <div className="mt-8 flex items-center justify-between gap-4">
           <p className="text-[13px] text-muted-foreground">
             © {year} · <Credit />
+            {LEGAL.map((l) => (
+              <span key={l.href}>
+                {" · "}
+                <FLink link={l} />
+              </span>
+            ))}
           </p>
           <ThemeSwitch />
         </div>
