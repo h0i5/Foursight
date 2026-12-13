@@ -368,8 +368,8 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               </Section>
               </div>
               {tab === "filings" && (
-                <div className="mt-3">
-                  <FilingsList state={filings} />
+                <div className="mt-4">
+                  <FilingsList state={filings} symbol={symbol} />
                 </div>
               )}
             </div>

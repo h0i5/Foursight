@@ -253,8 +253,12 @@ async function shoot() {
             await tabs.getByRole("tab", { name: "Filings" }).click();
             await page.waitForTimeout(1500);
           }
-          // The tabs near the top of the screen, under the app bar.
-          await tabs.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 96));
+          // Scrolled until the tabs stick under the app bar (phone) or the site header.
+          await tabs.evaluate((el) => {
+            const at = el.previousElementSibling ?? el;
+            const top = parseFloat(getComputedStyle(el).top) || 0;
+            window.scrollTo(0, at.getBoundingClientRect().top + window.scrollY - top + 1);
+          });
           await page.waitForTimeout(800);
         }
         const png = await page.screenshot();
