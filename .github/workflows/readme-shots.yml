@@ -47,6 +47,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Take the screenshots
         working-directory: ${{ runner.temp }}/shots
+        env:
+          SHOTS: menu
         run: |
           cp "$GITHUB_WORKSPACE/scripts/readme-shots.mjs" .
           node readme-shots.mjs http://localhost:3000 "$GITHUB_WORKSPACE/docs/screenshots"
