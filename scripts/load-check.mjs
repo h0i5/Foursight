@@ -214,6 +214,16 @@ const API = {
       { id: "1", category: "Results", summary: "Financial results for the quarter", time: iso(30 * 1440), url: null },
     ],
   }),
+  // The stock page's Shareholding tab, the shape GET /api/v2/market/shareholding answers with.
+  "/market/shareholding": () => ({
+    symbol: "RELIANCE",
+    available: true,
+    source: "nse",
+    quarters: [
+      { date: "2026-09-30", promoter: 50.11, fii: 19.07, dii: 19.61, mf: 9.86, others: 11.21 },
+      { date: "2026-06-30", promoter: 50.11, fii: 19.42, dii: 19.09, mf: 9.4, others: 11.38 },
+    ],
+  }),
   "/market/indices": () => ({
     indices: [
       ["NIFTY", 24850.2, 120.4],

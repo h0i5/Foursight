@@ -5,9 +5,6 @@ import { getShareholding, type ShareholdingQuarter } from "@/app/lib/api";
 import { SkeletonText } from "@/app/components/ds/Skeleton";
 import { cn } from "@/app/lib/utils";
 
-/** "bar": one stacked bar over the rows. "rows": each row has its own bar. Preview only; the build keeps one. */
-const LOOK = "bar" as "bar" | "rows";
-
 type State = { available: boolean; quarters: ShareholdingQuarter[] } | null;
 
 /** A stock's shareholding, fetched once per symbol. `wanted` false waits (a tab not opened yet). */
@@ -99,26 +96,6 @@ function BarRows({ rows }: { rows: Row[] }) {
   );
 }
 
-function TrackRows({ rows }: { rows: Row[] }) {
-  return (
-    <ul>
-      {rows.map((r) => (
-        <li key={r.key} className="py-3.5">
-          <div className="flex items-baseline gap-3">
-            <div className="min-w-0 flex-1 truncate">{r.label}</div>
-            <span className="num font-semibold">{r.value.toFixed(2)}%</span>
-            <Delta now={r.value} was={r.was} />
-          </div>
-          <div className="mt-2 h-1.5 rounded-full bg-muted" aria-hidden>
-            <div className="h-full rounded-full bg-brand" style={{ width: `${r.value}%` }} />
-          </div>
-          {r.note && <div className="mt-1.5 text-sm text-muted-foreground">{r.note}</div>}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function ShareholdingSkeleton() {
   return (
     <div aria-hidden>
@@ -154,14 +131,8 @@ export function ShareholdingView({ state, symbol }: { state: State; symbol: stri
         <span>Quarter ended {quarterEnd(now.date)}</span>
         {anyChange && before && <span>Change since {monthOf(before.date)}</span>}
       </div>
-      {LOOK === "bar" ? (
-        <>
-          <StackedBar rows={rows} />
-          <BarRows rows={rows} />
-        </>
-      ) : (
-        <TrackRows rows={rows} />
-      )}
+      <StackedBar rows={rows} />
+      <BarRows rows={rows} />
       <a
         href={`https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern?symbol=${encodeURIComponent(symbol)}`}
         target="_blank"
