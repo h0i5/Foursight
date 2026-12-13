@@ -48,8 +48,8 @@ jobs:
       - name: Take the screenshots
         working-directory: ${{ runner.temp }}/shots
         run: |
-          cp "$GITHUB_WORKSPACE/scripts/readme-shots.mjs" .
-          node readme-shots.mjs http://localhost:3000 "$GITHUB_WORKSPACE/docs/screenshots"
+          cp "$GITHUB_WORKSPACE/scripts/letter-shots.mjs" .
+          node letter-shots.mjs http://localhost:3000 "$GITHUB_WORKSPACE/docs/screenshots/letter"
       - name: Commit them
         run: |
           git config user.name "github-actions[bot]"

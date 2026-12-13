@@ -7,6 +7,7 @@ import { AppChip, AppMark, AppTile, FoursightTile } from "@/app/components/agent
 import { AGENT_APPS, appNamed } from "@/app/lib/agent/apps";
 import { ACCOUNT_MCP_URL, AGENT_FAQ, AGENT_PROMPT, CLIENTS } from "@/app/lib/agent/connect";
 import { breadcrumbs, pageMeta } from "@/app/lib/seo";
+import { LetterDefs } from "@/app/components/landing/Lettering";
 import { absolute, SITE_NAME } from "@/app/lib/site";
 import { cn } from "@/app/lib/utils";
 import { ConnectSteps } from "./ConnectSteps";
@@ -124,11 +125,12 @@ export default function Agents() {
             )}
           </div>
 
+          <LetterDefs />
           <h1
-            className="rise-in mx-auto mt-8 max-w-2xl font-display text-[clamp(2.5rem,11vw,3rem)] leading-[1.04] sm:text-6xl md:text-7xl font-semibold tracking-tight"
+            className="hero-letter rise-in mx-auto mt-8 max-w-2xl font-display text-[clamp(2.5rem,11vw,3rem)] leading-[1.04] sm:text-6xl md:text-7xl font-semibold tracking-tight"
             style={{ "--d": "0.18s" } as CSSProperties}
           >
-            Foursight for <span className="text-brand">agents</span>
+            <span className="hl-a">Foursight</span> <span className="hl-b">for <span className="text-brand">agents</span></span>
           </h1>
           <p
             className="rise-in mx-auto mt-6 max-w-xl text-lg md:text-xl text-muted-foreground leading-[1.8]"
