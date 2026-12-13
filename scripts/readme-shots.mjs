@@ -303,10 +303,10 @@ async function shoot() {
         await page.waitForTimeout(3500);
         page.on("console", (m) => m.text().startsWith("pdf failed") && console.log(m.text()));
         if (action === "tabs" || action === "full") {
-          await page.evaluate((phone) => {
-            const el = document.querySelector('[role="tablist"]');
-            if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - (phone ? 56 : 64) - 8);
-          }, device === "phone");
+          const tabs = page.locator('[role="tablist"]').filter({ has: page.getByRole("tab", { name: "Filings" }) }).first();
+          await tabs.evaluate((el, top) => {
+            window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - top + 1);
+          }, device === "phone" ? 56 : 64).catch((e) => console.log("scroll failed", e.message));
           await page.waitForTimeout(800);
           await page.waitForSelector("[data-pdf-done]", { timeout: 20000 }).catch(() => {});
         }
