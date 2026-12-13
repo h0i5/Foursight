@@ -140,6 +140,16 @@ const SAMPLE = {
       source: "nse",
     },
     encumbered: 0,
+    // Answered when the live shareholding can't be read, so a flaky NSE read doesn't spoil the shots.
+    shareholding: {
+      symbol: "INFY",
+      available: true,
+      quarters: [
+        { date: "2026-09-30", promoter: 13.9, fii: 27.44, dii: 42.85, mf: 22.96, others: 15.81 },
+        { date: "2026-06-30", promoter: 13.82, fii: 27.09, dii: 42.96, mf: 22.6, others: 16.13 },
+      ],
+      source: "nse",
+    },
     peers: {
       symbol: "INFY",
       available: true,
@@ -229,15 +239,19 @@ if (process.argv[2] === "serve") {
       if (path === "/market/shareholding" && SAMPLE[sym]) {
         try {
           const up = await fetch(LIVE + url.pathname + url.search, { signal: AbortSignal.timeout(20000) });
-          const d = await up.json();
+          let d = await up.json();
+          if (!d?.available || !Array.isArray(d?.quarters) || !d.quarters.length) {
+            console.log(`GET ${url.pathname} -> live unavailable, answering the sample`);
+            d = SAMPLE[sym].shareholding;
+          }
           if (Array.isArray(d?.quarters)) d.quarters = d.quarters.map((q) => ({ ...q, encumbered: q.encumbered ?? SAMPLE[sym].encumbered }));
           console.log(`GET ${url.pathname} -> ${up.status} (with encumbered)`);
-          res.writeHead(up.status, { ...cors, "content-type": "application/json" });
+          res.writeHead(200, { ...cors, "content-type": "application/json" });
           return res.end(JSON.stringify(d));
         } catch (e) {
-          console.log(`GET ${url.pathname} failed: ${e.message}`);
-          res.writeHead(502, cors);
-          return res.end();
+          console.log(`GET ${url.pathname} failed: ${e.message}, answering the sample`);
+          res.writeHead(200, { ...cors, "content-type": "application/json" });
+          return res.end(JSON.stringify(SAMPLE[sym].shareholding));
         }
       }
       // Market routes: v2 ones are GETs, the older v1 ones are POSTs with a small JSON body.
