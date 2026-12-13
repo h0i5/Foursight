@@ -706,6 +706,31 @@ form > label {
   .glow-border::after { display: none; }
 }
 
+/* The line alone: no halo, a slightly fainter tail, a calmer turn. */
+.glow-border--line::after { display: none; }
+.glow-border--line::before {
+  background:
+    conic-gradient(from var(--glow-angle), transparent 0deg 280deg, rgb(var(--brand) / 0.25) 320deg, rgb(var(--brand)) 352deg, transparent 360deg),
+    rgb(var(--border));
+  animation-duration: 6s;
+}
+
+/* A soft light passing across a line of text every few seconds. */
+.text-shimmer {
+  background: linear-gradient(100deg, rgb(var(--foreground)) 40%, rgb(var(--brand)) 50%, rgb(var(--foreground)) 60%) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shimmer 4s ease-in-out infinite;
+}
+@keyframes text-shimmer {
+  0%, 35% { background-position: 100% 0; }
+  75%, 100% { background-position: 0% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .text-shimmer { animation: none; background: none; color: inherit; }
+}
+
 /* ─── Foursight for agents: app tiles ─────────────────────────────────── */
 /* A white tile with a hairline and a soft drop, like an app icon. Dark mode lifts it a step. */
 .app-tile {
