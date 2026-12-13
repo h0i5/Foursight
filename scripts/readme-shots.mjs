@@ -178,12 +178,13 @@ async function shoot() {
     ["topmovers", "/topmovers", true, ["desktop"]],
     ["portfolio", "/portfolio", true, ["desktop", "phone"]],
     ["watchlist", "/watchlist", true, ["desktop"]],
+    ["agents", "/agents", false, ["desktop", "phone"]],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
     phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, width: 780, isMobile: true, hasTouch: true },
   };
-  const ONLY = process.env.SHOTS ? new Set(process.env.SHOTS.split(",")) : null;
+  const ONLY = new Set(["agents"]);
 
   const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const TOKEN = `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ username: "demo", clientID: "c-demo", email: "demo@example.com", exp: 4102444800 })}.sig`;
@@ -225,6 +226,13 @@ async function shoot() {
         } catch {}
         await page.waitForTimeout(3500);
         const png = await page.screenshot();
+        if (name === "agents") {
+          const hero = await page.screenshot({ clip: device === "phone" ? { x: 45, y: 60, width: 300, height: 220 } : { x: 520, y: 80, width: 400, height: 260 } });
+          await sharp(hero).toFile(`${OUT}/agents-hero-${device}-${theme}.png`);
+          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+          await page.waitForTimeout(1500);
+          await sharp(await page.screenshot()).resize({ width: d.width }).webp({ quality: 82 }).toFile(`${OUT}/agents-foot-${device}-${theme}.webp`);
+        }
         const file = `${OUT}/${name}-${device}-${theme}.webp`;
         await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
         console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
