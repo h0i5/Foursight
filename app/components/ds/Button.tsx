@@ -23,7 +23,7 @@ const sizes: Record<Size, string> = {
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
-  return cn(base, variants[variant], sizes[size], className);
+  return cn("btn", `btn-${variant}`, base, variants[variant], sizes[size], className);
 }
 
 type ButtonProps = React.ComponentProps<"button"> & { variant?: Variant; size?: Size };

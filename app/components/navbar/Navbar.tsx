@@ -75,7 +75,7 @@ function SearchButton() {
         onClick={onClick}
         onPointerEnter={warmSearch}
         onFocus={warmSearch}
-        className="hidden md:flex items-center gap-2 h-10 w-56 lg:w-72 rounded-full bg-muted pl-4 pr-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        className="well hidden md:flex items-center gap-2 h-10 w-56 lg:w-72 rounded-full bg-muted pl-4 pr-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
       >
         <Search className="h-4 w-4 shrink-0" strokeWidth={2} />
         <span className="flex-1">Search stocks</span>
