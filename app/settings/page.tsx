@@ -312,7 +312,7 @@ function SettingsSkeleton() {
       <section>
         <Skeleton className="h-6 w-24 mb-1" />
         <div className="divide-y divide-border">
-          {[0, 1, 2].map((i) => (
+          {[0, 1, 2, 3].map((i) => (
             <div key={i} className={cn("flex items-center justify-between", ROW)}>
               {line("w-28")}
               {line("w-12")}

@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { StatusScreen } from "@/app/components/ds/StatusScreen";
+import { LogoMark } from "@/app/components/ds/Logo";
 import { Button, LinkButton } from "@/app/components/ds/Button";
 import { ActionLabel, useAction } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
@@ -9,6 +9,25 @@ import { emailLinkSet, emailLinkStatus, errorMessage } from "@/app/lib/api";
 import { track } from "@/app/lib/analytics";
 
 const TITLE = "Email updates";
+
+/**
+ * StatusScreen's look, with the heading, the line under it and the buttons each in a slot
+ * of fixed height, so moving from loading to a choice to the result never moves anything.
+ */
+function Screen({ title, body, busy = false, actions }: { title: string; body?: string; busy?: boolean; actions?: React.ReactNode }) {
+  return (
+    <div className="px-4 py-20 md:py-28 grid place-items-center text-center" role={busy ? "status" : undefined} aria-live={busy ? "polite" : undefined}>
+      <div className="w-full max-w-sm">
+        <LogoMark size={48} className="mx-auto" />
+        <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight truncate">{title}</h1>
+        <p className="mt-3 h-[4.5rem] leading-6 text-muted-foreground">{body}</p>
+        <div className="mt-5 h-11 flex items-center justify-center gap-3">
+          {busy ? <span aria-hidden className="h-5 w-5 rounded-full border-2 border-muted border-t-brand animate-spin" /> : actions}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Where the unsubscribe link in an email lands. The link carries the account and a signature,
@@ -52,7 +71,7 @@ function Unsubscribe() {
   const problem = complete ? error : "This link isn't complete. You can turn emails off in Settings.";
   if (problem)
     return (
-      <StatusScreen
+      <Screen
         title={TITLE}
         body={problem}
         actions={
@@ -62,10 +81,10 @@ function Unsubscribe() {
         }
       />
     );
-  if (on == null) return <StatusScreen busy title={TITLE} />;
+  if (on == null) return <Screen busy title={TITLE} />;
   if (on)
     return (
-      <StatusScreen
+      <Screen
         title="Stop product emails?"
         body="You won't get emails about new features. Your account stays as it is."
         actions={
@@ -76,7 +95,7 @@ function Unsubscribe() {
       />
     );
   return (
-    <StatusScreen
+    <Screen
       title="You're unsubscribed"
       body="You won't get product emails from Foursight. You can turn them back on here or in Settings."
       actions={
@@ -93,7 +112,7 @@ function Unsubscribe() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<StatusScreen busy title={TITLE} />}>
+    <Suspense fallback={<Screen busy title={TITLE} />}>
       <Unsubscribe />
     </Suspense>
   );
