@@ -89,7 +89,7 @@ function Approve({ handle, req }: { handle: string; req: ConnectRequest }) {
         </div>
         <p className="mt-3 min-h-[2.5rem] text-sm text-muted-foreground">
           {scope === "trade"
-            ? "See your portfolio and prices, and place or cancel orders in your practice account."
+            ? "See your portfolio and prices, and place or cancel orders."
             : "See your portfolio, orders and prices. It can't place orders."}
         </p>
       </div>
@@ -130,7 +130,7 @@ function ConnectContent() {
           {req === "error" ? "This didn't load" : "This sign-in has expired"}
         </h1>
         <p className="mt-2 text-muted-foreground">
-          {req === "error" ? "Check your connection and refresh the page." : "Each link works once, for 10 minutes. Start connecting again from your app."}
+          {req === "error" ? "Check your connection and refresh the page." : "Start again from your app."}
         </p>
         <LinkButton href="/agents" variant="secondary" className="mt-6 w-full">
           How connecting works

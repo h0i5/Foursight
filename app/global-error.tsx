@@ -49,7 +49,7 @@ svg .b{fill:var(--brand)}svg .i{fill:var(--brand-fg)}svg .is{stroke:var(--brand-
             </g>
           </svg>
           <h1>Something went wrong</h1>
-          <p>Foursight hit an error. Your account and orders are fine.</p>
+          <p>Your account and orders are fine.</p>
           <div className="row">
             <button type="button" className="btn p" onClick={reset}>
               Try again

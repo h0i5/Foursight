@@ -204,8 +204,8 @@ export function OrderTicket({
         <Reveal show={closed}>
           <p className="text-sm text-muted-foreground pb-3">
             {waits
-              ? "The market's closed, so this order waits and fills at the open. You can cancel it until then."
-              : "The market's closed, so this fills now at the last price."}
+              ? "Market closed. This fills at the open, and you can cancel until then."
+              : "Market closed. This fills now at the last price."}
           </p>
         </Reveal>
         <Button type="submit" size="lg" className="w-full" variant={buy ? "primary" : "danger"} disabled={qty <= 0 || tooMuch} {...action.buttonProps}>

@@ -188,7 +188,7 @@ function PortfolioPageInner() {
                 })}
               </div>
             ) : (
-              <Empty title="You don't own any stocks yet" body="Find a company you know and buy a few shares with your practice money." action="Explore stocks" href="/stocks" />
+              <Empty title="You don't own any stocks yet" action="Explore stocks" href="/stocks" />
             )}
           </section>
           </Hold>
@@ -211,7 +211,7 @@ function PortfolioPageInner() {
               {!orders ? null : orders.length ? (
                 orders.slice(0, 4).map((o, i) => <OrderRow key={i} order={o} compact />)
               ) : (
-                <p className="text-muted-foreground py-4">Your trades will show up here.</p>
+                <p className="text-muted-foreground py-4">No orders yet.</p>
               )}
             </Section>
           </div>

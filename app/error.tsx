@@ -12,7 +12,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   return (
     <StatusScreen
       title="Something went wrong"
-      body="This page hit an error. Your account and orders are fine."
+      body="Your account and orders are fine."
       actions={
         <>
           <Button onClick={reset}>Try again</Button>

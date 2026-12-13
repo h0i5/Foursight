@@ -179,16 +179,16 @@ function AccountMenu() {
             )}
             {profile && profile !== "pending"
               ? text(profile.displayName, `@${profile.handle} · Settings`)
-              : text("Settings", "Your name, handle and sign-in")}
+              : text("Settings")}
           </Link>
           <div className="h-px -mx-1.5 my-1.5 bg-border" />
           <Link role="menuitem" href="/portfolio/orders" className={item}>
             {icon(History)}
-            {text("Order history", waitingCount ? `${waitingCount} waiting for the open` : "Every order you’ve placed")}
+            {text("Order history", waitingCount ? `${waitingCount} waiting for the open` : undefined)}
           </Link>
           <Link role="menuitem" href="/topmovers" className={item}>
             {icon(TrendingUp)}
-            {text("Top movers", "Today’s biggest moves")}
+            {text("Top movers")}
           </Link>
           <Link role="menuitem" href="/agents" className={item}>
             {icon(Bot)}

@@ -38,7 +38,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "n
 const input =
   "w-full h-12 rounded-full bg-muted text-[15px] outline-none placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-brand/40 transition";
 
-/** A text setting: label, a field with Save inside it, and one line of help. Fixed height. */
+/** A text setting: label, a field with Save inside it, and an optional line of help. Fixed height. */
 function TextSetting({
   id,
   label,
@@ -53,7 +53,7 @@ function TextSetting({
   label: string;
   value: string;
   prefix?: string;
-  help: string;
+  help?: string;
   disabled?: boolean;
   maxLength: number;
   /** Resolves to true once it's saved. */
@@ -109,7 +109,7 @@ function TextSetting({
           <ActionLabel phase={action.phase}>Save</ActionLabel>
         </Button>
       </div>
-      <p className="mt-2 h-5 text-sm text-muted-foreground truncate">{help}</p>
+      {help && <p className="mt-2 h-5 text-sm text-muted-foreground truncate">{help}</p>}
     </form>
   );
 }
@@ -210,9 +210,8 @@ function AddPassword({ onAdded }: { onAdded: (p: Profile) => void }) {
         );
       }}
     >
-      <input type="password" autoComplete="new-password" placeholder="New password" aria-label="New password" value={pw} onChange={(e) => setPw(e.target.value)} className={cn(input, "px-5")} />
+      <input type="password" autoComplete="new-password" placeholder="At least 8 characters" aria-label="New password" value={pw} onChange={(e) => setPw(e.target.value)} className={cn(input, "px-5")} />
       <input type="password" autoComplete="new-password" placeholder="Type it again" aria-label="Type the password again" value={again} onChange={(e) => setAgain(e.target.value)} className={cn(input, "px-5")} />
-      <p className="text-sm text-muted-foreground">You&apos;ll sign in with your handle and this password. At least 8 characters.</p>
       <Button type="submit" size="lg" {...action.buttonProps}>
         <ActionLabel phase={action.phase}>Save</ActionLabel>
       </Button>
@@ -328,7 +327,6 @@ function PicturePicker({ profile, save }: { profile: Profile; save: (patch: Prof
           );
         })}
       </div>
-      <p className="mt-4 text-[13px] text-muted-foreground">Pick one. New accounts get one at random.</p>
     </div>
   );
 }
@@ -399,7 +397,6 @@ function ProfileSettings({ profile }: { profile: Profile }) {
             label="Name"
             value={profile.displayName}
             maxLength={50}
-            help="Shown on your home page and menu."
             onSave={(v) => save({ displayName: v })}
           />
           <TextSetting
@@ -414,7 +411,7 @@ function ProfileSettings({ profile }: { profile: Profile }) {
           />
           <div className="pt-4">
             <p className="text-[15px] font-medium">Email</p>
-            <p className="text-sm text-muted-foreground truncate">{profile.email} · only you can see this</p>
+            <p className="text-sm text-muted-foreground truncate">{profile.email}</p>
           </div>
         </div>
       </Sheet>

@@ -163,9 +163,6 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
         <p className="font-display text-2xl font-semibold">
           {gone.now ? `${symbol} now trades as ${gone.now}` : `${symbol} is no longer listed`}
         </p>
-        <p className="text-muted-foreground mt-2">
-          {gone.now ? `${name} changed its NSE symbol.` : `${name} isn't traded on the NSE any more, so it has no live price.`}
-        </p>
         <LinkButton href={gone.now ? `/stocks/${encodeURIComponent(gone.now)}` : "/stocks"} variant="secondary" className="mt-6">
           {gone.now ? `Open ${gone.now}` : "Explore stocks"}
         </LinkButton>
@@ -178,7 +175,6 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
     return (
       <div className="px-4 py-24 text-center">
         <p className="font-display text-2xl font-semibold">{name}&apos;s price isn&apos;t loading</p>
-        <p className="text-muted-foreground mt-2">Our price source didn&apos;t answer. Try again in a moment.</p>
         <Button variant="secondary" className="mt-6" onClick={() => setAttempt((n) => n + 1)}>
           Try again
         </Button>
@@ -434,7 +430,7 @@ function SignInNudge() {
   return (
     <div>
       <p className="text-muted-foreground">
-        You get ₹2.5 lakh of practice money to buy and sell with. Nothing real is at stake.
+        Start with ₹2.5 lakh of practice money.
       </p>
       <div className="mt-5 flex gap-2">
         <LinkButton href="/signup" className="flex-1">

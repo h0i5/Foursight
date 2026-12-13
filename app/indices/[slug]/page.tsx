@@ -67,7 +67,6 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
     return (
       <div className="px-4 py-24 text-center">
         <p className="font-display text-2xl font-semibold">We don&apos;t have that index</p>
-        <p className="text-muted-foreground mt-2">Foursight follows the Nifty 50, the Sensex and a few other indices.</p>
         <LinkButton href="/indices/nifty-50" variant="secondary" className="mt-6">
           Open the Nifty 50
         </LinkButton>
@@ -81,7 +80,6 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
     return (
       <div className="px-4 py-24 text-center">
         <p className="font-display text-2xl font-semibold">The {info.name} isn&apos;t loading right now</p>
-        <p className="text-muted-foreground mt-2">Its level comes from the market data feed. Try again in a minute.</p>
         <LinkButton href="/stocks" variant="secondary" className="mt-6">
           Explore stocks
         </LinkButton>
@@ -186,20 +184,15 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
                 ]}
                 cols={3}
               />
-              <p className="mt-6 text-sm text-muted-foreground">
-                Levels are in points, not rupees. An index can&apos;t be bought on its own
-                {info.etf ? (
-                  <>
-                    , but you can practise with{" "}
-                    <Link href={`/stocks/${info.etf}`} className="hit text-brand font-semibold hover:underline underline-offset-4">
-                      {info.etf}
-                    </Link>
-                    , an ETF that tracks it.
-                  </>
-                ) : (
-                  "."
-                )}
-              </p>
+              {info.etf && (
+                <p className="mt-6 text-sm text-muted-foreground">
+                  Trade it through{" "}
+                  <Link href={`/stocks/${info.etf}`} className="hit text-brand font-semibold hover:underline underline-offset-4">
+                    {info.etf}
+                  </Link>
+                  , an ETF that tracks it.
+                </p>
+              )}
             </Section>
           </div>
         </div>

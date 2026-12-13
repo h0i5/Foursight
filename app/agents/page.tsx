@@ -134,7 +134,7 @@ export default function Agents() {
             className="rise-in mx-auto mt-6 max-w-xl text-lg md:text-xl text-muted-foreground leading-[1.8]"
             style={{ "--d": "0.28s" } as CSSProperties}
           >
-            Let <AppChip app={app("Claude")} />, <AppChip app={app("ChatGPT")} /> or any MCP app trade your practice account. Same ₹2.5 lakh, live NSE prices, and you stay in charge.
+            Let <AppChip app={app("Claude")} />, <AppChip app={app("ChatGPT")} /> or any MCP app trade your practice account.
           </p>
 
           <div className="relative mx-auto mt-16 max-w-2xl">
@@ -151,7 +151,7 @@ export default function Agents() {
               <p className="px-3 pb-3 pt-2 text-left text-[15px] font-semibold text-brand-foreground">Copy this into the AI you use</p>
               <PromptCard prompt={AGENT_PROMPT} />
               <p className="px-3 pb-1.5 pt-3 text-left text-sm text-brand-foreground/85">
-                It walks your AI through connecting. You sign in to Foursight once to allow it.
+                You sign in once to allow it.
               </p>
             </div>
           </div>
@@ -159,7 +159,7 @@ export default function Agents() {
       </PointerField>
 
       <section aria-label="Works with" className="mx-auto mt-16 max-w-3xl">
-        <p className="text-center text-sm font-medium text-muted-foreground">Works with any app that can add an MCP server</p>
+        <p className="text-center text-sm font-medium text-muted-foreground">Works with any MCP app</p>
         <div className="tape-fade mt-4 overflow-hidden">
           <ul className="ticker flex w-max gap-3 py-3" style={{ animationDuration: "45s" }}>
             {[0, 1].map((copy) =>
@@ -174,11 +174,11 @@ export default function Agents() {
         </div>
       </section>
 
-      <Block title="Or connect it yourself" sub="Foursight runs an MCP server. Add this address to your app and sign in when it asks.">
+      <Block title="Or connect it yourself" sub="Add this address to your app.">
         <ConnectSteps url={ACCOUNT_MCP_URL} clients={CLIENTS} />
       </Block>
 
-      <Block title="What it can do" sub="Read is always on. Trading is your call: give an app read and trade, and pick Autopilot or Confirm in chat for it." className="max-w-3xl">
+      <Block title="What it can do" className="max-w-3xl">
         <ToolCards />
       </Block>
 

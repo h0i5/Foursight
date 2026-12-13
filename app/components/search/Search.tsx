@@ -164,7 +164,7 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
             results.map(row)
           ) : (
             <p className="px-3 py-10 text-center text-muted-foreground">
-              No stocks match &ldquo;{q.trim()}&rdquo;. Try the company&apos;s name or its NSE symbol.
+              No stocks match &ldquo;{q.trim()}&rdquo;
             </p>
           )
         ) : (
@@ -190,7 +190,7 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
             ) : movers.length ? (
               rows.slice(recent.length).map((r, i) => row(r, i + recent.length))
             ) : (
-              <p className="px-3 py-4 text-muted-foreground">Nothing to show yet today.</p>
+              <p className="px-3 py-4 text-muted-foreground">Nothing yet today.</p>
             )}
           </>
         )}

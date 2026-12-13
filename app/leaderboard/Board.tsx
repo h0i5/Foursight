@@ -107,7 +107,7 @@ function Mine({ period }: { period: LeaderPeriod }) {
       : mine.row
         ? null
         : mine.reason === "hidden"
-          ? "You're hidden from leaderboards. You can change that in Settings."
+          ? "You're hidden. Change it in Settings."
           : `Make a trade this ${period} to get a place.`;
   return (
     <div className="mt-6 min-h-[60px] flex items-center">
@@ -165,12 +165,11 @@ export function Board() {
           ) : board && !board.ready ? (
             <div className="py-14 text-center">
               <p className="font-display text-lg font-semibold">The first board isn&apos;t out yet</p>
-              <p className="mx-auto mt-1.5 max-w-sm text-muted-foreground">It comes out after the close on the next trading day, around 4 PM IST.</p>
+              <p className="mx-auto mt-1.5 max-w-sm text-muted-foreground">Out after the next close, around 4 PM IST.</p>
             </div>
           ) : board && board.rows.length === 0 ? (
             <div className="py-14 text-center">
               <p className="font-display text-lg font-semibold">No trades yet this {period}</p>
-              <p className="mx-auto mt-1.5 max-w-sm text-muted-foreground">Anyone who trades this {period} shows up after the next close.</p>
             </div>
           ) : board ? (
             <>

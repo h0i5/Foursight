@@ -136,10 +136,6 @@ function H2({ children, className }: { children: React.ReactNode; className?: st
   return <h2 className={cn("font-display text-4xl md:text-5xl font-semibold tracking-tight", className)}>{children}</h2>;
 }
 
-function Lede({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <p className={cn("mt-5 text-lg text-muted-foreground max-w-md leading-relaxed", className)}>{children}</p>;
-}
-
 /* ─── Hero ────────────────────────────────────────────────────────────── */
 
 function Hero({ live }: { live: Live }) {
@@ -408,7 +404,7 @@ function Market({ live }: { live: Live }) {
           <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">The market right now</h2>
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className={cn("h-2 w-2 rounded-full", live.open ? "bg-positive" : "bg-muted-foreground")} />
-            {live.open ? "Updates every minute" : "Last prices, the market's closed"}
+            {live.open ? "Live" : "Market closed"}
           </span>
         </div>
 
@@ -552,10 +548,10 @@ function Proof({ className }: { className?: string }) {
 }
 
 type TourTab = "buy" | "book" | "portfolio";
-const TOUR: { value: TourTab; label: string; text: string }[] = [
-  { value: "buy", label: "Buy", text: "Pick how many shares and tap Buy. It comes out of your practice cash." },
-  { value: "book", label: "Order book", text: "See who's buying and who's selling, as a ladder or a depth chart." },
-  { value: "portfolio", label: "Portfolio", text: "Your cash, your holdings and how each trade is doing." },
+const TOUR: { value: TourTab; label: string }[] = [
+  { value: "buy", label: "Buy" },
+  { value: "book", label: "Order book" },
+  { value: "portfolio", label: "Portfolio" },
 ];
 
 /** Buy, order book and portfolio as one section with a switch, in place of three. */
@@ -578,7 +574,6 @@ function Tour({ live }: { live: Live }) {
             value={t.value}
             onChange={setTab}
           />
-          <Lede className="mt-6">{t.text}</Lede>
         </div>
         {/* Every panel sits in the same cell, so the box is always as tall as the tallest one and
             switching tabs never moves the page. */}
@@ -597,15 +592,15 @@ function Tour({ live }: { live: Live }) {
 }
 
 const ALSO: [string, React.ReactNode][] = [
-  ["Orders after hours", "Place one when the market's closed and it fills at 9:16 AM the next trading day."],
-  ["Booked and open profit", "Closed trades and open ones are counted separately."],
-  ["CSV export", "Download your order history."],
-  ["MCP server", "An AI assistant can look up NSE prices through it."],
-  ["Add to home screen", "On a phone, it opens like an app."],
+  ["Orders after hours", "They fill at 9:16 AM the next trading day."],
+  ["Booked and open profit", "Shown separately."],
+  ["CSV export", "Your full order history."],
+  ["MCP server", "For Claude, ChatGPT, Cursor and other AI apps."],
+  ["Add to home screen", "Opens like an app on phones."],
   [
     "Open source",
     <>
-      MIT licence. The code is{" "}
+      MIT licence,{" "}
       <a href="https://github.com/h0i5/foursight" target="_blank" rel="noopener noreferrer" className="text-brand font-semibold hover:underline underline-offset-4">
         on GitHub
       </a>

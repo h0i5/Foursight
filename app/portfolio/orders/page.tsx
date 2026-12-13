@@ -118,7 +118,7 @@ function OrdersPageInner() {
           )}
         </div>
       ) : (
-        <Empty title="No orders yet" body="When you buy or sell, each trade shows up here." action="Explore stocks" href="/stocks" />
+        <Empty title="No orders yet" action="Explore stocks" href="/stocks" />
       )}
       </Hold>
       </AutoHeight>

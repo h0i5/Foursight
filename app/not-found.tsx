@@ -9,7 +9,6 @@ export default function NotFound() {
     <StatusScreen
       eyebrow="404"
       title="There's no page here"
-      body="The link may be old, or the address has a typo."
       actions={
         <>
           <HomeButton>Go home</HomeButton>
