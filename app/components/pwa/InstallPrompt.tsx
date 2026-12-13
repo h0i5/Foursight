@@ -110,9 +110,11 @@ export function useInstallMode(): "prompt" | "ios" | null {
   const mounted = useMounted();
   const offered = useSyncExternalStore(onInstallChange, () => installOffer() !== null, () => false);
   if (!mounted || isStandalone()) return null;
+  if (PREVIEW) return "prompt";
   return offered ? "prompt" : isIOS() ? "ios" : null;
 }
 
+const PREVIEW = true; // preview branch only
 const RECEIPT_SHOWN = "fs_install_receipt_shown";
 
 /**

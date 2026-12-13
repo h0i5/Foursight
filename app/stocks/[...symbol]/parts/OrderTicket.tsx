@@ -60,7 +60,7 @@ export function OrderTicket({
   const action = useAction({ hold: 520 });
   const busy = action.phase !== "idle";
   // After an order goes through, the form gives way to a receipt in the same space.
-  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [receipt, setReceipt] = useState<Receipt | null>({ side: "BUY", qty: 2, symbol, price: ltp, queued: false }); // preview only
   const form = useRef<HTMLFormElement>(null);
   const [height, setHeight] = useState<number>();
 
