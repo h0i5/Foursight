@@ -76,7 +76,7 @@ export function ConnectAgentCard({ className }: { className?: string }) {
         type="button"
         onClick={close}
         aria-label="Not now"
-        className="hit -mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="hit grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
       >
         <X className="h-4 w-4" />
       </button>
