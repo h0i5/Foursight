@@ -3,8 +3,22 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 
-/** Copies text and says so for two seconds. The label keeps its width so nothing moves. */
-export function CopyButton({ text, label = "Copy", className }: { text: string; label?: string; className?: string }) {
+/**
+ * Copies text and says so for two seconds. The label keeps its width so nothing moves.
+ * `compact` shows just the icon on phones (the label stays for screen readers), so the
+ * button fits beside an address or in the corner of a code box without covering it.
+ */
+export function CopyButton({
+  text,
+  label = "Copy",
+  compact = false,
+  className,
+}: {
+  text: string;
+  label?: string;
+  compact?: boolean;
+  className?: string;
+}) {
   const [done, setDone] = useState(false);
   async function copy() {
     try {
@@ -18,14 +32,15 @@ export function CopyButton({ text, label = "Copy", className }: { text: string; 
       type="button"
       onClick={copy}
       className={cn(
-        "hit inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
+        "hit inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
+        compact && "max-sm:w-9 max-sm:justify-center max-sm:px-0",
         done ? "bg-brand/10 text-brand" : "bg-foreground text-background hover:bg-foreground/85",
         className,
       )}
       aria-live="polite"
     >
       {done ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-      <span className="grid">
+      <span className={cn("grid", compact && "max-sm:sr-only")}>
         <span className={cn("col-start-1 row-start-1", done && "invisible")}>{label}</span>
         <span className={cn("col-start-1 row-start-1", !done && "invisible")}>Copied</span>
       </span>
