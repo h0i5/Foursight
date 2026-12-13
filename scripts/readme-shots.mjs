@@ -170,15 +170,8 @@ async function shoot() {
   fs.mkdirSync(OUT, { recursive: true });
 
   // [name, path, signed in, devices], as the README uses them.
-  const PAGES = [
-    ["landing", "/", false, ["desktop"]],
-    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
-  ];
+  // Branch readme-shots/shareholding-pie: shareholding chart styles only.
+  const PAGES = ["now"].map((s) => [`shareholding-${s}`, `/preview/shareholding/${s}`, false, ["desktop", "phone"]]);
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
     phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, width: 780, isMobile: true, hasTouch: true },
@@ -224,7 +217,7 @@ async function shoot() {
           await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
         } catch {}
         await page.waitForTimeout(3500);
-        const png = await page.screenshot();
+        const png = await page.screenshot({ fullPage: true });
         const file = `${OUT}/${name}-${device}-${theme}.webp`;
         await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
         console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
