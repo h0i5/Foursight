@@ -530,8 +530,6 @@ function Faq() {
 
 /* ─── Proof, the tour and the smaller features ───────────────────────── */
 
-/** Accounts on Foursight, rounded down. */
-
 function Proof({ className }: { className?: string }) {
   return (
     <p className={cn("text-sm text-muted-foreground", className)}>
