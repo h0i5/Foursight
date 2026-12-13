@@ -937,3 +937,6 @@ html[data-letter~="split"] .hl-a { font-weight: 800; }
 html[data-letter~="split"] .hl-b { font-weight: 400; }
 html[data-letter~="press"] .hero-letter { filter: url(#fs-press-light); }
 html.dark[data-letter~="press"] .hero-letter { filter: url(#fs-press-dark); color: rgb(236 230 214); }
+/* weight mixes: <html data-letter="press w" style="--hl-a:800;--hl-b:600"> */
+html[data-letter~="w"] .hl-a { font-weight: var(--hl-a); }
+html[data-letter~="w"] .hl-b { font-weight: var(--hl-b); }

@@ -17,11 +17,16 @@ const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, width: 780, isMobile: true, hasTouch: true },
 };
+// [file name, data-letter, first-line weight, second-line weight]
 const VARIANTS = [
-  ["0-now", ""],
-  ["1-split", "split"],
-  ["2-press", "press"],
-  ["3-both", "split press"],
+  ["a-800-800", "press w", 800, 800],
+  ["b-700-700", "press w", 700, 700],
+  ["c-600-600", "press w", 600, 600],
+  ["d-800-700", "press w", 800, 700],
+  ["e-800-600", "press w", 800, 600],
+  ["f-800-500", "press w", 800, 500],
+  ["g-700-500", "press w", 700, 500],
+  ["h-800-400", "press w", 800, 400],
 ];
 
 const browser = await chromium.launch();
@@ -49,11 +54,13 @@ for (const [name, path] of PAGES) {
         await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
       } catch {}
       await page.waitForTimeout(3000);
-      for (const [vname, v] of VARIANTS) {
-        await page.evaluate((v) => {
-          if (v) document.documentElement.setAttribute("data-letter", v);
-          else document.documentElement.removeAttribute("data-letter");
-        }, v);
+      for (const [vname, v, wa, wb] of VARIANTS) {
+        await page.evaluate(([v, wa, wb]) => {
+          const h = document.documentElement;
+          h.setAttribute("data-letter", v);
+          h.style.setProperty("--hl-a", String(wa));
+          h.style.setProperty("--hl-b", String(wb));
+        }, [v, wa, wb]);
         await page.waitForTimeout(600);
         const png = await page.screenshot();
         const file = `${OUT}/${name}-${device}-${theme}-${vname}.webp`;
