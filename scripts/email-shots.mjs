@@ -20,8 +20,6 @@ const DEVICES = {
 const SHOTS = [
   ["filings-phone", "/stocks/RELIANCE", true, "phone", false, "tab:Filings"],
   ["shareholding-phone", "/stocks/RELIANCE", true, "phone", false, "tab:Shareholding"],
-  ["ticket-phone", "/stocks/INFY", true, "phone", false, "buy"],
-  ["receipt-phone", "/stocks/INFY", true, "phone", false, "receipt"],
 ];
 const THEMES = (process.env.THEMES ?? "light").split(",");
 
@@ -69,7 +67,15 @@ for (const [name, path, signedIn, device, full, action] of SHOTS) {
         await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
         await page.waitForTimeout(3000);
         // Scroll the tabs to the top so the content starts the shot.
-        await page.getByRole("tablist").first().evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 70));
+        // The chart's range buttons are a tablist too, so scroll to the one holding this tab.
+        const top = device === "phone" ? 60 : 70;
+        await page
+          .getByRole("tab", { name: action.slice(4) })
+          .first()
+          .evaluate((el, top) => {
+            const list = el.closest('[role="tablist"]') ?? el;
+            window.scrollTo(0, list.getBoundingClientRect().top + window.scrollY - top);
+          }, top);
         await page.waitForTimeout(800);
       } else if (action === "buy" || action === "receipt") {
         await page.getByRole("button", { name: "Buy", exact: true }).last().click({ timeout: 8000 });
