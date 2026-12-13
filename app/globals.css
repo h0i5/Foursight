@@ -787,3 +787,131 @@ form > label {
   background-clip: text;
   color: transparent;
 }
+
+/* ─── Depth ─────────────────────────────────────────────────────────────
+   Light comes from above. Things you press are raised: a lighter top, a 1px
+   light edge on top, a darker rim at the bottom. Things you type into are sunk:
+   a soft shadow inside the top edge. Surfaces lift only a little.
+   Solid brand and red buttons (Buy, Sell, Sign up) get the bold level, in the
+   style of Spotmarket's waitlist button: grain, a ring and a small ledge that
+   the press closes. Everything else stays subtle. No hover lift, only press.
+   ────────────────────────────────────────────────────────────────────────── */
+:root {
+  --d-edge: 255 255 255;           /* the light edge on top of raised things */
+  --d-ink: 10 11 13;               /* shadows in light mode */
+  --d-press: cubic-bezier(0.32, 0.72, 0, 1);
+  /* subtle level */
+  --d-lift: 0.10; --d-sink: 0.06; --d-hi: 0.22; --d-rim: 0.10; --d-ring: 0.10; --d-text: 0.10;
+  --d-ledge: 0px; --d-ledge-a: 0; --d-drop-y: 2px; --d-drop-b: 6px; --d-drop-a: 0.16;
+  --d-n-lift: 0.55; --d-n-hi: 0.70; --d-n-ring: 0.06; --d-n-ledge: 0; --d-n-drop: 0.10;
+  --d-well: 0.07; --d-well-ring: 0.03; --d-well-lip: 0.60;
+  --d-card-line: 0.07; --d-card-lift: 0; --d-card-hi: 0; --d-card-drop: 0.08;
+  --d-bar-hi: 0.50; --d-bar-drop: 0.18; --d-pill-ring: 0;
+}
+.dark {
+  --d-ink: 0 0 0;
+  --d-lift: 0.12; --d-sink: 0.10; --d-hi: 0.30; --d-rim: 0.18; --d-ring: 0.35; --d-text: 0.10; --d-drop-a: 0.45;
+  --d-n-lift: 0.04; --d-n-hi: 0.07; --d-n-ring: 0.05; --d-n-drop: 0.40;
+  --d-well: 0.45; --d-well-ring: 0.03; --d-well-lip: 0.04;
+  --d-card-line: 0.08; --d-card-lift: 0.025; --d-card-hi: 0.06; --d-card-drop: 0.50;
+  --d-bar-hi: 0.08; --d-bar-drop: 0.70;
+}
+
+/* Raised, bold: solid buttons (brand and red) */
+html .btn-primary,
+html .btn-danger {
+  --d-lift: 0.24; --d-sink: 0.06; --d-hi: 0.40; --d-rim: 0.18; --d-ring: 0.16; --d-text: 0.18;
+  --d-ledge: 2px; --d-ledge-a: 0.30; --d-drop-y: 6px; --d-drop-b: 14px; --d-drop-a: 0.22;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    linear-gradient(180deg, rgb(255 255 255 / var(--d-lift)) 0%, rgb(255 255 255 / 0) 55%, rgb(var(--d-ink) / var(--d-sink)) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--d-edge) / var(--d-hi)),
+    inset 0 -1px 0 rgb(var(--d-ink) / var(--d-rim)),
+    0 0 0 1px rgb(var(--d-ink) / var(--d-ring)),
+    0 var(--d-ledge) 0 0 rgb(var(--d-ink) / var(--d-ledge-a)),
+    0 var(--d-drop-y) var(--d-drop-b) -2px rgb(var(--d-ink) / var(--d-drop-a));
+  text-shadow: 0 1px 0 rgb(var(--d-ink) / var(--d-text));
+  transition: color 150ms, background-color 150ms, box-shadow 120ms var(--d-press), transform 120ms var(--d-press);
+}
+html.dark .btn-primary,
+html.dark .btn-danger {
+  --d-lift: 0.24; --d-sink: 0.16; --d-hi: 0.45; --d-rim: 0.25; --d-ring: 0.55; --d-text: 0.16; --d-ledge-a: 0.55; --d-drop-a: 0.6;
+}
+html .btn-primary:hover,
+html .btn-danger:hover { filter: brightness(1.04); }
+html .btn-primary:active,
+html .btn-danger:active {
+  transform: translateY(var(--d-ledge)) scale(0.98);
+  filter: brightness(0.97);
+  box-shadow:
+    inset 0 1px 2px rgb(var(--d-ink) / 0.22),
+    0 0 0 1px rgb(var(--d-ink) / var(--d-ring)),
+    0 0 0 0 rgb(var(--d-ink) / 0);
+}
+/* Dark text on the bright mint in dark mode: a light text shadow reads better. */
+html.dark .btn-primary { text-shadow: 0 1px 0 rgb(255 255 255 / calc(var(--d-text) * 1.4)); }
+
+/* Raised, subtle: neutral buttons, the +/- steppers, the selected pill in a switch */
+html .btn-secondary,
+html .btn-outline,
+html .btn-raise,
+html .seg-solid > .seg-pill {
+  background-image: linear-gradient(180deg, rgb(var(--d-edge) / var(--d-n-lift)), rgb(var(--d-edge) / 0) 70%);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--d-edge) / var(--d-n-hi)),
+    0 0 0 1px rgb(var(--foreground) / var(--d-n-ring)),
+    0 var(--d-ledge) 0 0 rgb(var(--foreground) / var(--d-n-ledge)),
+    0 var(--d-drop-y) var(--d-drop-b) -3px rgb(var(--d-ink) / var(--d-n-drop));
+  transition: color 150ms, background-color 150ms, box-shadow 120ms var(--d-press), transform 120ms var(--d-press);
+}
+html .btn-outline { border-color: transparent; }
+html .btn-secondary:active,
+html .btn-outline:active,
+html .btn-raise:active {
+  transform: scale(0.98);
+  box-shadow: inset 0 1px 2px rgb(var(--d-ink) / 0.12), 0 0 0 1px rgb(var(--foreground) / var(--d-n-ring));
+}
+html.dark .seg-solid > .seg-pill { background-color: rgb(46 49 56); }
+
+/* Sunk: the switch track, the share count, search */
+html .seg-solid,
+html .well {
+  box-shadow:
+    inset 0 1px 2px rgb(var(--d-ink) / var(--d-well)),
+    inset 0 0 0 1px rgb(var(--foreground) / var(--d-well-ring)),
+    0 1px 0 rgb(var(--d-edge) / var(--d-well-lip));
+}
+
+/* Surfaces: index cards lift a little, with a light top edge in the dark */
+html .depth-card {
+  border-color: rgb(var(--foreground) / var(--d-card-line));
+  background-image: linear-gradient(180deg, rgb(var(--d-edge) / var(--d-card-lift)), rgb(var(--d-edge) / 0) 40%);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--d-edge) / var(--d-card-hi)),
+    0 1px 2px rgb(var(--d-ink) / calc(var(--d-card-drop) * 0.6)),
+    0 8px 24px -10px rgb(var(--d-ink) / var(--d-card-drop));
+}
+
+/* The capsule bar: a light top edge, and the selected tab inside it */
+html .tab-bar,
+html.dark .tab-bar {
+  box-shadow:
+    inset 0 1px 0 rgb(var(--d-edge) / var(--d-bar-hi)),
+    inset 0 0 0 1px rgb(var(--foreground) / 0.07),
+    0 12px 32px -8px rgb(var(--d-ink) / var(--d-bar-drop)),
+    0 2px 6px rgb(var(--d-ink) / 0.06);
+}
+html .tab-bar-pill span,
+html.dark .tab-bar-pill span {
+  box-shadow: inset 0 1px 0 rgb(var(--d-edge) / var(--d-n-hi)), 0 0 0 1px rgb(var(--brand) / var(--d-pill-ring));
+}
+
+/* Toasts get the same light edge on top. */
+html .toast { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 10px 30px rgb(10 11 13 / 0.22), 0 2px 6px rgb(10 11 13 / 0.12); }
+html.dark .toast { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 30px rgb(0 0 0 / 0.5); }
+
+@media (prefers-reduced-motion: reduce) {
+  html .btn:active,
+  html .btn-raise:active { transform: none; }
+}

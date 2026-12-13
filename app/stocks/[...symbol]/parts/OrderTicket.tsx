@@ -156,7 +156,7 @@ export function OrderTicket({
             type="button"
             aria-label="One less"
             onClick={() => setQty((q) => Math.max(1, q - 1))}
-            className="h-12 w-12 shrink-0 grid place-items-center rounded-full bg-muted hover:bg-foreground/10"
+            className="btn-raise h-12 w-12 shrink-0 grid place-items-center rounded-full bg-muted hover:bg-foreground/10"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -166,13 +166,13 @@ export function OrderTicket({
             inputMode="numeric"
             value={qty || ""}
             onChange={(e) => setQty(Math.min(MAX_ORDER_QUANTITY, Math.max(0, Math.floor(Number(e.target.value.replace(/\D/g, "")) || 0))))}
-            className="num h-12 flex-1 min-w-0 text-center text-2xl font-semibold rounded-full bg-muted outline-none focus:ring-2 focus:ring-brand/40"
+            className="well num h-12 flex-1 min-w-0 text-center text-2xl font-semibold rounded-full bg-muted outline-none focus:ring-2 focus:ring-brand/40"
           />
           <button
             type="button"
             aria-label="One more"
             onClick={() => setQty((q) => Math.min(MAX_ORDER_QUANTITY, q + 1))}
-            className="h-12 w-12 shrink-0 grid place-items-center rounded-full bg-muted hover:bg-foreground/10"
+            className="btn-raise h-12 w-12 shrink-0 grid place-items-center rounded-full bg-muted hover:bg-foreground/10"
           >
             <Plus className="h-4 w-4" />
           </button>
