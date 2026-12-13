@@ -16,6 +16,7 @@ import { getMovers, getWatchlist, removeFromWatchlist, type Mover, type WatchIte
 import { pct, price } from "@/app/lib/format";
 import { Section } from "@/app/components/ds/Section";
 import { companyName } from "@/app/lib/names";
+import { LoadError } from "@/app/components/ds/LoadError";
 import { rememberFollow, saveWatchlist } from "@/app/lib/watch-cache";
 
 function WatchlistPageInner() {
@@ -27,14 +28,17 @@ function WatchlistPageInner() {
       .then((m) => setMovers([...m.gainers, ...m.losers]))
       .catch(() => setMovers([]));
   }, []);
+  // A failed load says so, with a retry, instead of showing an empty list.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     getWatchlist()
       .then((xs) => {
         setItems(xs);
         saveWatchlist(xs.map((x) => x.symbol));
       })
-      .catch(() => setItems([]));
-  }, []);
+      .catch(() => setFailed(true));
+  }, [attempt]);
 
   async function remove(symbol: string) {
     const before = items;
@@ -82,8 +86,16 @@ function WatchlistPageInner() {
         <div className="min-w-0">
           {/* While loading, the line under the title is held with a space so the list doesn't move. */}
           <PageTitle sub={items === null ? "\u00a0" : count && (today ? `${count} · ${today} today` : count)}>Watchlist</PageTitle>
-          <Hold id="watch-list" ready={!!items} fallback={<RowSkeleton rows={6} hold="watch-list" />}>
-          {items?.length ? (
+          <Hold id="watch-list" ready={!!items || failed} fallback={<RowSkeleton rows={6} hold="watch-list" />}>
+          {failed && !items ? (
+            <LoadError
+              what="your watchlist"
+              onRetry={() => {
+                setFailed(false);
+                setAttempt((n) => n + 1);
+              }}
+            />
+          ) : items?.length ? (
             <div>
               {items.map((w, i) => (
                 <Reveal key={w.symbol} show={!leaving.has(w.symbol)} className={cn(i > 0 && "border-t border-border")}>

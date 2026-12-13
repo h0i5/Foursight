@@ -2,14 +2,13 @@
 import { usernameRegex } from "../components/regexHandlers";
 import { useState, useEffect, Suspense } from "react";
 import { login } from "@/app/lib/api";
-import { cookieOptions } from "@/app/lib/session";
+import { parseJwt, saveSession } from "@/app/lib/session";
 import { AuthShell, AuthLink, Field, Or } from "@/app/components/ds/Auth";
 import { GoogleSignIn } from "@/app/components/ds/GoogleSignIn";
 import { TurnstileBox, useTurnstile } from "@/app/components/ds/Turnstile";
 import { Button } from "@/app/components/ds/Button";
 import { useRouter, useSearchParams } from "next/navigation";
 var crypto = require("crypto");
-import { setCookie } from "cookies-next";
 import Loading from "../components/Loading";
 import { ActionLabel } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
@@ -72,7 +71,15 @@ function LoginContent() {
     if (results?.status === 200) {
       // The button's tick says it worked; the dashboard follows.
       setSignedIn(true);
-      setCookie("token", results.data.token, cookieOptions(results.data.token));
+      // All the session cookies, as Google sign-in sets them: the profile cache is keyed by
+      // the client ID, and without it Settings and the menu couldn't show the account.
+      const claims = parseJwt(results.data.token);
+      saveSession({
+        token: results.data.token,
+        clientID: String(results.data.clientID ?? claims?.clientID ?? ""),
+        username: String(claims?.username ?? username),
+        email: typeof claims?.email === "string" ? claims.email : null,
+      });
       router.push(takeAfterSignIn());
     } else if (results?.status === 401) {
       toast.error({ title: "Wrong username or password" });

@@ -248,8 +248,6 @@ function SettingsInner() {
   const saved = useProfile();
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const fedcm = useSyncExternalStore(noSubscribe, hasFedCM, () => false);
-  const [sheet, setSheet] = useState<"profile" | "password" | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -262,10 +260,27 @@ function SettingsInner() {
   }, [attempt]);
 
   const profile = saved === "pending" ? null : saved;
-  if (!profile) {
-    if (!loaded) return <SettingsSkeleton />;
-    return <LoadError what="your settings" onRetry={() => setAttempt((n) => n + 1)} />;
-  }
+
+  // Only your own details depend on the profile. Apps and agents and About load on their
+  // own, so a failed profile request shows its retry here and leaves the rest working.
+  return (
+    <div className="space-y-10">
+      {profile ? (
+        <ProfileSettings profile={profile} />
+      ) : loaded ? (
+        <LoadError what="your profile" onRetry={() => setAttempt((n) => n + 1)} />
+      ) : (
+        <SettingsSkeleton />
+      )}
+      <Connections />
+      <About />
+    </div>
+  );
+}
+
+function ProfileSettings({ profile }: { profile: Profile }) {
+  const fedcm = useSyncExternalStore(noSubscribe, hasFedCM, () => false);
+  const [sheet, setSheet] = useState<"profile" | "password" | null>(null);
 
   // Saves show on the control itself (a tick on Save, the switch or picture changing), so
   // only a failure gets a toast.
@@ -284,7 +299,7 @@ function SettingsInner() {
     : "You can change it once every 30 days.";
 
   return (
-    <div className="space-y-10">
+    <>
       <section className="flex items-center gap-4 h-14">
         <UserAvatar profile={profile} size={56} />
         <div className="min-w-0 flex-1">
@@ -320,10 +335,6 @@ function SettingsInner() {
           />
         </Row>
       </Group>
-
-      <Connections />
-
-      <About />
 
       <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title="Edit profile">
         <div className="divide-y divide-border">
@@ -375,7 +386,7 @@ function SettingsInner() {
           }}
         />
       </Sheet>
-    </div>
+    </>
   );
 }
 

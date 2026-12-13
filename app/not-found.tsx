@@ -1,4 +1,5 @@
 import { LinkButton } from "@/app/components/ds/Button";
+import { HomeButton } from "@/app/components/ds/HomeLink";
 import { StatusScreen } from "@/app/components/ds/StatusScreen";
 
 export const metadata = { title: "Page not found", robots: { index: false } };
@@ -11,7 +12,7 @@ export default function NotFound() {
       body="The link may be old, or the address has a typo."
       actions={
         <>
-          <LinkButton href="/">Go home</LinkButton>
+          <HomeButton>Go home</HomeButton>
           <LinkButton href="/stocks" variant="secondary">
             Explore stocks
           </LinkButton>

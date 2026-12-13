@@ -10,6 +10,7 @@ import { RowSkeleton, SkeletonText } from "@/app/components/ds/Skeleton";
 import { Hold } from "@/app/components/ds/Hold";
 import { Change } from "@/app/components/ds/Change";
 import { Empty } from "@/app/components/ds/Empty";
+import { RetryRow } from "@/app/components/ds/LoadError";
 import {
   getAccount,
   getIndices,
@@ -58,24 +59,39 @@ export default function DashboardPage() {
   const [caps, setCaps] = useState<MarketCapRow[] | null>(null);
   const [watch, setWatch] = useState<WatchItem[] | null>(null);
   const [cap, setCap] = useState<CapBucket>("large");
+  // Each section loads on its own; one that fails shows its own Try again.
+  const [failed, setFailed] = useState<Partial<Record<"sum" | "movers" | "caps" | "watch", boolean>>>({});
+  const fail = (k: keyof typeof failed) => () => setFailed((f) => ({ ...f, [k]: true }));
+  const retry = (k: keyof typeof failed, load: () => void) => () => {
+    setFailed((f) => ({ ...f, [k]: false }));
+    load();
+  };
 
-  useEffect(() => {
-    setTokenName(username());
-    setHello(greeting());
+  const loadSum = () =>
     Promise.all([getAccount(0), getProfit().catch(() => null)])
       .then(([a, p]) => setSum(summarize(a, p)))
-      .catch(() => {});
-    getIndices().then(setIndices).catch(() => setIndices([]));
-    // Today's line for each index card; no sign-in or database reads.
-    INDICES.forEach((x) => getIndexDay(x.id).then((pts) => setIndexDays((d) => ({ ...d, [x.id]: pts }))));
-    getMoversByCap().then(setMovers).catch(() => {});
-    getMarketCapLeaders().then(setCaps).catch(() => setCaps([]));
+      .catch(fail("sum"));
+  const loadMovers = () => getMoversByCap().then(setMovers).catch(fail("movers"));
+  const loadCaps = () => getMarketCapLeaders().then(setCaps).catch(fail("caps"));
+  const loadWatch = () =>
     getWatchlist()
       .then((xs) => {
         setWatch(xs);
         saveWatchlist(xs.map((x) => x.symbol));
       })
-      .catch(() => setWatch([]));
+      .catch(fail("watch"));
+
+  useEffect(() => {
+    setTokenName(username());
+    setHello(greeting());
+    loadSum();
+    getIndices().then(setIndices).catch(() => setIndices([]));
+    // Today's line for each index card; no sign-in or database reads.
+    INDICES.forEach((x) => getIndexDay(x.id).then((pts) => setIndexDays((d) => ({ ...d, [x.id]: pts }))));
+    loadMovers();
+    loadCaps();
+    loadWatch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
 
@@ -100,6 +116,8 @@ export default function DashboardPage() {
                   <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground" />
                 </span>
               </Link>
+            ) : failed.sum ? (
+              <RetryRow what="Your balance" onRetry={retry("sum", loadSum)} className="mt-2" />
             ) : (
               // Same boxes as the loaded link above: an inline block with the big number and one line.
               <span aria-hidden className="inline-block mt-2">
@@ -125,6 +143,9 @@ export default function DashboardPage() {
               ]}
             />
             {/* Gainers and losers side by side on laptops, one under the other on phones. */}
+            {failed.movers && !movers ? (
+              <RetryRow what="Today's movers" onRetry={retry("movers", loadMovers)} />
+            ) : (
             <AutoHeight>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
               {(
@@ -149,6 +170,7 @@ export default function DashboardPage() {
               })}
             </div>
             </AutoHeight>
+            )}
           </Section>
 
           {/* Market cap */}
@@ -160,7 +182,9 @@ export default function DashboardPage() {
                 <span className="text-right">Today</span>
                 <span className="text-right">Market cap</span>
               </div>
-              {!caps ? (
+              {failed.caps && !caps ? (
+                <RetryRow what="The biggest companies" onRetry={retry("caps", loadCaps)} />
+              ) : !caps ? (
                 <RowSkeleton rows={CAPS} />
               ) : (
                 caps.slice(0, CAPS).map((r) => (
@@ -186,8 +210,10 @@ export default function DashboardPage() {
         <aside>
           <div className="lg:sticky lg:top-24">
             <Section title="Watchlist" action="Edit" href="/watchlist">
-              <Hold id="home-watch" ready={!!watch} fallback={<RowSkeleton rows={4} hold="home-watch" />}>
-                {watch?.length ? (
+              <Hold id="home-watch" ready={!!watch || !!failed.watch} fallback={<RowSkeleton rows={4} hold="home-watch" />}>
+                {failed.watch && !watch ? (
+                  <RetryRow what="Your watchlist" onRetry={retry("watch", loadWatch)} />
+                ) : watch?.length ? (
                   watch.slice(0, 8).map((w) => <StockRow key={w.symbol} {...w} name={companyName(w.symbol)} />)
                 ) : (
                   <Empty title="Nothing here yet" body="Tap the star on any stock to follow it here." action="Explore stocks" href="/stocks" />

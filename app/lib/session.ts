@@ -44,6 +44,18 @@ export function username(): string {
 }
 
 /**
+ * The signed-in account's client ID, from the token itself. Every sign-in path sets the
+ * token, but password sign-in used to set only the token cookie, so the separate clientID
+ * cookie can be missing for a perfectly good session. The token is the one to trust.
+ */
+export function sessionClientId(): string {
+  const token = getCookie("token") as string | undefined;
+  const fromToken = parseJwt(token)?.clientID;
+  if (typeof fromToken === "string" && fromToken) return fromToken;
+  return token ? String(getCookie("clientID") ?? "") : "";
+}
+
+/**
  * Options for the sign-in cookies: they expire with the token, go only over HTTPS on the
  * live site, and aren't sent when another site links or posts here (SameSite=Lax).
  */
