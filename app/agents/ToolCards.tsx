@@ -2,7 +2,6 @@ import { Check } from "lucide-react";
 import { AppTile, FoursightTile } from "@/app/components/agents/AppTile";
 import { appNamed } from "@/app/lib/agent/apps";
 import { TOOL_GROUPS } from "@/app/lib/agent/connect";
-import { cn } from "@/app/lib/utils";
 
 const claude = appNamed("Claude")!;
 const chatgpt = appNamed("ChatGPT")!;
@@ -15,7 +14,7 @@ const SUMMARY: Record<string, string> = {
 /** What a read looks like from inside a chat: a question, the tool it calls, the answer. */
 function ReadStage() {
   return (
-    <div className="stage-dots flex h-full flex-col justify-center gap-2.5 p-5">
+    <div className="stage-dots flex h-full flex-col justify-center gap-2.5 p-4">
       <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-foreground px-3.5 py-2 text-[13px] text-background">
         How did my portfolio do today?
       </div>
@@ -41,21 +40,21 @@ function ReadStage() {
  */
 function TradeStage() {
   return (
-    <div className="brand-panel flex h-full flex-col items-center justify-center gap-3 p-5">
+    <div className="brand-panel flex h-full flex-col items-center justify-center gap-3 p-4">
       <div className="flex rounded-full bg-background/70 p-0.5 text-[11px] font-medium shadow-[0_0_0_1px_rgb(var(--border))]">
         <span className="rounded-full px-2.5 py-1 text-muted-foreground">Autopilot</span>
         <span className="rounded-full bg-background px-2.5 py-1 text-foreground shadow-sm">Confirm in chat</span>
       </div>
-      <div className="w-full max-w-[250px] rounded-2xl bg-background p-3.5 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.45)]">
-        <div className="flex items-center gap-2">
+      <div className="w-full max-w-[248px] rounded-2xl bg-background p-2 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.45)]">
+        <div className="flex items-center gap-2 px-1.5 pt-1.5">
           <AppTile app={chatgpt} size={24} />
           <span className="text-[13px] font-semibold">Place this order?</span>
         </div>
-        <div className="mt-2.5 flex items-baseline justify-between text-[13px]">
+        <div className="mt-2 flex items-baseline justify-between px-1.5 text-[13px]">
           <span className="font-semibold">Buy 5 TCS</span>
           <span className="text-muted-foreground">at market</span>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2 text-[12px] font-medium">
+        <div className="mt-3 grid grid-cols-2 gap-1.5 text-[12px] font-medium">
           <span className="rounded-lg bg-muted py-1.5 text-center">Decline</span>
           <span className="rounded-lg bg-foreground py-1.5 text-center text-background">Confirm</span>
         </div>
@@ -74,10 +73,10 @@ export function ToolCards() {
         const Stage = STAGE[g.title] ?? ReadStage;
         return (
           <article key={g.title} className="flex flex-col overflow-hidden rounded-3xl bg-muted/60 p-2">
-            <div aria-hidden className={cn("h-[188px] overflow-hidden rounded-[18px] bg-muted")}>
+            <div aria-hidden className="h-[208px] overflow-hidden rounded-2xl bg-muted">
               <Stage />
             </div>
-            <div className="flex flex-1 flex-col px-4 pb-4 pt-5">
+            <div className="flex flex-1 flex-col p-4">
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="font-display text-lg font-semibold leading-tight">{g.title}</h3>
                 <span className="text-[13px] text-muted-foreground">{g.note}</span>
