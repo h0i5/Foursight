@@ -4,6 +4,7 @@ import { track } from "@/app/lib/analytics";
 import {
   ArrowUpRight,
   BadgeCheck,
+  ChevronRight,
   Briefcase,
   ChartColumn,
   ChartPie,
@@ -24,11 +25,11 @@ import {
 import { getFilings, type Filing } from "@/app/lib/api";
 import { SkeletonText } from "@/app/components/ds/Skeleton";
 import { cn } from "@/app/lib/utils";
+import { drawPage, openFiling, pageText } from "@/app/lib/pdf";
+import { FilingViewer, pagesLabel } from "./FilingViewer";
 
 /** How many filings the tab asks for (the server's most). */
 export const FILINGS_LIMIT = 20;
-/** Rows the skeleton shows while they load. */
-const SKELETON_ROWS = 6;
 
 type State = { available: boolean; filings: Filing[] } | null;
 
@@ -91,28 +92,134 @@ const ICONS: Record<string, LucideIcon> = {
   "Shareholding disclosure": ChartPie,
 };
 
-/** One filing: an icon for its kind, the kind and date, then what it says. Opens the filing on NSE. */
-function FilingRow({ f }: { f: Filing }) {
+/** The kind of filing as an icon on a round tile. */
+function KindIcon({ f }: { f: Filing }) {
   const Icon = ICONS[f.category] ?? FileText;
-  const body = (
+  return (
+    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted">
+      <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+    </span>
+  );
+}
+
+const meta = (f: Filing) => [filedWhen(f.time), f.size].filter(Boolean).join(" · ");
+
+/* ─── Previews: the top of a filing's first real page, like a file manager ─── */
+
+// One PDF at a time, so three previews don't open three downloads at once.
+let queue: Promise<unknown> = Promise.resolve();
+const inTurn = <T,>(job: () => Promise<T>) => {
+  const run = queue.then(job, job);
+  queue = run.catch(() => {});
+  return run;
+};
+
+// Many filings open with a covering letter to the exchanges ("Please find attached a media
+// release..."). When page one only covers a document attached after it, the preview shows
+// page two, where that document starts. A letter that is itself the filing keeps page one.
+const COVER = /\b(please\s+find\s+(attached|enclosed)|(attached|enclosed)\s+here\s*with|we\s+(enclose|attach)|is\s+(attached|enclosed))\b/i;
+
+type Preview = { src: string; pages: number };
+const previews = new Map<string, Promise<Preview>>();
+function previewOf(url: string, width: number) {
+  const key = `${url}@${width}`;
+  if (!previews.has(key))
+    previews.set(
+      key,
+      inTurn(async () => {
+        const doc = await openFiling(url);
+        try {
+          let n = 1;
+          if (doc.numPages > 1 && COVER.test(await pageText(doc, 1))) n = 2;
+          const { src } = await drawPage(doc, n, width);
+          return { src, pages: doc.numPages };
+        } finally {
+          doc.destroy();
+        }
+      }),
+    );
+  const p = previews.get(key)!;
+  p.catch(() => previews.delete(key));
+  return p;
+}
+
+function usePreview(url: string | null, width: number) {
+  const [p, setP] = useState<Preview | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!url) return;
+    let live = true;
+    previewOf(url, width)
+      .then((r) => live && setP(r))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [url, width]);
+  return { p, failed, loading: !!url && !p && !failed };
+}
+
+/** One of the newest filings: a wide tile showing the top half of its page, then its kind and date. */
+function PreviewTile({ f, onOpen }: { f: Filing; onOpen: (f: Filing) => void }) {
+  const { p, failed, loading } = usePreview(f.url, 420);
+  const Icon = ICONS[f.category] ?? FileText;
+  const inner = (
     <>
-      <span className="mt-0.5 h-10 w-10 shrink-0 grid place-items-center rounded-full bg-muted">
-        <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+      <span className="well relative block aspect-[16/9] overflow-hidden rounded-2xl bg-muted transition-colors group-hover:bg-foreground/[0.07]">
+        {f.url && !failed ? (
+          <span className="absolute left-1/2 top-[9%] w-[76%] -translate-x-1/2">
+            {p ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={p.src}
+                alt=""
+                className="w-full rounded-t-[4px] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.12),0_4px_12px_-4px_rgb(0_0_0/0.18)] dark:brightness-[0.9]"
+              />
+            ) : (
+              <span className={cn("block aspect-[1/1.414] rounded-t-[4px] bg-white/90 dark:bg-white/10", loading && "animate-pulse")} />
+            )}
+          </span>
+        ) : (
+          <span className="absolute inset-0 grid place-items-center">
+            <Icon className="h-7 w-7 text-muted-foreground" strokeWidth={1.5} />
+          </span>
+        )}
+        {p && (
+          <span className="absolute bottom-2 right-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium text-muted-foreground backdrop-blur">
+            {pagesLabel(p.pages)}
+          </span>
+        )}
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-3">
-          <span className="font-semibold truncate">{f.category}</span>
-          <span className="ml-auto shrink-0 text-sm text-muted-foreground">{filedWhen(f.time)}</span>
-        </div>
-        {f.summary && <p className="mt-0.5 text-sm text-muted-foreground leading-snug line-clamp-2">{f.summary}</p>}
-      </div>
+      <span className="mt-2.5 block truncate text-[15px] font-semibold">{f.category}</span>
+      <span className="block truncate text-sm text-muted-foreground">{meta(f)}</span>
     </>
   );
-  const cls = "flex gap-3 py-3 row-bleed";
   return f.url ? (
-    <a href={f.url} target="_blank" rel="noopener noreferrer" className={cn(cls, "row-hover")} onClick={() => track("filing-click")}>
+    <button onClick={() => onOpen(f)} data-preview-loading={loading ? "" : undefined} className="group min-w-0 text-left">
+      {inner}
+    </button>
+  ) : (
+    <div className="min-w-0">{inner}</div>
+  );
+}
+
+/** An older filing: its kind, date and size. Opens the viewer. */
+function FilingRow({ f, onOpen }: { f: Filing; onOpen: (f: Filing) => void }) {
+  const body = (
+    <>
+      <KindIcon f={f} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{f.category}</span>
+        <span className="block truncate text-sm text-muted-foreground">{meta(f)}</span>
+      </span>
+      {f.url && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />}
+    </>
+  );
+  const cls = "flex w-full items-center gap-3 py-2.5 text-left row-bleed";
+  return f.url ? (
+    <button onClick={() => onOpen(f)} className={cn(cls, "row-hover")}>
       {body}
-    </a>
+    </button>
   ) : (
     <div className={cls}>{body}</div>
   );
@@ -120,50 +227,71 @@ function FilingRow({ f }: { f: Filing }) {
 
 function FilingSkeleton() {
   return (
-    <div aria-hidden className="flex gap-3 py-3">
-      <span className="mt-0.5 h-10 w-10 shrink-0 rounded-full bg-muted animate-pulse" />
+    <div aria-hidden className="flex items-center gap-3 py-2.5">
+      <span className="h-10 w-10 shrink-0 animate-pulse rounded-full bg-muted" />
       <div className="min-w-0 flex-1">
-        <div className="flex justify-between">
-          <SkeletonText className="font-semibold" bar="w-28" />
-          <SkeletonText className="text-sm" bar="w-12" />
-        </div>
-        <SkeletonText className="mt-0.5 text-sm leading-snug" bar="w-full" />
-        <SkeletonText className="text-sm leading-snug" bar="w-2/3" />
+        <SkeletonText className="font-semibold" bar="w-28" />
+        <SkeletonText className="text-sm" bar="w-20" />
       </div>
     </div>
   );
 }
 
 const MONTH = "pb-1 text-sm font-medium text-muted-foreground";
+/** How many of the newest filings show as previews. */
+const PREVIEWS = 3;
 
-/** The list, grouped by month, with its loading and empty states and a way to the rest on NSE. */
+/** The newest filings as previews, the rest as a list grouped by month, and the viewer. */
 export function FilingsList({ state, symbol }: { state: State; symbol: string }) {
+  const [open, setOpen] = useState<Filing | null>(null);
+  const show = (f: Filing) => {
+    track("filing-click");
+    setOpen(f);
+  };
+
   if (!state) {
     return (
       <div>
-        <SkeletonText className={cn("pt-1", MONTH)} bar="w-20" />
-        {Array.from({ length: SKELETON_ROWS }, (_, i) => (
-          <FilingSkeleton key={i} />
-        ))}
+        <div className="grid grid-cols-1 gap-x-3 gap-y-5 pt-1 sm:grid-cols-3">
+          {Array.from({ length: PREVIEWS }, (_, i) => (
+            <div key={i} aria-hidden className={cn(i > 0 && "hidden sm:block")}>
+              <span className="block aspect-[16/9] animate-pulse rounded-2xl bg-muted" />
+              <SkeletonText className="mt-2.5 text-[15px] font-semibold" bar="w-28" />
+              <SkeletonText className="text-sm" bar="w-20" />
+            </div>
+          ))}
+        </div>
+        <div className="pt-10">
+          {Array.from({ length: 3 }, (_, i) => (
+            <FilingSkeleton key={i} />
+          ))}
+        </div>
       </div>
     );
   }
   if (!state.available) return <p className="py-6 text-muted-foreground">Filings aren&apos;t loading right now.</p>;
   if (state.filings.length === 0) return <p className="py-6 text-muted-foreground">No filings in the past four months.</p>;
 
+  const newest = state.filings.slice(0, PREVIEWS);
   const groups: { month: string; rows: Filing[] }[] = [];
-  for (const f of state.filings) {
+  for (const f of state.filings.slice(PREVIEWS)) {
     const month = monthOf(f.time);
     if (groups.at(-1)?.month === month) groups.at(-1)!.rows.push(f);
     else groups.push({ month, rows: [f] });
   }
   return (
     <div>
+      <div className="grid grid-cols-1 gap-x-3 gap-y-5 pt-1 sm:grid-cols-3">
+        {newest.map((f) => (
+          <PreviewTile key={f.id} f={f} onOpen={show} />
+        ))}
+      </div>
+      {groups.length > 0 && <h3 className="pb-1 pt-10 text-[17px] font-semibold">Earlier</h3>}
       {groups.map((g) => (
-        <section key={g.month} aria-label={g.month} className="pt-6 first:pt-1">
+        <section key={g.month} aria-label={g.month} className="pt-4 first:pt-1">
           <h3 className={MONTH}>{g.month}</h3>
           {g.rows.map((f) => (
-            <FilingRow key={f.id} f={f} />
+            <FilingRow key={f.id} f={f} onOpen={show} />
           ))}
         </section>
       ))}
@@ -171,10 +299,11 @@ export function FilingsList({ state, symbol }: { state: State; symbol: string })
         href={`https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(symbol)}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+        className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         All filings on NSE <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
       </a>
+      {open && <FilingViewer f={open} symbol={symbol} onClose={() => setOpen(null)} />}
     </div>
   );
 }

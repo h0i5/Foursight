@@ -38,6 +38,7 @@ export type EventName =
   | "chart-type"
   | "filings-open"
   | "filing-click"
+  | "filing-ask-ai"
   | "filings-error"
   | "shareholding-open"
   | "movers-cap"
