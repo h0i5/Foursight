@@ -145,12 +145,12 @@ export function Ring({ slices = RELIANCE }: { slices?: Slice[] }) {
 
 /* ─── B. Callouts: ring with a line out to each label, no list ─────── */
 
-function CalloutRing({ slices, W, R, T }: { slices: Slice[]; W: number; R: number; T: number }) {
+function CalloutRing({ slices, W, R, T, small = false }: { slices: Slice[]; W: number; R: number; T: number; small?: boolean }) {
   const H = 2 * R + 84;
   const cx = W / 2, cy = H / 2;
   const a = angles(slices);
-  const elbowR = R + 14;
-  const reach = R + 30; // where each line ends, either side of the centre
+  const elbowR = R + (small ? 10 : 14);
+  const reach = R + (small ? 18 : 30); // where each line ends, either side of the centre
   type L = { i: number; right: boolean; y: number; ax: number; ay: number; ex: number; ey: number };
   const lines: L[] = a.map((s, i) => {
     const [ax, ay] = pt(cx, cy, R + 4, s.mid);
@@ -190,14 +190,14 @@ function CalloutRing({ slices, W, R, T }: { slices: Slice[]; W: number; R: numbe
       </svg>
       {lines.map((l) => {
         const s = slices[l.i];
-        const x = l.right ? cx + reach + 8 : W - (cx - reach - 8);
+        const x = l.right ? cx + reach + 6 : W - (cx - reach - 6);
         return (
           <div
             key={l.i}
             className={cn("absolute -translate-y-1/2 whitespace-nowrap leading-tight", l.right ? "text-left" : "text-right")}
             style={l.right ? { left: x, top: l.y } : { right: x, top: l.y }}
           >
-            <div className="text-sm text-muted-foreground">{s.short}</div>
+            <div className={cn("text-muted-foreground", small ? "text-xs" : "text-sm")}>{s.short}</div>
             <div>
               <span className="num font-semibold">{s.value.toFixed(2)}%</span>
               <span className="num ml-1.5 text-xs text-muted-foreground">{delta(s.value, s.was)}</span>
@@ -214,7 +214,7 @@ export function Callouts({ slices = RELIANCE }: { slices?: Slice[] }) {
     <div>
       <Head />
       <div className="py-2 sm:hidden">
-        <CalloutRing slices={slices} W={358} R={62} T={16} />
+        <CalloutRing slices={slices} W={358} R={52} T={14} small />
       </div>
       <div className="hidden py-4 sm:block">
         <CalloutRing slices={slices} W={560} R={96} T={22} />
@@ -319,22 +319,26 @@ export function FundsRing({ slices = RELIANCE }: { slices?: Slice[] }) {
           </div>
         </div>
       </div>
-      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 sm:gap-x-10">
+      <ul className="mt-6">
         {slices.map((s, i) => (
-          <div key={s.key} className="flex items-baseline gap-3 py-3">
-            <span className={cn("h-2.5 w-2.5 shrink-0 self-center rounded-full", DOT[i])} />
-            <span className="min-w-0 flex-1 truncate">{s.label}</span>
-            <span className="num font-semibold">{s.value.toFixed(2)}%</span>
-            <span className="num w-12 text-right text-sm text-muted-foreground">{delta(s.value, s.was)}</span>
-          </div>
+          <li key={s.key}>
+            <div className="flex items-baseline gap-3 py-3">
+              <span className={cn("h-2.5 w-2.5 shrink-0 self-center rounded-full", DOT[i])} />
+              <span className="min-w-0 flex-1 truncate">{s.label}</span>
+              <span className="num font-semibold">{s.value.toFixed(2)}%</span>
+              <span className="num w-14 text-right text-sm text-muted-foreground">{delta(s.value, s.was)}</span>
+            </div>
+            {s.key === "dii" && (
+              <div className="-mt-1 flex items-baseline gap-3 pb-3 pl-[22px] text-sm text-muted-foreground">
+                <span className="h-[3px] w-2.5 shrink-0 self-center rounded-full bg-foreground/55" />
+                <span className="min-w-0 flex-1 truncate">Mutual funds</span>
+                <span className="num">{MF.toFixed(2)}%</span>
+                <span className="w-14" />
+              </div>
+            )}
+          </li>
         ))}
-        <div className="flex items-baseline gap-3 py-3">
-          <span className="h-[3px] w-2.5 shrink-0 self-center rounded-full bg-foreground/55" />
-          <span className="min-w-0 flex-1 truncate text-muted-foreground">Mutual funds, within DIIs</span>
-          <span className="num font-semibold">{MF.toFixed(2)}%</span>
-          <span className="w-12" />
-        </div>
-      </div>
+      </ul>
       <Foot />
     </div>
   );
