@@ -27,6 +27,7 @@ import { cn } from "@/app/lib/utils";
 import { Connections } from "./Connections";
 import { About } from "./About";
 import { Group, Row, ROW } from "./Rows";
+import { InstallSetting } from "@/app/components/pwa/InstallPrompt";
 import { haptic, hapticsEnabled, hapticsSupported, setHapticsEnabled } from "@/app/lib/haptics";
 
 const sha256 = async (s: string) =>
@@ -144,6 +145,9 @@ function ThisDevice() {
   return (
     <div className="hidden [@media(pointer:coarse)]:block">
       <Group title="This device">
+        <Row label="Home screen app">
+          <InstallSetting />
+        </Row>
         <Row label="Vibration">
           <span className={cn("transition-opacity", buzz == null && "opacity-0 pointer-events-none")}>
             <Switch

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useMounted } from "@/app/hooks/useMounted";
 import { Share, SquarePlus, X } from "lucide-react";
 import { Button } from "@/app/components/ds/Button";
@@ -111,4 +111,81 @@ export function useInstallMode(): "prompt" | "ios" | null {
   const offered = useSyncExternalStore(onInstallChange, () => installOffer() !== null, () => false);
   if (!mounted || isStandalone()) return null;
   return offered ? "prompt" : isIOS() ? "ios" : null;
+}
+
+const RECEIPT_SHOWN = "fs_install_receipt_shown";
+
+/**
+ * One line under an order receipt, touch screens only: the first receipt in this browser
+ * where installing is possible, unless the dashboard row was closed in the last 60 days.
+ */
+export function ReceiptInstall({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  const mode = useInstallMode();
+  // Decided once, when the receipt appears, so the line doesn't vanish while it's read.
+  const [show, setShow] = useState<boolean | null>(null);
+  const [steps, setSteps] = useState(false);
+  useEffect(() => {
+    if (show !== null || !mode) return;
+    let first = false;
+    try {
+      first = !localStorage.getItem(RECEIPT_SHOWN) && !resting();
+      localStorage.setItem(RECEIPT_SHOWN, "1");
+    } catch {}
+    setShow(first);
+  }, [mode, show]);
+
+  if (!mode || !show) return null;
+
+  const close = () => {
+    try {
+      localStorage.setItem(DISMISSED, String(Date.now() + QUIET_DAYS * 864e5));
+    } catch {}
+    setShow(false);
+  };
+  const install = async () => {
+    if (mode === "ios") return setSteps(true);
+    if (await promptInstall()) setShow(false);
+  };
+
+  return (
+    <>
+      <div style={style} className={cn("hidden [@media(pointer:coarse)]:flex w-full items-center gap-3 border-t border-border pt-4 text-left", className)}>
+        <LogoMark size={32} />
+        <p className="min-w-0 flex-1 text-sm font-medium">Trade from your home screen</p>
+        <Button size="sm" variant="secondary" onClick={install}>
+          {mode === "ios" ? "How" : "Install"}
+        </Button>
+        <button
+          type="button"
+          onClick={close}
+          aria-label="Not now"
+          className="hit -mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <InstallSteps open={steps} onClose={() => setSteps(false)} />
+    </>
+  );
+}
+
+/**
+ * The Settings row: Install (or How on iPhone and iPad) where this browser can, Installed
+ * inside the app, and a plain note elsewhere. Empty until mounted, so the row never jumps.
+ */
+export function InstallSetting() {
+  const mounted = useMounted();
+  const mode = useInstallMode();
+  const [steps, setSteps] = useState(false);
+  if (!mounted) return null;
+  if (isStandalone()) return <span className="text-[15px] text-muted-foreground">Installed</span>;
+  if (!mode) return <span className="text-[15px] text-muted-foreground">Not in this browser</span>;
+  return (
+    <>
+      <Button size="sm" variant="secondary" onClick={() => (mode === "ios" ? setSteps(true) : promptInstall())}>
+        {mode === "ios" ? "How" : "Install"}
+      </Button>
+      <InstallSteps open={steps} onClose={() => setSteps(false)} />
+    </>
+  );
 }

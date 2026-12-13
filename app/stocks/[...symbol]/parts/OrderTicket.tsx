@@ -14,6 +14,7 @@ import { rupees, price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { deliveryCharges } from "@/app/lib/charges";
 import { useMarketStatus } from "@/app/hooks/useMarketStatus";
+import { ReceiptInstall } from "@/app/components/pwa/InstallPrompt";
 
 const FIRST_ORDER_CHECKED = "fs:first-order-checked";
 
@@ -294,6 +295,7 @@ function OrderReceipt({ r, style, onDone }: { r: Receipt; style?: React.CSSPrope
           Done
         </Button>
       </div>
+      <ReceiptInstall className="receipt-line mt-6" style={{ animationDelay: "540ms" }} />
     </div>
   );
 }
