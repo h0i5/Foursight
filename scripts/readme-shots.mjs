@@ -163,74 +163,91 @@ if (process.argv[2] === "serve") {
 /* ─── Screenshots ──────────────────────────────────────────────────── */
 
 async function shoot() {
+  // Hover-arrow preview (this branch only): each arrow link at rest and hovered, light and
+  // dark, plus a short clip of the For agents button.
   const { chromium } = await import("playwright");
-  const sharp = (await import("sharp")).default;
+  const { execFileSync } = await import("node:child_process");
   const BASE = process.argv[2] || "http://localhost:3000";
   const OUT = process.argv[3] || "screenshots";
   fs.mkdirSync(OUT, { recursive: true });
-
-  // [name, path, signed in, devices], as the README uses them.
-  const PAGES = [
-    ["landing", "/", false, ["desktop"]],
-    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
-  ];
-  const DEVICES = {
-    desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
-    phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, width: 780, isMobile: true, hasTouch: true },
-  };
-  const ONLY = process.env.SHOTS ? new Set(process.env.SHOTS.split(",")) : null;
-
   const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const TOKEN = `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ username: "demo", clientID: "c-demo", email: "demo@example.com", exp: 4102444800 })}.sig`;
   const host = new URL(BASE).hostname;
   const SESSION = ["token", "clientID", "username", "email"].map((name, i) => ({
-    name,
-    value: [TOKEN, "c-demo", "demo", "demo@example.com"][i],
-    domain: host,
-    path: "/",
-    sameSite: "Lax",
+    name, value: [TOKEN, "c-demo", "demo", "demo@example.com"][i], domain: host, path: "/", sameSite: "Lax",
   }));
-
+  // [name, path, signed in, selector]
+  const TARGETS = [
+    ["agents-button", "/", false, 'a[aria-label="Foursight for agents"]'],
+    ["see-all-stocks", "/", false, 'a[href="/stocks"]:has-text("See all")'],
+    ["signup-cta", "/", false, 'a[href="/signup"]:has-text("Sign up") >> nth=-1'],
+    ["footer-card", "/", false, 'footer a[href="/agents"]'],
+    ["agents-links", "/agents", false, 'a[href="/leaderboard"]:has-text("See the leaderboard")'],
+    ["dashboard-balance", "/dashboard", true, 'a[href="/portfolio"].group'],
+  ];
   const browser = await chromium.launch();
-  for (const [name, path, signedIn, devices] of PAGES) {
-    if (ONLY && !ONLY.has(name)) continue;
-    for (const device of devices) {
-      const d = DEVICES[device];
-      for (const theme of ["light", "dark"]) {
-        const ctx = await browser.newContext({
-          viewport: d.viewport,
-          deviceScaleFactor: d.deviceScaleFactor,
-          isMobile: d.isMobile ?? false,
-          hasTouch: d.hasTouch ?? false,
-          colorScheme: theme,
-          timezoneId: "Asia/Kolkata",
-          locale: "en-IN",
-        });
-        if (signedIn) await ctx.addCookies(SESSION);
-        await ctx.addInitScript((t) => {
-          try {
-            localStorage.setItem("theme", t);
-          } catch {}
-        }, theme);
-        const page = await ctx.newPage();
-        // Analytics and Google sign-in have nothing to show here.
-        await page.route(/\/_vercel\/|accounts\.google\.com|challenges\.cloudflare\.com/, (r) => r.abort());
-        try {
-          await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
-        } catch {}
-        await page.waitForTimeout(3500);
-        const png = await page.screenshot();
-        const file = `${OUT}/${name}-${device}-${theme}.webp`;
-        await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
-        console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
-        await ctx.close();
+  const open = async (theme, signedIn, extra = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 3, colorScheme: theme, timezoneId: "Asia/Kolkata", locale: "en-IN", ...extra });
+    if (signedIn) await ctx.addCookies(SESSION);
+    await ctx.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
+    const page = await ctx.newPage();
+    await page.route(/\/_vercel\/|accounts\.google\.com|challenges\.cloudflare\.com/, (r) => r.abort());
+    return { ctx, page };
+  };
+  for (const theme of ["light", "dark"]) {
+    for (const [name, path, signedIn, sel] of TARGETS) {
+      const { ctx, page } = await open(theme, signedIn);
+      try {
+        try { await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 }); } catch {}
+        await page.waitForTimeout(2500);
+        const el = page.locator(sel).first();
+        await el.scrollIntoViewIfNeeded();
+        await page.mouse.move(5, 5);
+        await page.waitForTimeout(400);
+        const b = await el.boundingBox();
+        const pad = 20;
+        const clip = { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad), width: b.width + pad * 2, height: b.height + pad * 2 };
+        await page.screenshot({ path: `${OUT}/${name}-${theme}-rest.png`, clip });
+        await el.hover();
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: `${OUT}/${name}-${theme}-hover.png`, clip });
+        console.log(`${name} ${theme} ok`);
+      } catch (e) {
+        console.log(`${name} ${theme} failed: ${e.message}`);
       }
+      await ctx.close();
     }
+    // The clip: rest, hover, leave, hover again, on the For agents button.
+    const dir = `${OUT}/video-${theme}`;
+    const { ctx, page } = await open(theme, false, { deviceScaleFactor: 1, viewport: { width: 1000, height: 600 }, recordVideo: { dir, size: { width: 1000, height: 600 } } });
+    try {
+      try { await page.goto(BASE + "/", { waitUntil: "networkidle", timeout: 45000 }); } catch {}
+      await page.waitForTimeout(2000);
+      const el = page.locator('a[aria-label="Foursight for agents"]').first();
+      await el.scrollIntoViewIfNeeded();
+      const b = await el.boundingBox();
+      await page.mouse.move(b.x - 120, b.y + b.height / 2);
+      await page.waitForTimeout(900);
+      for (let i = 0; i < 3; i++) {
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
+        await page.waitForTimeout(900);
+        await page.mouse.move(b.x + b.width + 120, b.y + b.height / 2, { steps: 12 });
+        await page.waitForTimeout(900);
+      }
+      await page.close();
+      const video = fs.readdirSync(dir).find((f) => f.endsWith(".webm"));
+      const pad = 40;
+      const crop = [Math.round(b.width + pad * 2), Math.round(b.height + pad * 2), Math.round(b.x - pad), Math.round(b.y - pad)].map((n) => n - (n % 2));
+      try {
+        execFileSync("ffmpeg", ["-y", "-i", `${dir}/${video}`, "-vf", `crop=${crop.join(":")},scale=iw*3:ih*3:flags=lanczos`, "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "18", `${OUT}/agents-button-${theme}.mp4`]);
+        fs.rmSync(dir, { recursive: true });
+      } catch (e) {
+        console.log("ffmpeg failed, keeping the webm", e.message);
+      }
+    } catch (e) {
+      console.log(`clip ${theme} failed: ${e.message}`);
+    }
+    await ctx.close();
   }
   await browser.close();
 }
