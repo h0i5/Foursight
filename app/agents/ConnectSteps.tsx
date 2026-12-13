@@ -22,6 +22,12 @@ const TILE: Record<ClientId, AgentApp> = {
 /** On phones the fourth and fifth tiles sit centred under the first three. */
 const PHONE_ROW_2 = ["col-start-2 sm:col-start-auto", "col-start-4 sm:col-start-auto"];
 
+/** Lets a long address wrap after a dot or slash, not mid-word. Copying still gives the plain text. */
+function breakable(code: string) {
+  const parts = code.split(/([./])/);
+  return parts.flatMap((part, i) => (i % 2 && /^[^\s./]/.test(parts[i + 1] ?? "") ? [part, <wbr key={i} />] : [part]));
+}
+
 /** The server address, a tile for each app, then that app's steps. */
 export function ConnectSteps({ url, clients }: { url: string; clients: Client[] }) {
   const [id, setId] = useState<ClientId>(clients[0].id);
@@ -82,7 +88,7 @@ export function ConnectSteps({ url, clients }: { url: string; clients: Client[] 
             <div className="relative mt-5 rounded-2xl bg-background">
               {/* Lines wrap rather than scroll, so the right padding keeps every line clear of Copy. */}
               <pre className="whitespace-pre-wrap py-3.5 pl-4 pr-14 font-mono text-[12.5px] leading-5 [overflow-wrap:anywhere] sm:pr-28">
-                {c.code}
+                {breakable(c.code)}
               </pre>
               {/* The button's own .hit sets position: relative, so it's placed by a wrapper. */}
               <div className="absolute right-2 top-2">
