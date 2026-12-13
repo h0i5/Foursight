@@ -22,7 +22,8 @@ export type EventName =
   | "watchlist-add"
   | "agent-connect-started"
   | "agent-connect-finished"
-  | "filings-open";
+  | "filings-open"
+  | "shareholding-open";
 
 type EventData = Record<string, string | number | boolean>;
 
