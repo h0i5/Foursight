@@ -10,13 +10,13 @@ const line = "shadow-[0_0_0_1px_rgb(var(--border))]";
 function ApproveStage() {
   return (
     <div className="brand-panel flex h-full items-center justify-center p-4">
-      <div className="w-full max-w-[220px] rounded-2xl bg-background p-3 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.45)]">
-        <p className="text-[12px] font-semibold">What can it do?</p>
+      <div className="w-full max-w-[220px] rounded-2xl bg-background p-2 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.45)]">
+        <p className="px-1.5 pt-1.5 text-[12px] font-semibold">What can it do?</p>
         <div className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-center text-[11px] font-medium">
           <span className="rounded-full py-1 text-muted-foreground">Read only</span>
           <span className="rounded-full bg-background py-1 shadow-sm">Read and trade</span>
         </div>
-        <span className="mt-2.5 block rounded-lg bg-brand py-1.5 text-center text-[12px] font-medium text-brand-foreground">Allow</span>
+        <span className="mt-1.5 block rounded-lg bg-brand py-1.5 text-center text-[12px] font-medium text-brand-foreground">Allow</span>
       </div>
     </div>
   );
@@ -83,10 +83,10 @@ export function TrustCards() {
     <ul className="grid gap-4 text-left md:grid-cols-3">
       {CARDS.map(([Stage, title, text]) => (
         <li key={title} className="flex flex-col overflow-hidden rounded-3xl bg-muted/60 p-2">
-          <div aria-hidden className="h-[164px] overflow-hidden rounded-[18px] bg-muted">
+          <div aria-hidden className="h-[168px] overflow-hidden rounded-2xl bg-muted">
             <Stage />
           </div>
-          <div className="px-3.5 pb-4 pt-4">
+          <div className="p-4">
             <h3 className="font-semibold">{title}</h3>
             <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{text}</p>
           </div>

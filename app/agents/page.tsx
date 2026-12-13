@@ -177,11 +177,11 @@ export default function Agents() {
         <ConnectSteps url={ACCOUNT_MCP_URL} clients={CLIENTS} />
       </Block>
 
-      <Block title="What it can do" sub="Read is always on. Trading is your call: give an app read and trade, and pick Autopilot or Confirm in chat for it.">
+      <Block title="What it can do" sub="Read is always on. Trading is your call: give an app read and trade, and pick Autopilot or Confirm in chat for it." className="max-w-3xl">
         <ToolCards />
       </Block>
 
-      <Block title="Your account, your call" className="max-w-4xl">
+      <Block title="Your account, your call" className="max-w-3xl">
         <TrustCards />
         <div className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm font-semibold">
           <Link href="/settings#connections" className="hit inline-flex items-center gap-1.5 text-brand hover:underline underline-offset-4">
