@@ -111,8 +111,23 @@ function AccountMenu() {
     // Any press outside the menu closes it, like an app's menu. pointerdown, not mousedown:
     // phones (iPhones above all) send no mouse events for a tap on plain page, so a mousedown
     // listener never heard those taps. Capture phase, so nothing on the page can swallow it.
+    // That press only closes the menu: the click it would make is dropped, so a link or
+    // button under it isn't pressed too.
     const close = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
+      if (box.current?.contains(e.target as Node)) return;
+      setOpen(false);
+      const swallow = (ev: MouseEvent) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        done();
+      };
+      const done = () => {
+        document.removeEventListener("click", swallow, true);
+        clearTimeout(timer);
+      };
+      document.addEventListener("click", swallow, true);
+      // A press that turns into a scroll makes no click; stop waiting for one.
+      const timer = window.setTimeout(done, 800);
     };
     // Escape closes it and puts focus back on the avatar button it came from.
     const esc = (e: KeyboardEvent) => {
