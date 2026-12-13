@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AppWindow, Laptop, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AppWindow, Laptop, ShieldAlert, ShieldCheck, Wallet } from "lucide-react";
 import { AuthSwitch } from "@/app/components/auth/AuthState";
 import { Button, LinkButton } from "@/app/components/ds/Button";
 import { Segmented } from "@/app/components/ds/Segmented";
@@ -160,7 +160,7 @@ function ConnectContent() {
         ) : (
           <Fact icon={AppWindow}>Sends you back to {req.redirectHost}</Fact>
         )}
-        <Fact icon={AppWindow}>Practice money only. Disconnect any time in Settings.</Fact>
+        <Fact icon={Wallet}>Practice money only. Disconnect any time in Settings.</Fact>
       </ul>
       <AuthSwitch
         signedIn={<Approve handle={handle} req={req} />}
