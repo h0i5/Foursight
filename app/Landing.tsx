@@ -145,7 +145,6 @@ function Hero({ live }: { live: Live }) {
     <section className="pt-12 md:pt-20 pb-16 md:pb-20">
       <Wrap className="grid grid-cols-1 md:grid-cols-[1.1fr_0.9fr] gap-14 items-center">
         <div>
-          <AgentsLink />
           <h1 className="font-display text-[clamp(2.25rem,10.5vw,2.75rem)] leading-[1.04] sm:text-6xl lg:text-[76px] font-semibold tracking-tight">
             Practice trading with <span className="text-brand">live prices</span>
           </h1>
@@ -156,10 +155,11 @@ function Hero({ live }: { live: Live }) {
             <LinkButton href="/signup" size="lg" className="px-7">
               Sign up
             </LinkButton>
-            <LinkButton href="#market" size="lg" variant="secondary" className="px-7">
-              See today&apos;s market
-            </LinkButton>
+            <AgentsButton />
           </div>
+          <a href="#market" className="mt-4 inline-block text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+            See today&apos;s market
+          </a>
           <Proof className="mt-6" />
         </div>
         <HeroStock live={live} />
@@ -168,16 +168,15 @@ function Hero({ live }: { live: Live }) {
   );
 }
 
-/** The way in to /agents: a quiet pill whose border carries a moving line of light. */
-function AgentsLink() {
+/** The way in to /agents, beside Sign up: a round button whose border carries a moving line of light. */
+function AgentsButton() {
   return (
     <Link
       href="/agents"
-      className="glow-border group mb-7 inline-flex h-9 items-center gap-2 pl-3 pr-3.5 text-[13px] font-semibold text-foreground"
+      className="glow-border group inline-flex h-12 items-center justify-center gap-2 px-7 text-[15px] font-semibold text-foreground whitespace-nowrap transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
-      <span className="size-1.5 rounded-full bg-brand" aria-hidden />
       Foursight for agents
-      <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+      <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
     </Link>
   );
 }
