@@ -277,7 +277,9 @@ function holdersTable(quarters: Holders[]): string {
   return [
     `| Percent of all shares | ${quarters.map((q) => quarter(q.date)).join(" | ")} |`,
     `| --- | ${quarters.map(() => "---:").join(" | ")} |`,
-    ...rows.map(([label, get]) => `| ${label} | ${quarters.map((q) => share(get(q))).join(" | ")} |`),
+    ...rows
+      .filter(([, get]) => quarters.some((q) => get(q) !== null))
+      .map(([label, get]) => `| ${label} | ${quarters.map((q) => share(get(q))).join(" | ")} |`),
     "",
   ].join("\n");
 }
