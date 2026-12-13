@@ -195,7 +195,7 @@ export function skillMd(): string {
     "- `get_top_movers`: top gainers, losers or most traded, by large, mid or small cap.",
     "- `get_market_status`: whether the NSE is open now and when it next opens.",
     "",
-    `To trade on the person's own practice account, use the account MCP server at ${ACCOUNT_MCP_URL} instead. It signs in with OAuth: the person approves it on Foursight and picks read only, or read and trade. Ask before placing an order they didn't ask for. Setup steps: ${absolute("/agents")}`,
+    `To trade on the person's own practice account, use the account MCP server at ${ACCOUNT_MCP_URL} instead. It signs in with OAuth: the person approves it on Foursight and picks read only, or read and trade. Ask before placing an order they didn't ask for. If the person turned on Confirm in chat for the app, place_order asks them first and only places the order on their yes. Setup steps: ${absolute("/agents")}`,
     "",
     "Without MCP, fetch any page as Markdown instead:",
     "",

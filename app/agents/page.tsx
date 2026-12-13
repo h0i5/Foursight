@@ -177,7 +177,7 @@ export default function Agents() {
         <ConnectSteps url={ACCOUNT_MCP_URL} clients={CLIENTS} />
       </Block>
 
-      <Block title="What it can do" sub="Read is always on. Trading needs your yes, and you can take it back.">
+      <Block title="What it can do" sub="Read is always on. Trading is your call: give an app read and trade, and pick Autopilot or Confirm in chat for it.">
         <ToolCards />
       </Block>
 
