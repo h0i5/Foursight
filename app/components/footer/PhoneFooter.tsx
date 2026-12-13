@@ -28,7 +28,14 @@ export function PhoneFooter({ landing }: { landing: boolean }) {
           {/* Four logos stacked like avatars, so the label always fits on one line, even at 320px. */}
           <span className="flex min-w-0 items-center">
             {shown.map((a, i) => (
-              <AppTile key={a.name} app={a} size={30} className={cn(i > 0 && "-ml-2", "ring-2 ring-background")} style={{ zIndex: shown.length - i }} />
+              <AppTile
+                key={a.name}
+                app={a}
+                size={30}
+                className={cn(i > 0 && "-ml-2")}
+                // The hairline, then a gap in the page colour, so each tile reads as its own over the one behind.
+                style={{ zIndex: shown.length - i, boxShadow: "0 0 0 1px rgb(var(--border)), 0 0 0 3px rgb(var(--background))" }}
+              />
             ))}
             <span className="ml-2 text-[13px] text-muted-foreground">+{AGENT_APPS.length - shown.length}</span>
           </span>
