@@ -157,9 +157,6 @@ function Hero({ live }: { live: Live }) {
             </LinkButton>
             <AgentsButton />
           </div>
-          <a href="#market" className="mt-4 inline-block text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-            See today&apos;s market
-          </a>
           <Proof className="mt-6" />
         </div>
         <HeroStock live={live} />
