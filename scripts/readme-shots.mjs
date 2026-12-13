@@ -227,7 +227,7 @@ async function shoot() {
         await page.waitForTimeout(3500);
         let png;
         if (name === "menu") {
-          const btn = page.locator('button[aria-label="Account"]:visible').first();
+          const btn = page.getByRole("button", { name: "Account" }).first();
           const menu = page.locator('[role="menu"]').first();
           await btn.click();
           await page.waitForTimeout(600);
