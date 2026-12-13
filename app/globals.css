@@ -766,3 +766,13 @@ form > label {
 @media (prefers-reduced-motion: reduce) {
   .tile-drift, .link-dots, .pop-in, .rise-in, .peek-up { animation: none; }
 }
+
+/* Footer B's large name: fills the footer's width and fades from teal into the page. */
+.footer-wordmark-box { container-type: inline-size; }
+.footer-wordmark {
+  font-size: 23cqi;
+  background: linear-gradient(to bottom, rgb(var(--brand) / 0.85), rgb(var(--brand) / 0.08) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
