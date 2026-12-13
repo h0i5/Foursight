@@ -63,7 +63,7 @@ function WatchlistPageInner() {
         return n;
       });
       setItems(before);
-      toast.error({ title: `Couldn't remove ${symbol}. Try again.` });
+      toast.error({ title: `Couldn't remove ${symbol}`, description: "Try again in a moment" });
     }
   }
 

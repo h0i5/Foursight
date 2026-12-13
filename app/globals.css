@@ -128,6 +128,71 @@ html[data-auth="in"] .auth-out { display: none !important; }
 }
 .toast-action:hover { background: rgb(255 255 255 / 0.12); }
 .toast-action:focus-visible { outline: 2px solid rgb(62 207 142); outline-offset: 2px; }
+/* Never more than two lines: a title and, at most, one line of detail. Copy is written to
+   fit a 320px phone; the ellipsis is only a guard (screen readers still get the whole text). */
+.toast [data-toast-title],
+.toast [data-toast-detail] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* ─── Action feedback ───────────────────────────────────────────────────
+   ActionLabel: label, spinner and tick share one grid cell inside a button and roll
+   vertically between states (see ActionLabel.tsx). */
+.act { display: inline-grid; place-items: center; overflow: hidden; vertical-align: middle; line-height: 1.25; padding: 2px 0; }
+.act > * {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1), opacity 220ms ease;
+}
+.act > [data-l="spin"], .act > [data-l="tick"] { transform: translateY(120%); opacity: 0; }
+.act[data-phase="busy"] > [data-l="label"], .act[data-phase="done"] > [data-l="label"] { transform: translateY(-120%); opacity: 0; }
+.act[data-phase="busy"] > [data-l="spin"] { transform: none; opacity: 1; }
+.act[data-phase="done"] > [data-l="spin"] { transform: translateY(-120%); opacity: 0; }
+.act[data-phase="done"] > [data-l="tick"] { transform: none; opacity: 1; }
+.act > .sr-only { transform: none; opacity: 1; transition: none; }
+.act-spin { animation: act-spin 720ms linear infinite; }
+@keyframes act-spin { to { transform: rotate(360deg); } }
+.act-tick path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.act[data-phase="done"] .act-tick path { stroke-dashoffset: 0; transition: stroke-dashoffset 280ms 140ms cubic-bezier(0.65, 0, 0.35, 1); }
+/* A button whose action is running: no taps, but not the dimmed disabled look. */
+[data-acting] { pointer-events: none; }
+[data-acting]:disabled { opacity: 1; }
+/* One short shake when it didn't work. Two names so a second failure restarts it. */
+[data-shake="1"] { animation: act-shake-a 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+[data-shake="0"] { animation: act-shake-b 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes act-shake-a { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@keyframes act-shake-b { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
+/* The order receipt: a circle that settles, one ring that spreads and fades, a tick that
+   draws, then the lines rise in one after another. Like a payment app's paid screen. */
+.receipt-mark { position: relative; width: 76px; height: 76px; border-radius: 9999px; display: grid; place-items: center; animation: receipt-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.receipt-mark::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; animation: receipt-ring 900ms 120ms cubic-bezier(0.22, 1, 0.36, 1); }
+.receipt-mark path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: receipt-draw 360ms 260ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.receipt-line { animation: receipt-rise 420ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+@keyframes receipt-pop { from { transform: scale(0.5); opacity: 0; } 60% { opacity: 1; } }
+@keyframes receipt-ring { from { transform: scale(1); opacity: 0.22; } to { transform: scale(1.9); opacity: 0; } }
+@keyframes receipt-draw { to { stroke-dashoffset: 0; } }
+@keyframes receipt-rise { from { transform: translateY(10px); opacity: 0; } }
+
+/* The watchlist star: a small pop when it fills, a small dip when it empties. */
+.star-pop { animation: star-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.star-dip { animation: star-dip 240ms ease-out; }
+@keyframes star-pop { 0% { transform: scale(1); } 35% { transform: scale(1.28) rotate(-8deg); } 100% { transform: scale(1); } }
+@keyframes star-dip { 50% { transform: scale(0.82); } }
+
+/* A word that changes in place (an order's status chip) rolls up into its new value. */
+.roll-in { display: inline-block; animation: roll-in 360ms cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes roll-in { from { transform: translateY(70%); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .act > * { transition: opacity 150ms; transform: none !important; }
+    .act-spin { animation-duration: 1400ms; }
+    [data-shake] { animation: none; }
+    .receipt-mark, .receipt-line, .star-pop, .star-dip, .roll-in { animation: none; }
+    .receipt-mark::after { display: none; }
+    .receipt-mark path { animation: none; stroke-dashoffset: 0; }
+}
 
 /* The type scale. Phones get each size a step smaller than Tailwind's (body 15px, small
    13px, headings 19 to 30px) so lists and figures have room; from 768px wide the sizes

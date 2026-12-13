@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 var crypto = require("crypto");
 import { setCookie } from "cookies-next";
 import Loading from "../components/Loading";
+import { ActionLabel } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
 import { takeAfterSignIn } from "@/app/lib/after-sign-in";
 
@@ -23,10 +24,9 @@ function LoginContent() {
     const error = searchParams?.get("error");
     if (error) {
       toast.error({
-        title:
-          error === "oauth_unavailable"
-            ? "Google sign-in isn't available right now. Use your password, or try again later."
-            : "Google sign-in didn't finish. Try again.",
+        ...(error === "oauth_unavailable"
+          ? { title: "Google sign-in is down", description: "Use your password for now" }
+          : { title: "Google sign-in didn't finish", description: "Try again in a moment" }),
       });
       // Clean up URL
       router.replace("/login");
@@ -36,6 +36,7 @@ function LoginContent() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   const turnstile = useTurnstile("login");
 
   async function loginHandler(e: React.FormEvent) {
@@ -46,17 +47,17 @@ function LoginContent() {
       .digest("hex");
 
     if (username === "" || password === "") {
-      toast.error({ title: "Please fill all the fields" });
+      toast.error({ title: "Fill in both fields" });
       return;
     } else if (!usernameRegex(username)) {
-      toast.error({ title: "Enter a valid username!" });
+      toast.error({ title: "Check your username" });
       return;
     }
     let results;
     setLoading(true);
     const turnstileToken = await turnstile.getToken();
     if (turnstileToken === null) {
-      toast.error({ title: "The security check didn't finish. Try again." });
+      toast.error({ title: "Security check didn't finish", description: "Try again in a moment" });
       setLoading(false);
       turnstile.reset();
       return;
@@ -69,17 +70,18 @@ function LoginContent() {
     setLoading(false);
     turnstile.reset();
     if (results?.status === 200) {
-      toast.success({ title: "Signed in" });
+      // The button's tick says it worked; the dashboard follows.
+      setSignedIn(true);
       setCookie("token", results.data.token, cookieOptions(results.data.token));
       router.push(takeAfterSignIn());
     } else if (results?.status === 401) {
-      toast.error({ title: "That username and password don't match" });
+      toast.error({ title: "Wrong username or password" });
     } else if (results?.status === 429) {
-      toast.error({ title: "Too many tries. Wait a minute and try again." });
+      toast.error({ title: "Too many tries", description: "Wait a minute, then try again" });
     } else if (results?.status === 403 || results?.status === 503) {
-      toast.error({ title: "The security check didn't go through. Try again." });
+      toast.error({ title: "Security check failed", description: "Try again in a moment" });
     } else {
-      toast.error({ title: "Something went wrong. Please try again later." });
+      toast.error({ title: "Something went wrong", description: "Try again in a moment" });
     }
   }
 
@@ -94,8 +96,8 @@ function LoginContent() {
         <Field id="username" label="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
         <Field id="password" label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <TurnstileBox boxRef={turnstile.ref} />
-        <Button type="submit" size="lg" className="w-full !mt-8" disabled={loading}>
-          {loading ? "Signing in…" : "Sign in"}
+        <Button type="submit" size="lg" className="w-full !mt-8" aria-busy={loading || undefined} data-acting={loading || signedIn || undefined}>
+          <ActionLabel phase={signedIn ? "done" : loading ? "busy" : "idle"}>Sign in</ActionLabel>
         </Button>
       </form>
     </AuthShell>
