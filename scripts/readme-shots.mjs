@@ -169,21 +169,18 @@ async function shoot() {
   const OUT = process.argv[3] || "screenshots";
   fs.mkdirSync(OUT, { recursive: true });
 
-  // [name, path, signed in, devices], as the README uses them.
-  const PAGES = [
-    ["landing", "/", false, ["desktop"]],
-    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
+  // PREVIEW ONLY: footer options. [name, path, signed in, device, mode, crop css px]
+  // mode "bottom": full page, keep the last `crop` px. mode "end": scroll to the end, viewport.
+  // mode "about": scroll the About group into view, viewport.
+  const SHOTS_LIST = [
+    ["phone-public", "/leaderboard", false, "phone", "bottom", 1000],
+    ["phone-320", "/leaderboard", false, "small", "bottom", 1000],
   ];
   const DEVICES = {
-    desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
-    phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, width: 780, isMobile: true, hasTouch: true },
+    desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
+    phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+    small: { viewport: { width: 320, height: 640 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
   };
-  const ONLY = process.env.SHOTS ? new Set(process.env.SHOTS.split(",")) : null;
 
   const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const TOKEN = `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ username: "demo", clientID: "c-demo", email: "demo@example.com", exp: 4102444800 })}.sig`;
@@ -197,39 +194,49 @@ async function shoot() {
   }));
 
   const browser = await chromium.launch();
-  for (const [name, path, signedIn, devices] of PAGES) {
-    if (ONLY && !ONLY.has(name)) continue;
-    for (const device of devices) {
-      const d = DEVICES[device];
-      for (const theme of ["light", "dark"]) {
-        const ctx = await browser.newContext({
-          viewport: d.viewport,
-          deviceScaleFactor: d.deviceScaleFactor,
-          isMobile: d.isMobile ?? false,
-          hasTouch: d.hasTouch ?? false,
-          colorScheme: theme,
-          timezoneId: "Asia/Kolkata",
-          locale: "en-IN",
-        });
-        if (signedIn) await ctx.addCookies(SESSION);
-        await ctx.addInitScript((t) => {
-          try {
-            localStorage.setItem("theme", t);
-          } catch {}
-        }, theme);
-        const page = await ctx.newPage();
-        // Analytics and Google sign-in have nothing to show here.
-        await page.route(/\/_vercel\/|accounts\.google\.com|challenges\.cloudflare\.com/, (r) => r.abort());
+  for (const [name, path, signedIn, device, mode, crop] of SHOTS_LIST) {
+    const d = DEVICES[device];
+    for (const theme of ["light", "dark"]) {
+      const ctx = await browser.newContext({
+        viewport: d.viewport,
+        deviceScaleFactor: d.deviceScaleFactor,
+        isMobile: d.isMobile ?? false,
+        hasTouch: d.hasTouch ?? false,
+        colorScheme: theme,
+        timezoneId: "Asia/Kolkata",
+        locale: "en-IN",
+      });
+      if (signedIn) await ctx.addCookies(SESSION);
+      await ctx.addInitScript((t) => {
         try {
-          await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
+          localStorage.setItem("theme", t);
         } catch {}
-        await page.waitForTimeout(3500);
-        const png = await page.screenshot();
-        const file = `${OUT}/${name}-${device}-${theme}.webp`;
-        await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
-        console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
-        await ctx.close();
+      }, theme);
+      const page = await ctx.newPage();
+      await page.route(/\/_vercel\/|accounts\.google\.com|challenges\.cloudflare\.com/, (r) => r.abort());
+      try {
+        await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
+      } catch {}
+      await page.waitForTimeout(3500);
+      let png;
+      if (mode === "bottom") {
+        png = await page.screenshot({ fullPage: true });
+        const meta = await sharp(png).metadata();
+        const h = Math.min(meta.height, crop * d.deviceScaleFactor);
+        png = await sharp(png).extract({ left: 0, top: meta.height - h, width: meta.width, height: h }).png().toBuffer();
+      } else {
+        if (mode === "end") await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        else await page.evaluate(() => {
+          const h = [...document.querySelectorAll("h2")].find((x) => x.textContent?.includes("About Foursight"));
+          h?.scrollIntoView({ block: "center" });
+        });
+        await page.waitForTimeout(800);
+        png = await page.screenshot();
       }
+      const file = `${OUT}/built-${name}-${theme}.png`;
+      await sharp(png).png({ compressionLevel: 9 }).toFile(file);
+      console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
+      await ctx.close();
     }
   }
   await browser.close();
