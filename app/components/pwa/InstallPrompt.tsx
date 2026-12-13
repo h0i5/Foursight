@@ -154,7 +154,7 @@ export function ReceiptInstall({ className, style }: { className?: string; style
     <>
       <div style={style} className={cn("hidden [@media(pointer:coarse)]:flex w-full items-center gap-3 border-t border-border pt-4 text-left", className)}>
         <LogoMark size={32} />
-        <p className="min-w-0 flex-1 text-sm font-medium">Trade from your home screen</p>
+        <p className="min-w-0 flex-1 text-sm font-medium">Add to home screen</p>
         <Button size="sm" variant="secondary" onClick={install}>
           {mode === "ios" ? "How" : "Install"}
         </Button>
