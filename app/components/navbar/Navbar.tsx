@@ -5,7 +5,7 @@ import { openSearch, warmSearch } from "@/app/components/search/open";
 import { SearchShortcut } from "@/app/components/ds/Kbd";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { History, LogOut, Palette, Search, Settings, TrendingUp, User, Vibrate } from "lucide-react";
+import { Bot, History, LogOut, Palette, Search, Settings, TrendingUp, User, Vibrate } from "lucide-react";
 import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
 import { usePending, waiting } from "@/app/lib/pending";
@@ -183,6 +183,10 @@ function AccountMenu() {
           <Link role="menuitem" href="/topmovers" className={item}>
             {icon(TrendingUp)}
             {text("Top movers", "Today’s biggest moves")}
+          </Link>
+          <Link role="menuitem" href="/agents" className={item}>
+            {icon(Bot)}
+            {text("Connect your AI", "Claude, ChatGPT and more")}
           </Link>
           {buzz != null && (
             <button
