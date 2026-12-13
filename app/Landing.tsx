@@ -155,15 +155,26 @@ function Hero({ live }: { live: Live }) {
             <LinkButton href="/signup" size="lg" className="px-7">
               Sign up
             </LinkButton>
-            <LinkButton href="#market" size="lg" variant="secondary" className="px-7">
-              See today&apos;s market
-            </LinkButton>
+            <AgentsButton />
           </div>
           <Proof className="mt-6" />
         </div>
         <HeroStock live={live} />
       </Wrap>
     </section>
+  );
+}
+
+/** The way in to /agents, beside Sign up: a round button whose border carries a moving line of light. */
+function AgentsButton() {
+  return (
+    <Link
+      href="/agents"
+      className="glow-border group inline-flex h-12 items-center justify-center gap-2 px-7 text-[15px] font-semibold text-foreground whitespace-nowrap transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      Foursight for agents
+      <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+    </Link>
   );
 }
 
@@ -519,13 +530,10 @@ function Faq() {
 
 /* ─── Proof, the tour and the smaller features ───────────────────────── */
 
-/** Accounts on Foursight, rounded down. */
-const PEOPLE = "2,100";
-
 function Proof({ className }: { className?: string }) {
   return (
     <p className={cn("text-sm text-muted-foreground", className)}>
-      Free and open source. About {PEOPLE} people have signed up so far.
+      Free and open source.
     </p>
   );
 }

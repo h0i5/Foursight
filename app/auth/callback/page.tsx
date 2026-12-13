@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { saveSession } from "@/app/lib/session";
 import { Suspense } from "react";
 import { StatusScreen } from "@/app/components/ds/StatusScreen";
+import { takeAfterSignIn } from "@/app/lib/after-sign-in";
 
 function AuthCallbackContent() {
   const router = useRouter();
@@ -36,7 +37,7 @@ function AuthCallbackContent() {
     if (token && clientID && username) {
       saveSession({ token, clientID, username, email });
       // replace, not push: Back shouldn't return to this page.
-      router.replace("/dashboard");
+      router.replace(takeAfterSignIn());
     } else {
       router.replace("/login?error=oauth_failed");
     }

@@ -7,6 +7,7 @@ import { FAQ } from "../faq";
 import { titleCase } from "../text";
 import { INDICES } from "../indices";
 import { marketStatus } from "../market-hours";
+import { ACCOUNT_MCP_URL } from "./connect";
 import { AUTHOR_URL, DESCRIPTION, GITHUB_URL, SITE_NAME, SITE_URL, TAGLINE, absolute } from "../site";
 import {
   allListings,
@@ -103,6 +104,8 @@ export function llmsTxt(): string {
     "## For agents",
     "",
     `- [MCP server](${MCP_URL}): read-only tools for NSE quotes, price history, index levels, top movers and stock search, over Streamable HTTP with no sign-in`,
+    `- [Foursight for agents](${absolute("/agents")}): connect an AI app to a person's own practice account. Account MCP server: ${ACCOUNT_MCP_URL} (Streamable HTTP, OAuth sign-in, read or read and trade). Personal API keys work too.`,
+    `- [Leaderboard](${absolute("/leaderboard")}): this week's and this month's best returns`,
     `- [Agent search](${absolute("/.well-known/search?q=reliance")}): \`GET /.well-known/search?q={query}\` returns matching stocks and indices as Markdown`,
     `- [Agent skill](${absolute("/.well-known/agent-skills/foursight/SKILL.md")}): how to look up Indian stock prices with Foursight`,
     `- [Full reference](${absolute("/llms-full.txt")}): everything on this page plus the FAQ and how trading works`,
@@ -154,6 +157,8 @@ export function llmsFullTxt(): string {
     "",
     `- MCP server: ${MCP_URL} (Streamable HTTP, JSON responses, no sign-in). Server card: ${absolute("/.well-known/mcp/server-card.json")}`,
     "- Tools: search_stocks, get_quote, get_quotes, get_price_history, get_indices, get_top_movers, get_market_status. All are read-only.",
+    `- Account MCP server: ${ACCOUNT_MCP_URL} (Streamable HTTP, MCP 2026-07-28 and 2025 revisions, OAuth 2.1 with PKCE). It acts on the signed-in person's own practice account: portfolio, orders, watchlist and, with the trade permission, placing and cancelling orders. Orders it places are marked with the app's name. How to connect: ${absolute("/agents")}`,
+    "- Personal API keys (made in Settings) work as a Bearer token on the account API and the account MCP server. Apps and keys can place 20 orders a minute and 200 a day.",
     `- Agent search: ${SEARCH_URL}`,
     `- API catalog: ${absolute("/.well-known/api-catalog")}`,
     `- AI catalog: ${absolute("/.well-known/ai-catalog.json")}`,
@@ -189,6 +194,8 @@ export function skillMd(): string {
     "- `get_indices`: Nifty 50, Sensex, Bank Nifty, Fin Nifty and Nifty Midcap Select levels.",
     "- `get_top_movers`: top gainers, losers or most traded, by large, mid or small cap.",
     "- `get_market_status`: whether the NSE is open now and when it next opens.",
+    "",
+    `To trade on the person's own practice account, use the account MCP server at ${ACCOUNT_MCP_URL} instead. It signs in with OAuth: the person approves it on Foursight and picks read only, or read and trade. Ask before placing an order they didn't ask for. Setup steps: ${absolute("/agents")}`,
     "",
     "Without MCP, fetch any page as Markdown instead:",
     "",

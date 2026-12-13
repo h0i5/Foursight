@@ -486,3 +486,75 @@ export async function linkGoogle(credential: string, nonce: string): Promise<Pro
   const { data } = await axios.post(v2() + "/me/google", { credential, nonce }, { headers: authHeaders() });
   return data;
 }
+
+/* ─── Apps, API keys and the leaderboard ──────────────────────────────── */
+
+export type Scope = "read" | "trade";
+
+/** An app signing in over MCP, as the approval page shows it. */
+export type ConnectRequest = {
+  app: { name: string; domain: string | null; verified: boolean; uri: string | null };
+  redirectHost: string;
+  localApp: boolean;
+  scopes: Scope[];
+  decided: boolean;
+  expiresAt: string;
+};
+
+/** The app asking to connect. Null when the request has expired or never existed. */
+export async function getConnectRequest(handle: string): Promise<ConnectRequest | null> {
+  try {
+    const { data } = await axios.get(v2() + `/oauth/requests/${encodeURIComponent(handle)}`);
+    return data;
+  } catch (err) {
+    if (statusOf(err) === 404) return null;
+    throw err;
+  }
+}
+
+/** Approves or denies an app. Returns where to send the browser next. */
+export async function answerConnectRequest(handle: string, decision: "approve" | "deny", scopes: Scope[]): Promise<string> {
+  const { data } = await axios.post(v2() + `/oauth/requests/${encodeURIComponent(handle)}`, { decision, scopes }, { headers: authHeaders() });
+  return data.next;
+}
+
+export type ConnectedApp = { id: string; name: string; domain: string | null; scopes: Scope[]; connectedAt: string; expiresAt: string | null };
+export type ApiKey = { id: number; name: string; prefix: string; scopes: Scope[]; createdAt: string; lastUsedAt: string | null };
+export type Connections = { apps: ConnectedApp[]; keys: ApiKey[]; limits: { keys: number; apiOrdersPerDay: number } };
+
+export async function getConnections(): Promise<Connections> {
+  const { data } = await axios.get(v2() + "/me/connections", { headers: authHeaders() });
+  return data;
+}
+
+export async function disconnectApp(id: string): Promise<void> {
+  await axios.delete(v2() + `/me/connections/apps/${encodeURIComponent(id)}`, { headers: authHeaders() });
+}
+
+/** Makes a key. The key itself comes back only this once. */
+export async function createApiKey(name: string, scope: Scope): Promise<ApiKey & { key: string }> {
+  const { data } = await axios.post(v2() + "/me/keys", { name, scope }, { headers: authHeaders() });
+  return data;
+}
+
+export async function revokeApiKey(id: number): Promise<void> {
+  await axios.delete(v2() + `/me/keys/${id}`, { headers: authHeaders() });
+}
+
+export type LeaderPeriod = "week" | "month";
+export type LeaderRow = { rank: number; handle: string; name: string; returnPct: number; pnlPaise: number; trades: number };
+export type Leaderboard =
+  | { ready: false; rows: []; count: 0 }
+  | { ready: true; span: LeaderPeriod; period: string; startedAt: string; computedAt: string; count: number; medianPct: number | null; rows: LeaderRow[] };
+
+export async function getLeaderboard(period: LeaderPeriod): Promise<Leaderboard> {
+  const { data } = await axios.get(v2() + `/leaderboard?period=${period}`);
+  return data;
+}
+
+export type MyRank = { ready: boolean; row: LeaderRow | null; reason?: "hidden" | "no_trades" | null; count?: number };
+
+export async function getMyRank(period: LeaderPeriod): Promise<MyRank> {
+  const { data } = await axios.get(v2() + `/me/leaderboard?period=${period}`, { headers: authHeaders() });
+  return data;
+}

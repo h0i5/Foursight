@@ -13,6 +13,7 @@ import { setCookie } from "cookies-next";
 import Loading from "../components/Loading";
 import { ActionLabel } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
+import { takeAfterSignIn } from "@/app/lib/after-sign-in";
 
 function LoginContent() {
   const router = useRouter();
@@ -72,7 +73,7 @@ function LoginContent() {
       // The button's tick says it worked; the dashboard follows.
       setSignedIn(true);
       setCookie("token", results.data.token, cookieOptions(results.data.token));
-      router.push("/dashboard");
+      router.push(takeAfterSignIn());
     } else if (results?.status === 401) {
       toast.error({ title: "Wrong username or password" });
     } else if (results?.status === 429) {

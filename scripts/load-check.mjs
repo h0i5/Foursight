@@ -177,6 +177,23 @@ const API = {
     nextBefore: null,
   }),
   "/me/pending": () => ({ orders: [], queueing: true }),
+  "/me/connections": () => ({ apps: [], keys: [], limits: { keys: 5, apiOrdersPerDay: 200 } }),
+  "/leaderboard": () => ({
+    // A live board has far more than one page of traders, so the fake has 30: the podium,
+    // a full first page and a "Show all" link, the same shape the skeleton stands in for.
+    ready: true, span: "week", period: "W:2026-W51", startedAt: iso(3000), computedAt: iso(60), count: 30, medianPct: 1.2,
+    rows: [
+      { rank: 1, handle: "asha", name: "Asha K", returnPct: 4.81, pnlPaise: 1202500, trades: 12 },
+      { rank: 2, handle: "tester", name: "Test Trader", returnPct: 1.2, pnlPaise: 300000, trades: 3 },
+      { rank: 3, handle: "rohan", name: "Rohan", returnPct: -0.6, pnlPaise: -150000, trades: 5 },
+      ...Array.from({ length: 27 }, (_, i) => ({ rank: i + 4, handle: `trader${i + 4}`, name: `Trader ${i + 4}`, returnPct: -0.7 - i * 0.1, pnlPaise: -160000 - i * 10000, trades: 2 + (i % 5) })),
+    ],
+  }),
+  "/me/leaderboard": () => ({ ready: true, period: "W:2026-W51", count: 3, row: { rank: 2, handle: "tester", name: "Test Trader", returnPct: 1.2, pnlPaise: 300000, trades: 3 }, reason: null }),
+  "/oauth/requests/test": () => ({
+    app: { name: "Claude", domain: "claude.ai", verified: true, uri: null },
+    redirectHost: "claude.ai", localApp: false, scopes: ["read", "trade"], decided: false, expiresAt: iso(-10),
+  }),
   "/me/profile": () => ({
     displayName: "Test Trader",
     handle: "tester",
@@ -255,6 +272,9 @@ async function run() {
     ["login", "/login"],
     ["signup", "/signup"],
     ["credits", "/credits"],
+    ["agents", "/agents"],
+    ["leaderboard", "/leaderboard"],
+    ["connect", "/connect?request=test"],
     ["portfolio", "/portfolio"],
     ["watchlist", "/watchlist"],
     ["not-found", "/not-a-page"],
@@ -270,6 +290,9 @@ async function run() {
     ["index", "/indices/nifty-50"],
     ["search", "/search"],
     ["credits", "/credits"],
+    ["agents", "/agents"],
+    ["leaderboard", "/leaderboard"],
+    ["connect", "/connect?request=test"],
     ["settings", "/settings"],
   ];
   const SIZES = (process.env.SIZES ?? "390x844,1440x900,1920x1080").split(",").map((s) => s.split("x").map(Number));
