@@ -1,0 +1,67 @@
+<!doctype html><html class="dark"><head><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=TASA+Orbiter:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--a:#dff1ec;--b:#9fd6c6;--c:#037a68;--d:#06352e;--background:255 255 255;--foreground:10 11 13;--muted:242 244 247;--muted-foreground:91 97 110;--border:236 238 241;--brand:3 122 104;--brand-foreground:255 255 255;--positive:10 143 79;--popover:255 255 255}
+.dark{--a:#12302a;--b:#1f6b58;--c:#3ecf8e;--d:#c4f3dc;--background:10 11 13;--foreground:255 255 255;--muted:30 32 37;--muted-foreground:138 145 158;--border:30 32 37;--brand:62 207 142;--brand-foreground:6 20 14;--positive:62 207 142;--popover:20 21 25}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1280px;background:rgb(var(--background));color:rgb(var(--foreground));font-family:Geist,sans-serif;-webkit-font-smoothing:antialiased;padding:40px 48px 48px}
+.disp{font-family:'TASA Orbiter',Geist,sans-serif}
+.av{position:relative;display:inline-block;border-radius:999px;overflow:hidden;flex-shrink:0}
+.av svg{position:absolute;inset:0;width:100%;height:100%}
+.dark .av{box-shadow:inset 0 0 0 1px rgb(255 255 255 / .06)}
+.head{display:flex;align-items:baseline;gap:14px;margin-bottom:28px}
+.head h1{font-size:28px;font-weight:600;letter-spacing:-.01em}
+.head p{color:rgb(var(--muted-foreground));font-size:14px}
+nav{display:flex;align-items:center;gap:28px;height:64px;padding:0 20px;border:1px solid rgb(var(--border));border-radius:24px;margin-bottom:28px}
+nav .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+nav a{font-size:15px;color:rgb(var(--muted-foreground))}
+nav a.on{color:rgb(var(--foreground));font-weight:500}
+nav .sp{flex:1}
+nav .search{width:260px;height:40px;border-radius:999px;background:rgb(var(--muted));color:rgb(var(--muted-foreground));font-size:14px;display:flex;align-items:center;padding:0 16px}
+.cols{display:grid;grid-template-columns:1fr 390px;gap:40px}
+.lbl{font-size:13px;color:rgb(var(--muted-foreground));margin-bottom:12px}
+.prof{display:flex;align-items:center;gap:16px;height:56px;margin-bottom:36px}
+.prof .t{flex:1}.prof b{font-size:18px;font-weight:600;display:block}.prof small{font-size:14px;color:rgb(var(--muted-foreground))}
+.btn{height:36px;padding:0 16px;border-radius:999px;background:rgb(var(--muted));font-size:14px;font-weight:500;display:inline-flex;align-items:center}
+ol.podium{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;height:171px;margin-bottom:12px}
+.pod{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;background:rgb(var(--muted)/.6);text-align:center}
+.pod.first{background:rgb(var(--brand)/.08);box-shadow:inset 0 0 0 1px rgb(var(--brand)/.3)}
+.rel{position:relative;display:inline-block}
+.badge{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:999px;display:grid;place-items:center;font-size:11px;font-weight:700;background:rgb(var(--foreground));color:rgb(var(--background));box-shadow:0 0 0 2px rgb(var(--background))}
+.badge.b1{background:rgb(var(--brand));color:rgb(var(--brand-foreground))}
+.pn{margin-top:12px;font-size:14px;font-weight:500}.ph{font-size:12px;color:rgb(var(--muted-foreground))}.pr{margin-top:6px;font-size:17px;font-weight:600;color:rgb(var(--positive));font-variant-numeric:tabular-nums}
+ul.rows{list-style:none}
+.row{display:flex;align-items:center;gap:12px;height:60px}
+.row.me{background:rgb(var(--brand)/.07);border-radius:16px;padding:0 12px;margin:0 -12px}
+.rk{width:32px;text-align:right;font-size:14px;font-weight:600;color:rgb(var(--muted-foreground));font-variant-numeric:tabular-nums}
+.who{flex:1;min-width:0}.who b{display:block;font-size:15px;font-weight:500}.who small,.ret small{display:block;font-size:13px;color:rgb(var(--muted-foreground))}
+.ret{text-align:right}.ret b{display:block;font-size:15px;font-weight:600;color:rgb(var(--positive));font-variant-numeric:tabular-nums}
+.sheet{background:rgb(var(--popover));border:1px solid rgb(var(--border));border-radius:28px;padding:20px 21px 24px;box-shadow:0 24px 60px -24px rgb(0 0 0 / .25)}
+.grab{width:36px;height:4px;border-radius:9px;background:rgb(var(--muted-foreground)/.35);margin:0 auto 16px}
+.sheet h2{font-size:17px;font-weight:600;margin-bottom:18px}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:rgb(var(--muted));font-size:14px;font-weight:500}
+.seg span{padding:7px 16px;border-radius:999px;color:rgb(var(--muted-foreground))}
+.seg span.on{background:rgb(var(--foreground));color:rgb(var(--background))}
+.picrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(5,48px);gap:12px;justify-content:space-between}
+.cell{display:inline-block;border-radius:999px;padding:0}
+.cell.on{box-shadow:0 0 0 2px rgb(var(--popover)),0 0 0 4px rgb(var(--brand))}
+.help{font-size:13px;color:rgb(var(--muted-foreground));margin-top:18px}
+.lic{margin-top:28px;font-size:13px;color:rgb(var(--muted-foreground))}
+</style></head><body>
+<div class="head"><h1 class="disp">Shapes</h1><p>Flat geometric compositions in four teal tones</p></div>
+<nav><span class="brand disp"><svg width="32" height="32" viewBox="0 0 100 100"><rect width="100" height="100" rx="28" fill="rgb(var(--brand))"/><polyline points="20,70 40,50 54,66 80,38" fill="none" stroke="rgb(var(--brand-foreground))" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><g fill="rgb(var(--brand-foreground))"><circle cx="50" cy="40" r="4.6"/><circle cx="59.5" cy="40" r="4.6"/><rect x="50" y="35.6" width="9.5" height="5"/><rect x="47.8" y="31.4" width="4.4" height="4.4"/><rect x="57.3" y="31.4" width="4.4" height="4.4"/></g><g fill="rgb(var(--brand))"><circle cx="50" cy="40.6" r="2"/><circle cx="59.5" cy="40.6" r="2"/></g></svg>Foursight</span><a class="on">Home</a><a>Explore</a><a>Leaderboard</a><span class="sp"></span><span class="search">Search stocks</span><span class="av" style="width:36px;height:36px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><circle cx="26" cy="34" r="22" fill="var(--c)"/><rect x="40" y="12" width="14" height="14" fill="var(--d)"/></svg></span></nav>
+<div class="cols"><div>
+<p class="lbl">Settings</p>
+<div class="prof"><span class="av" style="width:56px;height:56px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><circle cx="26" cy="34" r="22" fill="var(--c)"/><rect x="40" y="12" width="14" height="14" fill="var(--d)"/></svg></span><div class="t"><b class="disp">Harsh Iyer</b><small>@h0i5 · harsh@example.com</small></div><span class="btn">Edit</span></div>
+<p class="lbl">Leaderboard</p>
+<ol class="podium"><li class="pod first"><span class="rel"><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><path d="M0 64V16a48 48 0 0 1 48 48z" fill="var(--b)"/><path d="M64 0v40A40 40 0 0 1 24 0z" fill="var(--c)"/></svg></span><span class="badge b1">1</span></span><span class="pn">Ananya Rao</span><span class="ph">@ananya</span><span class="pr">+31.07%</span></li><li class="pod "><span class="rel"><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><rect x="20" y="20" width="34" height="34" transform="rotate(45 37 37)" fill="var(--c)"/><circle cx="18" cy="20" r="7" fill="var(--b)"/></svg></span><span class="badge ">2</span></span><span class="pn">Kabir Shah</span><span class="ph">@kabirs</span><span class="pr">+24.60%</span></li><li class="pod "><span class="rel"><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><rect y="38" width="64" height="26" fill="var(--b)"/><path d="M14 38a18 18 0 0 1 36 0z" fill="var(--c)"/></svg></span><span class="badge ">3</span></span><span class="pn">Meera Nair</span><span class="ph">@meeran</span><span class="pr">+21.15%</span></li></ol><ul class="rows"><li class="row "><span class="rk">4</span><span class="av" style="width:36px;height:36px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--b)"/><path d="M64 0v64H0z" fill="var(--c)"/><circle cx="24" cy="24" r="9" fill="var(--a)"/></svg></span><span class="who"><b>Rohan Iyer</b><small>@rohaniyer · 33 trades</small></span><span class="ret"><b>+12.88%</b><small>+₹32,200</small></span></li><li class="row me"><span class="rk">5</span><span class="av" style="width:36px;height:36px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><circle cx="26" cy="34" r="22" fill="var(--c)"/><rect x="40" y="12" width="14" height="14" fill="var(--d)"/></svg></span><span class="who"><b>Harsh Iyer</b><small>@h0i5 · 212 trades</small></span><span class="ret"><b>+18.42%</b><small>+₹46,050</small></span></li><li class="row "><span class="rk">6</span><span class="av" style="width:36px;height:36px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><rect x="20" y="20" width="34" height="34" transform="rotate(45 37 37)" fill="var(--c)"/><circle cx="18" cy="20" r="7" fill="var(--b)"/></svg></span><span class="who"><b>Sara Khan</b><small>@sarak · 19 trades</small></span><span class="ret"><b>+9.31%</b><small>+₹23,275</small></span></li></ul>
+</div><div>
+<p class="lbl">Edit profile, picture</p>
+<div class="sheet"><div class="grab"></div><h2 class="disp">Edit profile</h2>
+<div class="picrow"><span class="av" style="width:56px;height:56px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><circle cx="26" cy="34" r="22" fill="var(--c)"/><rect x="40" y="12" width="14" height="14" fill="var(--d)"/></svg></span><span class="seg"><span>Photo</span><span class="on">Avatar</span></span></div>
+<div class="grid"><span class="cell "><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><path d="M0 64V40a32 32 0 0 1 64 0v24z" fill="var(--c)"/><circle cx="44" cy="20" r="8" fill="var(--d)"/></svg></span></span><span class="cell "><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><path d="M0 64V16a48 48 0 0 1 48 48z" fill="var(--b)"/><path d="M64 0v40A40 40 0 0 1 24 0z" fill="var(--c)"/></svg></span></span><span class="cell "><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--b)"/><path d="M64 0v64H0z" fill="var(--c)"/><circle cx="24" cy="24" r="9" fill="var(--a)"/></svg></span></span><span class="cell "><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><rect x="14" width="12" height="64" fill="var(--b)"/><rect x="26" width="12" height="64" fill="var(--c)"/><rect x="38" y="24" width="12" height="40" fill="var(--d)"/></svg></span></span><span class="cell on"><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><circle cx="26" cy="34" r="22" fill="var(--c)"/><rect x="40" y="12" width="14" height="14" fill="var(--d)"/></svg></span></span><span class="cell "><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><rect x="20" y="20" width="34" height="34" transform="rotate(45 37 37)" fill="var(--c)"/><circle cx="18" cy="20" r="7" fill="var(--b)"/></svg></span></span><span class="cell "><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><path d="M8 32a16 16 0 0 1 32 0z" fill="var(--b)"/><path d="M24 32a16 16 0 0 0 32 0z" fill="var(--c)"/></svg></span></span><span class="cell "><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><rect y="38" width="64" height="26" fill="var(--b)"/><path d="M14 38a18 18 0 0 1 36 0z" fill="var(--c)"/></svg></span></span><span class="cell "><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--a)"/><circle cx="32" cy="32" r="17" fill="none" stroke="var(--c)" stroke-width="9"/><circle cx="40" cy="26" r="5" fill="var(--d)"/></svg></span></span><span class="cell "><span class="av" style="width:48px;height:48px"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="var(--b)"/><path d="M8 56C8 30 30 8 56 8c0 26-22 48-48 48z" fill="var(--c)"/><circle cx="48" cy="48" r="6" fill="var(--d)"/></svg></span></span></div>
+<p class="help">Pick one. New accounts get one at random.</p></div>
+</div></div>
+<p class="lic">All 10 shown. Drawn in code, so they follow light and dark mode.</p>
+</body></html>
