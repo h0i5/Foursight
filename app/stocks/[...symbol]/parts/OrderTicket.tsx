@@ -264,7 +264,7 @@ function OrderReceipt({ r, style, onDone }: { r: Receipt; style?: React.CSSPrope
   useEffect(() => doneRef.current?.focus({ preventScroll: true }), []);
   return (
     <div style={style} className="flex flex-col items-center justify-center text-center py-4" role="status" aria-live="polite">
-      <span className={cn("receipt-mark", r.queued ? "bg-muted text-foreground" : "bg-positive text-white")}>
+      <span className={cn("receipt-mark", r.queued ? "bg-muted text-foreground" : "bg-brand text-brand-foreground")}>
         <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="relative">
           {r.queued ? (
             <>
