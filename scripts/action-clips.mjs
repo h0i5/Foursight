@@ -25,7 +25,7 @@ async function session(name, { light = false, width = 390, height = 844, order =
     isMobile: true,
     ...(record ? { recordVideo: { dir: `${OUT}/tmp-${name}`, size: { width, height } } } : {}),
   });
-  await ctx.addCookies([{ name: "token", value: TOKEN, url: BASE }, { name: "username", value: "demo", url: BASE }]);
+  await ctx.addCookies([{ name: "token", value: TOKEN, url: BASE }, { name: "username", value: "demo", url: BASE }, { name: "clientID", value: "demo-client", url: BASE }]);
   await ctx.addInitScript((t) => {
     try { localStorage.setItem("theme", t); } catch {}
   }, light ? "light" : "dark");
