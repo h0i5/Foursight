@@ -49,6 +49,8 @@ import { FilingsList, useFilings } from "./parts/Filings";
 import { ShareholdingView, useShareholding } from "./parts/Shareholding";
 import { FinancialsView, useFinancials } from "./parts/Financials";
 import { KeyStats, useCompany } from "./parts/KeyStats";
+import { Peers, usePeers } from "./parts/Peers";
+import { InsiderView, useInsider } from "./parts/Insider";
 
 export const runtime = "edge";
 
@@ -72,10 +74,12 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<"overview" | "financials" | "filings" | "shareholding">("overview");
   const company = useCompany(symbol);
+  const peers = usePeers(symbol);
   // Asked for only once their tab opens: NSE is read on demand and asks for restraint.
   const financials = useFinancials(symbol, tab === "financials");
   const filings = useFilings(symbol, tab === "filings");
   const holders = useShareholding(symbol, tab === "shareholding");
+  const insider = useInsider(symbol, tab === "shareholding");
   // Ticks every minute, so "Live" turns to "Delayed" if the quotes stop coming.
   const [now, setNow] = useState(() => Date.now());
   const loggedIn = useLoggedIn();
@@ -396,8 +400,10 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                   <Depth symbol={symbol} hold="depth" />
                 </Section>
 
-                {/* Last, so however many stats it turns out to have, nothing below it moves. */}
-                <KeyStats company={company} quote={quote} />
+                <KeyStats data={company} quote={quote} />
+
+                {/* Last, so however many peers it turns out to have, only the footer moves. */}
+                <Peers state={peers} />
               </div>
               {tab === "financials" && (
                 <div className="mt-6">
@@ -410,8 +416,9 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 </div>
               )}
               {tab === "shareholding" && (
-                <div className="mt-6">
+                <div className="mt-6 flex flex-col gap-14">
                   <ShareholdingView state={holders} symbol={symbol} />
+                  <InsiderView state={insider} />
                 </div>
               )}
             </div>

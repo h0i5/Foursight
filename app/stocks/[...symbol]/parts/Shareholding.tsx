@@ -111,10 +111,14 @@ function ShareholdingSkeleton() {
       </div>
       <div className="h-2.5 rounded-full bg-muted animate-pulse" />
       <div className="mt-2">
+        {/* Domestic institutions, the third row, has a mutual funds line under it. */}
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="flex items-center gap-3 py-3">
             <span className="h-2.5 w-2.5 rounded-full bg-muted" />
-            <SkeletonText className="flex-1" bar="w-40" />
+            <div className="min-w-0 flex-1">
+              <SkeletonText bar="w-40" />
+              {i === 2 && <SkeletonText className="text-sm" bar="w-28" />}
+            </div>
             <SkeletonText bar="w-14" />
           </div>
         ))}

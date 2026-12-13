@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
-import { getCompany, type Company, type Quote } from "@/app/lib/api";
+import { getCompany, getDelivery, type Company, type Delivery, type Quote } from "@/app/lib/api";
 import { Section } from "@/app/components/ds/Section";
 import { StatGrid, StatGridSkeleton } from "@/app/components/ds/StatGrid";
 import { croreCap } from "@/app/lib/format";
 
-/** Cells the skeleton shows: all six, as most stocks people open have. */
-const SKELETON_CELLS = 6;
+/** Cells the skeleton shows: all seven, as most stocks people open have. */
+const SKELETON_CELLS = 7;
 /** How far ahead a results date shows beside the heading. */
 const RESULTS_WITHIN_DAYS = 45;
 
@@ -21,15 +21,22 @@ const unavailable: Company = {
   upcoming: [],
 };
 
-/** A stock's company data, fetched once per symbol. */
+/** Company data and the latest session's delivery, together. */
+export type KeyStatsData = { company: Company; delivery: Delivery | null };
+
+/**
+ * A stock's company data and delivery, fetched once per symbol. Both are asked for at once
+ * and arrive together, so the grid draws once with every cell it will have.
+ */
 export function useCompany(symbol: string) {
-  const [state, setState] = useState<Company | null>(null);
+  const [state, setState] = useState<KeyStatsData | null>(null);
   useEffect(() => {
     if (!symbol) return;
     let live = true;
-    getCompany(symbol)
-      .then((d) => live && setState(d))
-      .catch(() => live && setState(unavailable));
+    Promise.all([
+      getCompany(symbol).catch(() => unavailable),
+      getDelivery(symbol).then((d) => d.delivery).catch(() => null),
+    ]).then(([company, delivery]) => live && setState({ company, delivery }));
     return () => {
       live = false;
     };
@@ -55,25 +62,26 @@ export function resultsLine(upcoming: Company["upcoming"], now = new Date()) {
 const inr0 = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
 /**
- * Market cap, P/E, dividend yield, sector, index and F&O lot, at the live price. Cells with
- * nothing to show are left out; with no company data at all, so is the section. It sits last
- * in Overview, so whatever it turns out to hold moves nothing else on the page.
+ * Market cap, P/E, dividend yield, delivery, sector, index and F&O lot, at the live price.
+ * Cells with nothing to show are left out; with nothing at all, so is the section. It sits
+ * near the end of Overview, with only Peers below, which loads after it.
  */
-export function KeyStats({ company, quote }: { company: Company | null; quote: Quote | null }) {
-  if (!company || !quote) {
+export function KeyStats({ data, quote }: { data: KeyStatsData | null; quote: Quote | null }) {
+  if (!data || !quote) {
     return (
       <Section title="Key stats">
         <StatGridSkeleton count={SKELETON_CELLS} cols={3} />
       </Section>
     );
   }
-  if (!company.available) return null;
+  const { company, delivery } = data;
   const ltp = quote.ltp;
   const items: { label: string; value: string }[] = [];
   if (company.shares && ltp > 0) items.push({ label: "Market cap", value: croreCap((company.shares * ltp) / 1e7) });
   if (company.ttmEps && company.ttmEps > 0 && ltp > 0) items.push({ label: "P/E", value: (ltp / company.ttmEps).toFixed(1) });
   if (company.dividendsPastYear && company.dividendsPastYear > 0 && ltp > 0)
     items.push({ label: "Dividend yield", value: ((company.dividendsPastYear / ltp) * 100).toFixed(2) + "%" });
+  if (delivery) items.push({ label: "Delivery", value: delivery.percent.toFixed(1) + "%" });
   if (company.industry) items.push({ label: "Sector", value: company.industry });
   if (company.index) items.push({ label: "Index", value: company.index });
   if (company.lotSize && company.lotSize > 0) items.push({ label: "F&O lot", value: `${inr0.format(company.lotSize)} shares` });
