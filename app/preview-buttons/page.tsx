@@ -6,6 +6,8 @@ const LOOKS: [AgentsButtonStyle, string][] = [
   ["line", "1. Moving line on the border"],
   ["logos", "2. Plain outline with app logos"],
   ["shimmer", "3. Light passing over the words"],
+  ["logos-short", "2a. Logos, shorter words, New in front"],
+  ["logos-corner", "2b. Logos, shorter words, New on the corner"],
 ];
 
 export default function Page() {
