@@ -36,6 +36,7 @@ export type EventName =
   | "search-pick"
   | "chart-range"
   | "chart-type"
+  | "financials-open"
   | "filings-open"
   | "filing-click"
   | "filing-ask-ai"

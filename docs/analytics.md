@@ -53,6 +53,7 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 | `search-pick` | `from`: results, recent, movers; `position` | A search result is opened |
 | `chart-range` | `range` | A chart range is chosen |
 | `chart-type` | `type`: line, candles | The chart type is switched |
+| `financials-open` | none | The Financials tab is opened |
 | `filings-open` | none | The Filings tab is opened |
 | `filing-click` | none | A filing is opened in the viewer |
 | `filing-ask-ai` | `app`: Claude, ChatGPT, Gemini, copy | A filing is sent to an AI app, or its prompt copied |

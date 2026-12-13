@@ -29,17 +29,23 @@ type Row = { key: string; label: string; short: string; value: number; was: numb
 const DOTS = ["bg-brand", "bg-brand/60", "bg-brand/30", "bg-muted-foreground/25"];
 const STROKES = ["rgb(var(--brand))", "rgb(var(--brand) / 0.6)", "rgb(var(--brand) / 0.3)", "rgb(var(--muted-foreground) / 0.25)"];
 
+/** "12.30% of their shares pledged", when any of the promoters' shares are. */
+function pledged(q: ShareholdingQuarter) {
+  const e = q.encumbered;
+  return e != null && Math.round(e * 100) > 0 ? `${e.toFixed(2)}% of their shares pledged` : undefined;
+}
+
 function rowsOf(now: ShareholdingQuarter, before: ShareholdingQuarter | undefined): Row[] {
   const was = (v: number | null | undefined) => (v === null || v === undefined ? null : v);
   if (now.fii === null || now.dii === null) {
     return [
-      { key: "promoter", label: "Promoters", short: "Promoters", value: now.promoter, was: was(before?.promoter), tone: 0 },
+      { key: "promoter", label: "Promoters", short: "Promoters", value: now.promoter, was: was(before?.promoter), note: pledged(now), tone: 0 },
       { key: "others", label: "Public", short: "Public", value: now.others, was: before && before.fii === null ? before.others : null, tone: 3 },
     ];
   }
   const full = before && before.fii !== null;
   return [
-    { key: "promoter", label: "Promoters", short: "Promoters", value: now.promoter, was: was(before?.promoter), tone: 0 },
+    { key: "promoter", label: "Promoters", short: "Promoters", value: now.promoter, was: was(before?.promoter), note: pledged(now), tone: 0 },
     { key: "fii", label: "Foreign institutions", short: "FIIs", value: now.fii, was: full && before ? before.fii : null, tone: 1 },
     {
       key: "dii",
@@ -167,10 +173,14 @@ function ShareholdingSkeleton() {
           <span className="block animate-pulse rounded-full border-muted" style={{ width: 2 * R + W, height: 2 * R + W, borderWidth: W }} />
         </div>
         <div className="w-full min-w-0 flex-1">
+          {/* Domestic institutions, the third row, has a mutual funds line under it. */}
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="flex items-center gap-3 py-3">
               <span className="h-2.5 w-2.5 rounded-full bg-muted" />
-              <SkeletonText className="flex-1" bar="w-40" />
+              <div className="min-w-0 flex-1">
+                <SkeletonText bar="w-40" />
+                {i === 2 && <SkeletonText className="text-sm" bar="w-28" />}
+              </div>
               <SkeletonText bar="w-14" />
             </div>
           ))}

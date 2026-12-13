@@ -224,9 +224,99 @@ const API = {
     available: true,
     source: "nse",
     quarters: [
-      { date: "2026-09-30", promoter: 50.11, fii: 19.07, dii: 19.61, mf: 9.86, others: 11.21 },
-      { date: "2026-06-30", promoter: 50.11, fii: 19.42, dii: 19.09, mf: 9.4, others: 11.38 },
+      { date: "2026-09-30", promoter: 50.11, fii: 19.07, dii: 19.61, mf: 9.86, others: 11.21, encumbered: 1.25 },
+      { date: "2026-06-30", promoter: 50.11, fii: 19.42, dii: 19.09, mf: 9.4, others: 11.38, encumbered: 1.25 },
     ],
+  }),
+  // The stock page's Key stats in Overview, the shape GET /api/v2/market/company answers with.
+  "/market/company": () => ({
+    symbol: "RELIANCE",
+    available: true,
+    industry: "Refineries & Marketing",
+    index: "Nifty 50",
+    lotSize: 500,
+    shares: 13532472634,
+    ttmEps: 51.2,
+    dividendsPastYear: 5.5,
+    upcoming: [{ date: "2027-01-16", kind: "results", label: "Results" }],
+    source: "nse",
+  }),
+  // The stock page's Financials tab, the shape GET /api/v2/market/financials answers with.
+  "/market/financials": () => ({
+    symbol: "RELIANCE",
+    available: true,
+    basis: "consolidated",
+    bank: false,
+    quarters: [
+      { end: "2026-09-30", revenue: 258027, profit: 18165, eps: 13.43 },
+      { end: "2026-06-30", revenue: 248660, profit: 26994, eps: 19.95 },
+      { end: "2026-03-31", revenue: 261388, profit: 19407, eps: 14.34 },
+      { end: "2025-12-31", revenue: 243865, profit: 18540, eps: 13.7 },
+      { end: "2025-09-30", revenue: 235481, profit: 16563, eps: 12.24 },
+    ],
+    actions: [
+      { exDate: "2027-01-20", kind: "dividend", label: "Interim dividend", amount: 6 },
+      { exDate: "2026-08-14", kind: "dividend", label: "Final dividend", amount: 5.5 },
+      { exDate: "2024-10-28", kind: "bonus", label: "Bonus 1:1", amount: null },
+    ],
+    source: "nse",
+  }),
+  // The stock page's Peers in Overview, the shape GET /api/v2/market/peers answers with.
+  "/market/peers": () => ({
+    symbol: "INFY",
+    available: true,
+    group: "Nifty IT",
+    peers: [
+      { symbol: "TCS", name: "Tata Consultancy Services Limited" },
+      { symbol: "WIPRO", name: "Wipro Limited" },
+      { symbol: "HCLTECH", name: "HCL Technologies Limited" },
+      { symbol: "TECHM", name: "Tech Mahindra Limited" },
+      { symbol: "LTM", name: "LTIMindtree Limited" },
+      { symbol: "COFORGE", name: "Coforge Limited" },
+    ],
+    source: "nse",
+  }),
+  // Peers' prices, the shape GET /api/v2/market/quotes?symbols=… answers with.
+  "/market/quotes": () => ({
+    quotes: Object.fromEntries(
+      [
+        ["TCS", 3980.5, -41],
+        ["WIPRO", 301.7, 2.9],
+        ["HCLTECH", 1712, 14.4],
+        ["TECHM", 1645.3, 8.2],
+        ["LTM", 6120.4, -22.6],
+        ["COFORGE", 1904.8, 31.1],
+      ].map(([s, p, ch]) => [s, { price: p, prevClose: p - ch, open: p - ch, high: p + 5, low: p - 5, change: ch, changePct: Math.round((ch / (p - ch)) * 10000) / 100, volume: 100000, asOf: NOW.toISOString() }]),
+    ),
+    missing: [],
+  }),
+  // The Delivery cell in Key stats, the shape GET /api/v2/market/delivery answers with.
+  "/market/delivery": () => ({
+    symbol: "INFY",
+    available: true,
+    delivery: { date: "2026-12-11", percent: 70.66, delivered: 4521337, traded: 6398722 },
+    source: "nse",
+  }),
+  // The stock page's Shareholding tab, below the pattern: GET /api/v2/market/insider and /market/deals.
+  "/market/insider": () => ({
+    symbol: "INFY",
+    available: true,
+    trades: [
+      { date: "2026-12-04", name: "Meera Pillai", category: "Promoter Group", action: "sell", mode: "Market Sale", shares: 850000, value: 1610000000, holdingAfter: 0.58 },
+      { date: "2026-11-20", name: "Vikram Shah", category: "Employees/Designated Employees", action: "buy", mode: "ESOP", shares: 12400, value: 23300000, holdingAfter: 0.01 },
+      { date: "2026-10-28", name: "Arun Rao", category: "Promoters", action: "pledge", mode: null, shares: 200000, value: null, holdingAfter: 0.29 },
+    ],
+    source: "nse",
+  }),
+  "/market/deals": () => ({
+    symbol: "INFY",
+    available: true,
+    date: "2026-12-11",
+    deals: [
+      { kind: "block", side: "buy", client: "NORTHGATE MUTUAL FUND", shares: 1250000, price: 1885.4 },
+      { kind: "bulk", side: "sell", client: "BLUE HARBOUR CAPITAL PTE - ODI", shares: 640000, price: 1891.25 },
+    ],
+    source: "nse",
   }),
   "/market/indices": () => ({
     indices: [
