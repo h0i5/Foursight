@@ -275,11 +275,13 @@ async function shoot() {
       await page.waitForTimeout(900);
       await save(await page.locator("#agent-prompt").locator("xpath=../..").screenshot(), "prompt-open");
       for (const tab of ["Cursor", "Claude Code", "Others"]) {
-        const b = page.getByRole("button", { name: tab, exact: true });
-        await b.scrollIntoViewIfNeeded();
+        const b = page.locator('button[role="radio"]').filter({ has: page.getByText(tab, { exact: true }) }).first();
         await b.click();
         await page.waitForTimeout(400);
-        await save(await b.locator("xpath=ancestor::div[2]").screenshot(), `code-${tab.toLowerCase().replace(" ", "")}`);
+        await b.evaluate((el) => el.scrollIntoView({ block: "start" }));
+        await page.mouse.wheel(0, -60);
+        await page.waitForTimeout(500);
+        await save(await page.screenshot(), `code-${tab.toLowerCase().replace(" ", "")}`);
       }
       await ctx.close();
     }
