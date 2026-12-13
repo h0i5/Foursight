@@ -102,6 +102,25 @@ async function sampleAccount() {
 // Anything that reads or changes an account, other than the sample answers above, stays here.
 const ACCOUNT = /^\/(auth|me|transaction|getWatchList|getPortfolioDetails|login|register|logout)(\/|$)/;
 
+// Preview answers for the agents branch: made-up names, nothing from a real account.
+const isoAgo = (min) => new Date(Date.now() - min * 60000).toISOString();
+const BOARD = [
+  ["asha", "Asha K", 6.42, 1605000, 14], ["dev_t", "Dev T", 4.81, 1202500, 9], ["demo", "Demo Trader", 3.12, 780000, 6],
+  ["nik", "Nikhil", 2.75, 687500, 21], ["meera", "Meera S", 1.96, 490000, 4], ["kabir", "Kabir", 1.4, 350000, 7],
+  ["riya", "Riya", 0.88, 220000, 3], ["arjun", "Arjun P", 0.31, 77500, 11], ["sana", "Sana", -0.42, -105000, 5],
+  ["vik", "Vikram", -1.1, -275000, 8], ["tara", "Tara", -2.35, -587500, 13], ["om", "Om", -3.9, -975000, 2],
+].map(([handle, name, returnPct, pnlPaise, trades], i) => ({ rank: i + 1, handle, name, returnPct, pnlPaise, trades }));
+const PREVIEW = {
+  "/leaderboard": () => ({ ready: true, span: "week", period: "W:2026-W50", startedAt: isoAgo(5 * 1440), computedAt: isoAgo(90), count: BOARD.length, medianPct: 0.6, rows: BOARD }),
+  "/me/leaderboard": () => ({ ready: true, period: "W:2026-W50", count: BOARD.length, row: BOARD[2], reason: null }),
+  "/oauth/requests/test": () => ({ app: { name: "Claude", domain: "claude.ai", verified: true, uri: null }, redirectHost: "claude.ai", localApp: false, scopes: ["read", "trade"], decided: false, expiresAt: isoAgo(-10) }),
+  "/me/connections": () => ({
+    apps: [{ id: "g1", name: "Claude", domain: "claude.ai", scopes: ["read", "trade"], connectedAt: isoAgo(2 * 1440), expiresAt: null }],
+    keys: [{ id: 1, name: "Backtest script", prefix: "fsk_3f9a", scopes: ["read"], createdAt: isoAgo(6 * 1440), lastUsedAt: isoAgo(300) }],
+    limits: { keys: 5, apiOrdersPerDay: 200 },
+  }),
+};
+
 /* ─── Backend ──────────────────────────────────────────────────────── */
 
 const readBody = (req) =>
@@ -126,6 +145,10 @@ if (process.argv[2] === "serve") {
       if (req.method === "OPTIONS") {
         res.writeHead(204, cors);
         return res.end();
+      }
+      if (PREVIEW[path]) {
+        res.writeHead(200, { ...cors, "content-type": "application/json" });
+        return res.end(JSON.stringify(PREVIEW[path]()));
       }
       if (ACCOUNT.test(path)) {
         const body = account[path];
@@ -170,14 +193,13 @@ async function shoot() {
   fs.mkdirSync(OUT, { recursive: true });
 
   // [name, path, signed in, devices], as the README uses them.
+  // Preview of the agents branch. A fifth field of true takes the whole page.
   const PAGES = [
-    ["landing", "/", false, ["desktop"]],
-    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
+    ["agents", "/agents", false, ["desktop", "phone"], true],
+    ["landing", "/", false, ["desktop", "phone"]],
+    ["leaderboard", "/leaderboard", true, ["desktop", "phone"], true],
+    ["connect", "/connect?request=test", true, ["desktop", "phone"]],
+    ["settings", "/settings#connections", true, ["desktop", "phone"], true],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
@@ -197,7 +219,7 @@ async function shoot() {
   }));
 
   const browser = await chromium.launch();
-  for (const [name, path, signedIn, devices] of PAGES) {
+  for (const [name, path, signedIn, devices, full] of PAGES) {
     if (ONLY && !ONLY.has(name)) continue;
     for (const device of devices) {
       const d = DEVICES[device];
@@ -224,7 +246,7 @@ async function shoot() {
           await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
         } catch {}
         await page.waitForTimeout(3500);
-        const png = await page.screenshot();
+        const png = await page.screenshot({ fullPage: !!full });
         const file = `${OUT}/${name}-${device}-${theme}.webp`;
         await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
         console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
