@@ -18,15 +18,10 @@ const DEVICES = {
 
 // [name, path, signed in, device, full page, action]
 const SHOTS = [
-  ["stock-desktop", "/stocks/RELIANCE", true, "desktop", false],
-  ["filings-desktop", "/stocks/RELIANCE", true, "desktop", false, "tab:Filings"],
-  ["shareholding-desktop", "/stocks/RELIANCE", true, "desktop", false, "tab:Shareholding"],
-  ["stock-phone", "/stocks/RELIANCE", true, "phone", true],
+  ["filings-phone", "/stocks/RELIANCE", true, "phone", false, "tab:Filings"],
+  ["shareholding-phone", "/stocks/RELIANCE", true, "phone", false, "tab:Shareholding"],
   ["ticket-phone", "/stocks/INFY", true, "phone", false, "buy"],
   ["receipt-phone", "/stocks/INFY", true, "phone", false, "receipt"],
-  ["portfolio-desktop", "/portfolio", true, "desktop", true],
-  ["dashboard-desktop", "/dashboard", true, "desktop", true],
-  ["dashboard-phone", "/dashboard", true, "phone", true],
 ];
 const THEMES = (process.env.THEMES ?? "light").split(",");
 
@@ -79,8 +74,8 @@ for (const [name, path, signedIn, device, full, action] of SHOTS) {
       } else if (action === "buy" || action === "receipt") {
         await page.getByRole("button", { name: "Buy", exact: true }).last().click({ timeout: 8000 });
         await page.waitForTimeout(1500);
-        await page.locator("#qty").fill("10", { timeout: 8000 }).catch(() => {});
-        await page.locator("#qty").evaluate((el) => el.blur()).catch(() => {});
+        await page.locator("#qty").last().fill("10", { timeout: 8000 }).catch(() => {});
+        await page.locator("#qty").last().evaluate((el) => el.blur()).catch(() => {});
         await page.waitForTimeout(800);
         if (action === "receipt") {
           await page.locator("form button[type=submit]").last().click({ timeout: 8000 });
