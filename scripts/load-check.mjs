@@ -24,6 +24,9 @@
 //   - Square highlights: a hover or press background on anything that isn't the shared
 //     rounded row highlight (.row-hover in app/globals.css) or fully round, and a
 //     .row-hover that a box around it clips at the sides. Also fails even with REPORT_ONLY=1.
+//   - Moves on hover (the 1440 size, both themes): with the mouse resting on and sweeping
+//     across each chart, then leaving it, nothing in the page's flow may move up or down,
+//     even by 1px. Also fails even with REPORT_ONLY=1.
 // Screenshots of the first frames and the settled page are saved for every failure, and
 // for every page when SHOTS=1.
 // Exits 1 when anything fails, unless REPORT_ONLY=1.
@@ -513,6 +516,109 @@ async function run() {
   const rows = [];
   // One worker per screen size, side by side.
   await Promise.all(SIZES.map(([w, h]) => runSize(w, h)));
+  // Runs in the settled page at the 1440 size, in both themes (a mouse is what hovers):
+  // rests the pointer on each chart, sweeps it across, then moves it away, and fails if
+  // anything on the page moved up or down meanwhile, like the line under the landing price
+  // that lost its "today" on hover and pulled the page up 1px. It compares where every
+  // element sits rather than reading layout-shift entries, because Chrome leaves moves
+  // under 3px out of those. Tooltips and crosshairs that follow the pointer sit out of the
+  // flow (absolute or fixed) and are skipped, and so is anything inside the chart itself.
+  // A handful of charts per page and short waits keep it to about a second a page.
+  async function hoverShifts(page) {
+    const targets = await page
+      .evaluate(() => {
+        const hidden = (el) => {
+          const cs = getComputedStyle(el);
+          return cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0 || el.getAttribute("aria-hidden") === "true" || el.hasAttribute("inert");
+        };
+        const shown = (el) => {
+          for (let p = el; p; p = p.parentElement) if (hidden(p)) return false;
+          return true;
+        };
+        const charts = [];
+        for (const el of document.querySelectorAll("svg, canvas")) {
+          if (el.parentElement?.closest("svg")) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 200 || r.height < 80 || !shown(el)) continue;
+          charts.push(el);
+          if (charts.length >= 4) break;
+        }
+        // Every element in the flow, outside any chart and any out-of-flow box.
+        const els = [];
+        const walk = (el) => {
+          if (hidden(el)) return;
+          const tag = el.tagName.toLowerCase();
+          if (tag === "svg" || tag === "canvas" || tag === "script" || tag === "style") return;
+          if (/absolute|fixed|sticky/.test(getComputedStyle(el).position)) return;
+          if (el.getClientRects().length) els.push(el);
+          for (const c of el.children) walk(c);
+        };
+        walk(document.body);
+        window.__hover = { charts, els };
+        return charts.length;
+      })
+      .catch(() => 0);
+    if (!targets) return [];
+    const snap = () =>
+      page
+        .evaluate(() =>
+          // An element the hover took out (like the "today" that hovering hides) has no place to compare.
+          window.__hover.els.map((el) => (el.isConnected && el.getClientRects().length ? Math.round((el.getBoundingClientRect().top + window.scrollY) * 2) / 2 : null)),
+        )
+        .catch(() => null);
+    const out = new Set();
+    const compare = async (before, when) => {
+      const now = await snap();
+      if (!before || !now) return;
+      const moved = await page.evaluate(
+        ({ before, now }) => {
+          const name = (n) => {
+            const cls = String(n.className?.baseVal ?? n.className ?? "").split(/\s+/).filter(Boolean).slice(0, 4).join(".");
+            const text = (n.innerText || n.getAttribute?.("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 40);
+            return `${n.tagName.toLowerCase()}${cls ? "." + cls : ""}${text ? ` «${text}»` : ""}`;
+          };
+          const els = window.__hover.els;
+          const out = [];
+          for (let i = 0; i < els.length && out.length < 3; i++) {
+            if (now[i] === null || before[i] === null || Math.abs(now[i] - before[i]) < 0.5) continue;
+            // Report the outermost element that moved, not each of its children.
+            if (out.length && els[out[out.length - 1].i].contains(els[i])) continue;
+            out.push({ i, s: `${name(els[i])} moved ${now[i] - before[i] > 0 ? "down" : "up"} ${Math.abs(now[i] - before[i])}px` });
+          }
+          return out.map((x) => x.s);
+        },
+        { before, now },
+      );
+      for (const m of moved) out.add(`${m} ${when}`);
+    };
+    for (let i = 0; i < targets; i++) {
+      const box = await page
+        .evaluate((i) => {
+          const el = window.__hover.charts[i];
+          el.scrollIntoView({ block: "center" });
+          const r = el.getBoundingClientRect();
+          return { x: r.left, y: r.top, w: r.width, h: r.height };
+        }, i)
+        .catch(() => null);
+      if (!box) continue;
+      await page.mouse.move(1, 1);
+      await page.waitForTimeout(150);
+      const before = await snap();
+      const y = box.y + box.h / 2;
+      await page.mouse.move(box.x + box.w * 0.5, y);
+      await page.waitForTimeout(150);
+      await page.mouse.move(box.x + box.w * 0.2, y, { steps: 4 });
+      await page.mouse.move(box.x + box.w * 0.8, y, { steps: 6 });
+      await page.waitForTimeout(150);
+      await compare(before, "while hovering a chart");
+      await page.mouse.move(1, 1);
+      await page.waitForTimeout(200);
+      await compare(before, "after leaving a chart");
+    }
+    await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
+    return [...out].slice(0, 5);
+  }
+
   async function runSize(w, h) {
   const jobs = [];
   for (const signedIn of [false, true])
@@ -582,8 +688,9 @@ async function run() {
           const result = await page.evaluate(() => window.__load).catch(() => ({ shifts: [], wrong: [] }));
           result.overlaps = await page.evaluate(OVERLAPS).catch(() => []);
           result.highlights = await page.evaluate(HIGHLIGHTS).catch(() => []);
+          result.hover = w >= 1024 && w < 1600 ? await hoverShifts(page) : [];
           const cls = result.shifts.reduce((s, e) => s + e.value, 0);
-          const failed = cls > LIMIT || result.wrong.length > 0 || result.overlaps.length > 0 || result.highlights.length > 0;
+          const failed = cls > LIMIT || result.wrong.length > 0 || result.overlaps.length > 0 || result.highlights.length > 0 || result.hover.length > 0;
           if (failed || process.env.SHOTS === "1") {
             if (early) fs.writeFileSync(`${OUT}/${tag}-1-first.png`, early);
             await page.screenshot({ path: `${OUT}/${tag}-2-settled.png` }).catch(() => {});
@@ -606,17 +713,18 @@ async function run() {
     for (const x of r.wrong) lines.push(`  wrong sign-in state at ${x.t}ms: ${x.el}`);
     for (const x of r.overlaps) lines.push(`  broken layout: ${x}`);
     for (const x of r.highlights) lines.push(`  square highlight: ${x}`);
+    for (const x of r.hover ?? []) lines.push(`  moves on hover: ${x}`);
     for (const s of [...r.shifts].sort((a, b) => b.value - a.value).slice(0, 4)) {
       lines.push(`  shift ${s.value.toFixed(4)} at ${s.t}ms`);
       for (const src of s.sources.slice(0, 3)) lines.push(`    ${src.node}  ${src.from.join(",")} → ${src.to.join(",")}`);
     }
   }
   lines.push("", "All loads:");
-  for (const r of rows) lines.push(`${r.failed ? "FAIL" : "ok  "} ${r.tag.padEnd(34)} CLS ${r.cls.toFixed(4)}${r.wrong.length ? `  wrong state: ${r.wrong.map((x) => x.el).join("; ")}` : ""}${r.overlaps.length ? `  layout problems: ${r.overlaps.length}` : ""}${r.highlights.length ? `  square highlights: ${r.highlights.length}` : ""}`);
+  for (const r of rows) lines.push(`${r.failed ? "FAIL" : "ok  "} ${r.tag.padEnd(34)} CLS ${r.cls.toFixed(4)}${r.wrong.length ? `  wrong state: ${r.wrong.map((x) => x.el).join("; ")}` : ""}${r.overlaps.length ? `  layout problems: ${r.overlaps.length}` : ""}${r.highlights.length ? `  square highlights: ${r.highlights.length}` : ""}${r.hover?.length ? `  moves on hover: ${r.hover.length}` : ""}`);
   console.log(lines.join("\n"));
   if (bad.length && process.env.REPORT_ONLY !== "1") process.exit(1);
-  if (rows.some((r) => r.overlaps.length || r.highlights.length)) {
-    console.log("\nOverlapping controls and square highlights fail the check even in report-only mode.");
+  if (rows.some((r) => r.overlaps.length || r.highlights.length || r.hover?.length)) {
+    console.log("\nOverlapping controls, square highlights and moving on hover fail the check even in report-only mode.");
     process.exit(1);
   }
 }
