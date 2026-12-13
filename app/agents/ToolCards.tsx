@@ -9,7 +9,7 @@ const chatgpt = appNamed("ChatGPT")!;
 
 const SUMMARY: Record<string, string> = {
   Read: "Your holdings, orders, prices, charts and the leaderboard.",
-  Trade: "Buy or sell at market, cancel a queued order, watch a stock.",
+  Trade: "Buy or sell at market, cancel a queued order, watch a stock. Orders go through on their own, or the app asks you in its chat first.",
 };
 
 /** What a read looks like from inside a chat: a question, the tool it calls, the answer. */
@@ -35,24 +35,29 @@ function ReadStage() {
   );
 }
 
-/** What a trade looks like: the app asks, the order is spelled out, the yes stays yours. */
+/**
+ * What a trade looks like with Confirm in chat on: the setting, then the app asking in its own
+ * chat. Foursight shows no approval screen; with Autopilot the order just goes through.
+ */
 function TradeStage() {
   return (
-    <div className="brand-panel flex h-full items-center justify-center p-5">
+    <div className="brand-panel flex h-full flex-col items-center justify-center gap-3 p-5">
+      <div className="flex rounded-full bg-background/70 p-0.5 text-[11px] font-medium shadow-[0_0_0_1px_rgb(var(--border))]">
+        <span className="rounded-full px-2.5 py-1 text-muted-foreground">Autopilot</span>
+        <span className="rounded-full bg-background px-2.5 py-1 text-foreground shadow-sm">Confirm in chat</span>
+      </div>
       <div className="w-full max-w-[250px] rounded-2xl bg-background p-3.5 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.45)]">
         <div className="flex items-center gap-2">
-          <AppTile app={chatgpt} size={26} />
-          <span className="link-dots h-1.5 w-6 shrink-0" />
-          <FoursightTile size={26} />
-          <span className="ml-auto rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">Needs your yes</span>
+          <AppTile app={chatgpt} size={24} />
+          <span className="text-[13px] font-semibold">Place this order?</span>
         </div>
-        <div className="mt-3 flex items-baseline justify-between text-[13px]">
+        <div className="mt-2.5 flex items-baseline justify-between text-[13px]">
           <span className="font-semibold">Buy 5 TCS</span>
           <span className="text-muted-foreground">at market</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 text-[12px] font-medium">
-          <span className="rounded-lg bg-muted py-1.5 text-center">Not now</span>
-          <span className="rounded-lg bg-brand py-1.5 text-center text-brand-foreground">Allow</span>
+          <span className="rounded-lg bg-muted py-1.5 text-center">Decline</span>
+          <span className="rounded-lg bg-foreground py-1.5 text-center text-background">Confirm</span>
         </div>
       </div>
     </div>

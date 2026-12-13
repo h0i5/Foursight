@@ -91,6 +91,10 @@ export const AGENT_FAQ: [string, string][] = [
     "No. It uses your account, with the permission you give it. Every order it places is marked with the app's name, so you can tell your trades from its trades.",
   ],
   [
+    "Does it ask before it trades?",
+    "Only if you want it to. A connected app trades on Autopilot unless you switch it to Confirm in chat in Settings. Then the app asks you in its own chat before each order, and nothing goes through without your yes.",
+  ],
+  [
     "Can I stop it?",
     "Yes. Disconnect the app or turn off the key in Settings and it stops straight away.",
   ],
