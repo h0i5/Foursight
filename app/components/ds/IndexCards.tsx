@@ -28,7 +28,7 @@ export function IndexCards({
   className?: string;
 }) {
   const card =
-    "relative overflow-hidden w-[168px] shrink-0 snap-start md:w-auto rounded-[20px] border border-border p-4 pb-0";
+    "depth-card relative overflow-hidden w-[168px] shrink-0 snap-start md:w-auto rounded-[20px] border border-border p-4 pb-0";
   const row = layout === "row";
   const foot = "-mx-4 mt-auto flex flex-col";
   // Six tracks: the lead pair spans three each, and the rest share the next row evenly, so a

@@ -63,7 +63,7 @@ export function Segmented<T extends string>({
       role="tablist"
       aria-label={label}
       className={cn(
-        "relative inline-flex items-center isolate",
+        "relative inline-flex items-center isolate seg", `seg-${look}`,
         look === "soft" && "gap-1",
         look === "solid" && "bg-muted rounded-full",
         look === "solid" && (size === "icon" ? "p-0.5 gap-0.5" : "p-1"),
@@ -75,7 +75,7 @@ export function Segmented<T extends string>({
         <span
           aria-hidden
           className={cn(
-            "absolute left-0 top-1/2 -z-10 rounded-full pointer-events-none",
+            "seg-pill absolute left-0 top-1/2 -z-10 rounded-full pointer-events-none",
             size === "icon" ? "h-7" : "h-8",
             look === "soft" ? "bg-brand/10" : "bg-background shadow-sm"
           )}

@@ -169,16 +169,17 @@ async function shoot() {
   const OUT = process.argv[3] || "screenshots";
   fs.mkdirSync(OUT, { recursive: true });
 
-  // [name, path, signed in, devices], as the README uses them.
+  // Depth preview: [name, path, signed in, devices, after-load step]
   const PAGES = [
-    ["landing", "/", false, ["desktop"]],
+    ["landing", "/", false, ["desktop", "phone"]],
     ["dashboard", "/dashboard", true, ["desktop", "phone"]],
     ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
+    ["ticket", "/stocks/RELIANCE", true, ["phone"], async (page) => {
+      await page.locator(".trade-bar button", { hasText: "Buy" }).click();
+      await page.waitForTimeout(900);
+    }],
   ];
+  const LEVELS = ["off", "subtle", "bold"];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
     phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, width: 780, isMobile: true, hasTouch: true },
@@ -223,11 +224,44 @@ async function shoot() {
         try {
           await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
         } catch {}
-        await page.waitForTimeout(3500);
-        const png = await page.screenshot();
-        const file = `${OUT}/${name}-${device}-${theme}.webp`;
-        await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
-        console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
+        await page.waitForTimeout(3000);
+        const step = PAGES.find((p) => p[0] === name)[4];
+        if (step) { try { await step(page); } catch (e) { console.log("step failed", name, e.message); } }
+        for (const level of LEVELS) {
+          await page.evaluate((l) => { if (l === "off") delete document.documentElement.dataset.depth; else document.documentElement.dataset.depth = l; }, level);
+          await page.mouse.move(0, 0);
+          await page.waitForTimeout(400);
+          const png = await page.screenshot();
+          const file = `${OUT}/${name}-${device}-${theme}-${level}.webp`;
+          await sharp(png).resize({ width: d.width }).webp({ quality: 86, effort: 5 }).toFile(file);
+          console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
+          // Close-ups at full resolution: the order ticket and the hero buttons, at rest and pressed.
+          const crops = [];
+          if (name === "stock" && device === "desktop") crops.push(["closeup-ticket", page.locator("form:has(#qty)").first(), page.locator("form:has(#qty) button[type=submit]").first()]);
+          if (name === "landing" && device === "desktop") crops.push(["closeup-hero", page.locator("main a[href='/signup'].btn").first().locator(".."), page.locator("main a[href='/signup'].btn").first()]);
+          if (name === "ticket") crops.push(["closeup-sheet", page.locator("form:has(#qty)").first(), page.locator("form:has(#qty) button[type=submit]").first()]);
+          for (const [cname, box, press] of crops) {
+            try {
+              const b = await box.boundingBox();
+              if (!b) continue;
+              const clip = { x: Math.max(0, b.x - 16), y: Math.max(0, b.y - 16), width: b.width + 32, height: b.height + 32 };
+              for (const state of ["rest", "pressed"]) {
+                if (state === "pressed") {
+                  const pb = await press.boundingBox();
+                  if (!pb) continue;
+                  await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2);
+                  await page.mouse.down();
+                  await page.waitForTimeout(250);
+                }
+                const shot = await page.screenshot({ clip });
+                if (state === "pressed") { await page.mouse.move(0, 0); await page.mouse.up(); await page.waitForTimeout(200); }
+                const cf = `${OUT}/${cname}-${device}-${theme}-${level}-${state}.webp`;
+                await sharp(shot).webp({ quality: 90, effort: 5 }).toFile(cf);
+                console.log(cf);
+              }
+            } catch (e) { console.log("crop failed", cname, e.message); }
+          }
+        }
         await ctx.close();
       }
     }
