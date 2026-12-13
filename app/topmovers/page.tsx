@@ -24,7 +24,7 @@ export default function TopMoversPage() {
   const col = (title: string, tone: string, list?: any[]) => (
     <section className="min-w-0">
       <h2 className={`font-display text-xl font-semibold mb-2 ${tone}`}>{title}</h2>
-      {!data ? <RowSkeleton rows={ROWS} /> : list?.length ? list.slice(0, ROWS).map((m) => <StockRow key={m.symbol} {...m} />) : <p className="text-muted-foreground py-4">Nothing to show yet today.</p>}
+      {!data ? <RowSkeleton rows={ROWS} /> : list?.length ? list.slice(0, ROWS).map((m) => <StockRow key={m.symbol} {...m} />) : <p className="text-muted-foreground py-4">Nothing yet today.</p>}
     </section>
   );
 

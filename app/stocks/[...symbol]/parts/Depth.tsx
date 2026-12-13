@@ -52,11 +52,11 @@ export function Depth({ symbol, view: initial = "table", switcher = true, hold }
         <div className="h-56" />
       ) : empty ? (
         <p className="text-sm text-muted-foreground py-6">
-          {open ? "No orders right now." : "The market's closed, so the book is empty. It fills in from 9:15 AM."}
+          {open ? "No orders right now." : "Empty until the market opens at 9:15 AM."}
         </p>
       ) : (
         <>
-          {!open && <p className="text-sm text-muted-foreground mb-4">Market's closed. These are the orders left at the close.</p>}
+          {!open && <p className="text-sm text-muted-foreground mb-4">Orders left at the close.</p>}
           {view === "table" && <SideBySide d={d} max={max} />}
           {view === "ladder" && <Ladder d={d} max={max} />}
           {view === "chart" &&
@@ -64,7 +64,7 @@ export function Depth({ symbol, view: initial = "table", switcher = true, hold }
               <>
                 {open && (
                   <p className="text-sm text-muted-foreground mb-4">
-                    There are only {d.buy.length ? "buy" : "sell"} orders, so there's no depth to chart.
+                    Only {d.buy.length ? "buy" : "sell"} orders right now.
                   </p>
                 )}
                 <Ladder d={d} max={max} />

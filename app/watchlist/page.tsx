@@ -125,7 +125,7 @@ function WatchlistPageInner() {
               ))}
             </div>
           ) : (
-            <Empty title="Nothing here yet" body="Tap the star on any stock, or press W on its page, to follow it here." action="Explore stocks" href="/stocks" />
+            <Empty title="Your watchlist is empty" body="Star a stock, or press W on its page." action="Explore stocks" href="/stocks" />
           )}
           </Hold>
         </div>

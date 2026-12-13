@@ -82,10 +82,6 @@ export function ConnectAgentCard({ className }: { className?: string }) {
         <h2 id="agent-card-title" className="font-semibold">
           Connect your AI
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Ask Claude, ChatGPT or Cursor to check prices and trade your practice
-          account.
-        </p>
         <div className="mt-4 flex items-center gap-2">
           <LinkButton href="/agents" size="sm">
             Set it up

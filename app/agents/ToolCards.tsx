@@ -8,7 +8,7 @@ const chatgpt = appNamed("ChatGPT")!;
 
 const SUMMARY: Record<string, string> = {
   Read: "Your holdings, orders, prices, charts and the leaderboard.",
-  Trade: "Buy or sell at market, cancel a queued order, watch a stock. Orders go through on their own, or the app asks you in its chat first.",
+  Trade: "Buy or sell at market, cancel queued orders, watch stocks.",
 };
 
 /** What a read looks like from inside a chat: a question, the tool it calls, the answer. */

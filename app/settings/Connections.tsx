@@ -116,8 +116,8 @@ function NewKey({ onMade, onCancel }: { onMade: (key: string) => void; onCancel:
 }
 
 const TRADES_HELP: Record<AppTrades, string> = {
-  autopilot: "Places orders without asking you",
-  confirm: "Asks you in its own chat before each order",
+  autopilot: "Places orders without asking",
+  confirm: "Asks in its chat before each order",
 };
 
 /** Autopilot or Confirm in chat for one app. The switch moving is the confirmation; only a failure gets a toast. */
@@ -277,7 +277,6 @@ export function Connections() {
       >
         {data && (
           <div>
-            <p className="text-sm text-muted-foreground">For scripts and apps without MCP. Up to {data.limits.keys}.</p>
             <div className="divide-y divide-border">
               {data.keys.map((k) => (
                 <div key={k.id} className={cn("flex items-center justify-between gap-4", ROW)}>

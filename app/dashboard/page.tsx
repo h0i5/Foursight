@@ -163,7 +163,7 @@ export default function DashboardPage() {
                     ) : list.length ? (
                       list.slice(0, MOVERS).map((m) => <StockRow key={m.symbol} {...m} />)
                     ) : (
-                      <p className="text-muted-foreground py-6">Nothing to show here yet today.</p>
+                      <p className="text-muted-foreground py-6">Nothing yet today.</p>
                     )}
                   </div>
                 );
@@ -216,7 +216,7 @@ export default function DashboardPage() {
                 ) : watch?.length ? (
                   watch.slice(0, 8).map((w) => <StockRow key={w.symbol} {...w} name={companyName(w.symbol)} />)
                 ) : (
-                  <Empty title="Nothing here yet" body="Tap the star on any stock to follow it here." action="Explore stocks" href="/stocks" />
+                  <Empty title="Your watchlist is empty" body="Star a stock to add it." action="Explore stocks" href="/stocks" />
                 )}
               </Hold>
             </Section>

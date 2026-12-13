@@ -13,7 +13,7 @@ export function RequireLogin({ children }: { children: React.ReactNode }) {
       signedIn={children}
       signedOut={
         <div className="px-4 pt-16">
-          <Empty title="Sign in to see this" body="Your portfolio, orders and watchlist live in your account." action="Sign in" href="/login" />
+          <Empty title="Sign in to see this" action="Sign in" href="/login" />
         </div>
       }
     />

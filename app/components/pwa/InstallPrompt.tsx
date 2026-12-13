@@ -57,7 +57,6 @@ export function InstallPrompt({ className }: { className?: string }) {
         <LogoMark size={40} />
         <div className="min-w-0 flex-1">
           <p className="font-semibold">Add Foursight to your home screen</p>
-          <p className="text-sm text-muted-foreground">Opens full screen, like an app.</p>
         </div>
         <Button size="sm" onClick={install}>
           {mode === "ios" ? "How" : "Install"}

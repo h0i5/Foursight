@@ -14,7 +14,7 @@ export default function Leaderboard() {
     <Page className="max-w-2xl">
       <h1 className="font-display text-3xl md:text-4xl font-semibold tracking-tight">Leaderboard</h1>
       <p className="mt-2 text-muted-foreground">
-        Return since the week or month began, for everyone who traded in it. Updated after the close on trading days.
+        Return since the week or month began.
       </p>
       <Board />
     </Page>
