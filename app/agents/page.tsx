@@ -104,7 +104,7 @@ export default function Agents() {
           <div className="flex items-center justify-center" aria-hidden>
             {STACK.map((name, i) =>
               name ? (
-                <span key={name} data-depth="0.5" className={cn("relative block", i < 2 ? "-mr-1.5" : "-ml-1.5")}>
+                <span key={name} className={cn("relative block", i < 2 ? "-mr-1.5" : "-ml-1.5")}>
                   <span className="pop-in block" style={{ "--d": `${0.08 + Math.abs(i - 2) * 0.08}s` } as CSSProperties}>
                     <AppTile
                       app={app(name)}
@@ -114,7 +114,7 @@ export default function Agents() {
                   </span>
                 </span>
               ) : (
-                <span key="foursight" data-depth="0.25" className="relative z-10 mx-1 block">
+                <span key="foursight" className="relative z-10 mx-1 block">
                   <span className="pop-in block" style={{ "--d": "0s", "--from": "0deg" } as CSSProperties}>
                     <FoursightTile size={60} />
                   </span>
