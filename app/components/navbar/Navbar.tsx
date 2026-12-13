@@ -98,8 +98,8 @@ function SearchButton() {
 }
 
 // Mock-up switches (preview branches only).
-const PREVIEW_INSTALL = false;
-const INSTALL_ROW = "card" as "card" | "pill";
+const PREVIEW_INSTALL = true;
+const INSTALL_ROW = "pill" as "card" | "pill";
 
 // The apps shown on the account menu's way in to /agents.
 const AGENT_LOGOS = ["Claude", "ChatGPT", "Cursor"].map((n) => appNamed(n)!);
