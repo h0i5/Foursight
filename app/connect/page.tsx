@@ -7,6 +7,8 @@ import { Button, LinkButton } from "@/app/components/ds/Button";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Skeleton } from "@/app/components/ds/Skeleton";
 import { LogoMark } from "@/app/components/ds/Logo";
+import { AppTile, FoursightTile } from "@/app/components/agents/AppTile";
+import { appForDomain } from "@/app/lib/agent/apps";
 import { toast } from "@/app/components/ds/Toast";
 import { answerConnectRequest, errorMessage, getConnectRequest, type ConnectRequest, type Scope } from "@/app/lib/api";
 import { rememberAfterSignIn } from "@/app/lib/after-sign-in";
@@ -27,12 +29,13 @@ function CardSkeleton() {
   return (
     <Shell>
       <div aria-hidden>
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-11 rounded-2xl" />
-          <Skeleton className="size-11 rounded-2xl" />
+        <div className="flex items-center justify-center gap-3">
+          <Skeleton className="size-14 rounded-[16px]" />
+          <span className="w-14" />
+          <Skeleton className="size-14 rounded-[16px]" />
         </div>
-        <Skeleton className="mt-6 h-7 w-56" />
-        <Skeleton className="mt-3 h-4 w-40" />
+        <Skeleton className="mx-auto mt-6 h-7 w-56" />
+        <Skeleton className="mx-auto mt-3 h-4 w-40" />
         <Skeleton className="mt-6 h-[104px] w-full rounded-2xl" />
         <Skeleton className="mt-6 h-11 w-full" />
         <Skeleton className="mt-3 h-11 w-full" />
@@ -135,18 +138,22 @@ function ConnectContent() {
   }
 
   const name = req.app.name || "An app";
+  // A logo only for an app whose home Foursight checked; its name alone could be anyone's.
+  const known = req.app.verified ? appForDomain(req.app.domain) : undefined;
   return (
     <Shell>
-      <div className="flex items-center gap-3">
-        <LogoMark size={44} />
-        <span className="text-muted-foreground" aria-hidden>
-          ⋯
-        </span>
-        <span className="grid size-11 place-items-center rounded-2xl bg-muted">
-          <AppWindow className="size-5 text-muted-foreground" />
-        </span>
+      <div className="flex items-center justify-center gap-3" aria-hidden>
+        {known ? (
+          <AppTile app={known} size={56} className="-rotate-[5deg]" />
+        ) : (
+          <span className="app-tile grid size-14 -rotate-[5deg] place-items-center rounded-[16px]">
+            <AppWindow className="size-6 text-muted-foreground" />
+          </span>
+        )}
+        <span className="link-dots h-2 w-14" />
+        <FoursightTile size={56} className="rotate-[5deg]" />
       </div>
-      <h1 className="mt-6 font-display text-2xl font-semibold tracking-tight break-words">{name} wants to use your Foursight account</h1>
+      <h1 className="mt-6 text-center font-display text-2xl font-semibold tracking-tight break-words">{name} wants to use your Foursight account</h1>
       <ul className="mt-5 space-y-2.5 rounded-2xl bg-muted/60 p-4">
         {req.app.verified ? (
           <Fact icon={ShieldCheck}>Published at {req.app.domain}</Fact>

@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { RiOpenaiFill } from "react-icons/ri";
-import { SiClaude, SiCursor, SiGithubcopilot, SiGooglegemini, SiWindsurf } from "react-icons/si";
+import type { CSSProperties } from "react";
+import { ArrowLeftRight, ArrowRight, Eye, Power, ShieldCheck, Tag } from "lucide-react";
 import { wrap } from "@/app/components/ds/Section";
-import { LogoMark } from "@/app/components/ds/Logo";
 import { JsonLd } from "@/app/components/JsonLd";
+import { AppChip, AppTile, FoursightTile } from "@/app/components/agents/AppTile";
+import { AGENT_APPS, appNamed } from "@/app/lib/agent/apps";
 import { ACCOUNT_MCP_URL, AGENT_FAQ, AGENT_PROMPT, CLIENTS, TOOL_GROUPS } from "@/app/lib/agent/connect";
 import { breadcrumbs, pageMeta } from "@/app/lib/seo";
 import { absolute, SITE_NAME } from "@/app/lib/site";
@@ -21,20 +21,28 @@ export const metadata = pageMeta({
   path: "/agents",
 });
 
-const APPS = [
-  { name: "Claude", Icon: SiClaude },
-  { name: "ChatGPT", Icon: RiOpenaiFill },
-  { name: "Gemini", Icon: SiGooglegemini },
-  { name: "Cursor", Icon: SiCursor },
-  { name: "Copilot", Icon: SiGithubcopilot },
-  { name: "Windsurf", Icon: SiWindsurf },
+const TRUST: [React.ComponentType<{ className?: string }>, string, string][] = [
+  [ShieldCheck, "You approve it", "Each app signs in on Foursight. You choose read only, or read and trade."],
+  [Tag, "You can tell who traded", "Orders an app places carry its name in your order history."],
+  [Power, "You can turn it off", "Disconnect an app or a key in Settings and it stops at once."],
 ];
 
-const TRUST: [string, string][] = [
-  ["You approve it", "Each app signs in on Foursight. You choose read only, or read and trade."],
-  ["You can tell who traded", "Orders an app places carry its name in your order history."],
-  ["You can turn it off", "Disconnect an app or a key in Settings and it stops at once."],
+const GROUP_ICON: Record<string, React.ComponentType<{ className?: string }>> = { Read: Eye, Trade: ArrowLeftRight };
+
+const app = (name: string) => appNamed(name)!;
+
+/** Tiles scattered round the headline on wide screens: [app, left or right %, top px, size, tilt, delay]. */
+const SCATTER: [string, "left" | "right", number, number, number, number, number][] = [
+  ["Claude", "left", 2, 40, 72, -8, 0],
+  ["Cursor", "left", 13, 230, 56, 6, 1.2],
+  ["Windsurf", "left", 6, 400, 52, -4, 2.4],
+  ["ChatGPT", "right", 3, 60, 72, 7, 0.6],
+  ["Gemini", "right", 12, 250, 58, -6, 1.8],
+  ["Raycast", "right", 5, 410, 50, 5, 3],
 ];
+
+/** A row of tiles with Foursight raised in the middle, for every screen size. */
+const STACK = ["Claude", "ChatGPT", null, "Gemini", "Cursor"] as const;
 
 function Block({ title, sub, children, className }: { title: string; sub?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -74,28 +82,70 @@ export default function Agents() {
         ]}
       />
 
-      <section className="mx-auto max-w-2xl pt-14 md:pt-24 text-center">
-        <LogoMark size={44} className="mx-auto" />
-        <h1 className="mt-7 font-display text-[clamp(2.5rem,11vw,3rem)] leading-[1.04] sm:text-6xl md:text-7xl font-semibold tracking-tight">
+      <section className="relative mx-auto max-w-5xl pt-14 md:pt-20 text-center">
+        <div className="pointer-events-none absolute inset-0 hidden lg:block" aria-hidden>
+          {SCATTER.map(([name, side, x, y, size, tilt, delay]) => (
+            <AppTile
+              key={name}
+              app={app(name)}
+              size={size}
+              className="tile-drift absolute"
+              style={{ [side]: `${x}%`, top: y, "--tilt": `${tilt}deg`, animationDelay: `${delay}s` } as CSSProperties}
+            />
+          ))}
+        </div>
+
+        <div className="flex items-center justify-center" aria-hidden>
+          {STACK.map((name, i) =>
+            name ? (
+              <AppTile
+                key={name}
+                app={app(name)}
+                size={44}
+                className={cn("relative", i < 2 ? "-mr-1.5" : "-ml-1.5", i % 2 ? "rotate-[6deg]" : "-rotate-[6deg]", (i === 0 || i === 4) && "translate-y-1.5 scale-90")}
+              />
+            ) : (
+              <FoursightTile key="foursight" size={60} className="relative z-10 mx-1" />
+            ),
+          )}
+        </div>
+
+        <h1 className="mx-auto mt-8 max-w-2xl font-display text-[clamp(2.5rem,11vw,3rem)] leading-[1.04] sm:text-6xl md:text-7xl font-semibold tracking-tight">
           Foursight for <span className="text-brand">agents</span>
         </h1>
-        <p className="mx-auto mt-6 max-w-lg text-lg md:text-xl text-muted-foreground leading-relaxed">
-          Let your AI trade your practice account. Same ₹2.5 lakh, same live NSE prices, and you stay in charge.
+        <p className="mx-auto mt-6 max-w-xl text-lg md:text-xl text-muted-foreground leading-[1.9]">
+          Let <AppChip app={app("Claude")} />, <AppChip app={app("ChatGPT")} /> or any MCP app trade your practice account. Same ₹2.5 lakh, live NSE prices, and you stay in charge.
         </p>
 
-        <ul className="mx-auto mt-10 flex max-w-md flex-wrap items-center justify-center gap-x-7 gap-y-4 text-muted-foreground" aria-label="Works with">
-          {APPS.map(({ name, Icon }) => (
-            <li key={name} className="flex items-center gap-2 text-sm font-medium">
-              <Icon className="size-5" aria-hidden />
-              {name}
-            </li>
-          ))}
-        </ul>
+        <div className="relative mx-auto mt-16 max-w-2xl">
+          <div className="pointer-events-none absolute -top-8 right-8 flex gap-2" aria-hidden>
+            <AppTile app={app("Le Chat")} size={44} className="rotate-[-10deg]" />
+            <AppTile app={app("Zed")} size={44} className="-translate-y-2 rotate-[4deg]" />
+            <AppTile app={app("Copilot")} size={44} className="rotate-[12deg]" />
+          </div>
+          <div className="brand-panel relative z-10 rounded-[2rem] p-2 sm:p-3">
+            <p className="px-3 pb-3 pt-2 text-left text-[15px] font-semibold text-brand-foreground">Copy this into the AI you use</p>
+            <PromptCard prompt={AGENT_PROMPT} />
+            <p className="px-3 pb-1.5 pt-3 text-left text-sm text-brand-foreground/85">
+              It walks your AI through connecting. You sign in to Foursight once to allow it.
+            </p>
+          </div>
+        </div>
+      </section>
 
-        <div className="mt-12">
-          <p className="mb-4 text-[15px] font-semibold">Copy this into the AI you use</p>
-          <PromptCard prompt={AGENT_PROMPT} />
-          <p className="mt-4 text-sm text-muted-foreground">It walks your AI through connecting. You sign in to Foursight once to allow it.</p>
+      <section aria-label="Works with" className="mx-auto mt-16 max-w-3xl">
+        <p className="text-center text-sm font-medium text-muted-foreground">Works with any app that can add an MCP server</p>
+        <div className="tape-fade mt-4 overflow-hidden">
+          <ul className="ticker flex w-max gap-3 py-3" style={{ animationDuration: "45s" }}>
+            {[0, 1].map((copy) =>
+              AGENT_APPS.map((a) => (
+                <li key={`${copy}${a.name}`} aria-hidden={copy === 1} className="flex items-center gap-2.5 rounded-full border border-border bg-background py-1.5 pl-1.5 pr-4">
+                  <AppTile app={a} size={30} />
+                  <span className="text-sm font-semibold">{a.name}</span>
+                </li>
+              )),
+            )}
+          </ul>
         </div>
       </section>
 
@@ -107,9 +157,19 @@ export default function Agents() {
         <div className="grid gap-4 sm:grid-cols-2 text-left">
           {TOOL_GROUPS.map((g) => (
             <div key={g.title} className="rounded-3xl bg-muted/60 p-6">
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="font-display text-lg font-semibold">{g.title}</h3>
-                <span className="text-[13px] text-muted-foreground">{g.note}</span>
+              <div className="flex items-center gap-3">
+                {(() => {
+                  const Icon = GROUP_ICON[g.title] ?? Eye;
+                  return (
+                    <span className="grid size-10 place-items-center rounded-xl bg-brand text-brand-foreground">
+                      <Icon className="size-5" />
+                    </span>
+                  );
+                })()}
+                <div>
+                  <h3 className="font-display text-lg font-semibold leading-tight">{g.title}</h3>
+                  <p className="text-[13px] text-muted-foreground">{g.note}</p>
+                </div>
               </div>
               <ul className="mt-4 space-y-3">
                 {g.tools.map(([name, what]) => (
@@ -125,11 +185,14 @@ export default function Agents() {
       </Block>
 
       <Block title="Your account, your call">
-        <ul className="grid gap-8 sm:grid-cols-3 text-left sm:text-center">
-          {TRUST.map(([t, d]) => (
-            <li key={t}>
-              <p className="font-semibold">{t}</p>
-              <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{d}</p>
+        <ul className="grid gap-3 sm:grid-cols-3 text-left">
+          {TRUST.map(([Icon, t, d]) => (
+            <li key={t} className="rounded-3xl bg-muted/60 p-5">
+              <span className="grid size-9 place-items-center rounded-full bg-brand/15 text-brand">
+                <Icon className="size-[18px]" />
+              </span>
+              <p className="mt-4 font-semibold">{t}</p>
+              <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{d}</p>
             </li>
           ))}
         </ul>
