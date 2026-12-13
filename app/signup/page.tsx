@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { usernameRegex, emailRegex } from "../components/regexHandlers";
 import { register } from "@/app/lib/api";
@@ -10,6 +11,8 @@ var crypto = require("crypto");
 import { ActionLabel } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
 import { useRouter } from "next/navigation";
+
+const quiet = "text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground";
 
 export default function SignUpPage() {
   const [username, setUsername] = useState("");
@@ -93,8 +96,15 @@ export default function SignUpPage() {
         </Button>
       </form>
       <p className="mt-5 text-center text-[13px] text-muted-foreground">
-        By continuing, you agree to the <AuthLink href="/terms">Terms</AuthLink> and{" "}
-        <AuthLink href="/privacy">Privacy Policy</AuthLink>.
+        By continuing, you agree to the{" "}
+        <Link href="/terms" className={quiet}>
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className={quiet}>
+          Privacy Policy
+        </Link>
+        .
       </p>
     </AuthShell>
   );
