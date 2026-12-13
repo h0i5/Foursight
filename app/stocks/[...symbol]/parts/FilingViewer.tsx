@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Check, ChevronLeft, Copy, Minus, Plus, X } from "lucide-react";
 import type { Filing } from "@/app/lib/api";
@@ -8,6 +8,7 @@ import { AppMark } from "@/app/components/agents/AppTile";
 import { track } from "@/app/lib/analytics";
 import { drawPage, openFiling, type PdfDoc } from "@/app/lib/pdf";
 import { cn } from "@/app/lib/utils";
+import { useSheetMotion } from "@/app/components/ds/sheet-motion";
 import { filedWhen } from "./Filings";
 
 export const pagesLabel = (n?: number | null) => (n ? `${n} ${n === 1 ? "page" : "pages"}` : null);
@@ -129,8 +130,12 @@ function AskAI({ f, symbol, wide }: { f: Filing; symbol: string; wide: boolean }
         </span>
         {wide ? "Ask your AI" : "Ask AI"}
       </button>
-      {open && (
-        <div role="menu" className="depth-card absolute right-0 top-12 z-20 w-60 rounded-2xl border border-border bg-background p-1.5 shadow-xl">
+      <div
+        role="menu"
+        data-closed={open ? undefined : ""}
+        aria-hidden={!open}
+        className="menu-pop depth-card absolute right-0 top-12 z-20 w-60 rounded-2xl border border-border bg-background p-1.5 shadow-xl"
+      >
           {AI_APPS.map((a) => (
             <a
               key={a.name}
@@ -168,8 +173,7 @@ function AskAI({ f, symbol, wide }: { f: Filing; symbol: string; wide: boolean }
             )}
             {copied ? "Copied" : "Copy prompt"}
           </button>
-        </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -177,13 +181,20 @@ function AskAI({ f, symbol, wide }: { f: Filing; symbol: string; wide: boolean }
 /**
  * A filing, read inside Foursight: a large window over the page on desktop, the whole
  * screen on a phone. Pages scroll inside it; zoom with the buttons, Ctrl or Cmd with plus
- * and minus, or a trackpad pinch.
+ * and minus, or a trackpad pinch. It opens and closes with the same motion as every other
+ * sheet on the site (useSheetMotion), and stays mounted until its close has played out.
  */
-export function FilingViewer({ f, symbol, onClose }: { f: Filing; symbol: string; onClose: () => void }) {
-  const [vw, setVw] = useState(0);
+export function FilingViewer({ f, symbol, open, onClose, onHidden }: { f: Filing; symbol: string; open: boolean; onClose: () => void; onHidden: () => void }) {
+  // Only ever mounted after a tap, so the window is there to measure from the start.
+  const [vw, setVw] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const scrimRef = useRef<HTMLDivElement | null>(null);
+  useSheetMotion({ open, panel: panelRef, scrim: scrimRef, onHidden });
+  useLayoutEffect(() => {
+    panelRef.current?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     const on = () => setVw(window.innerWidth);
-    on();
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
@@ -209,6 +220,7 @@ export function FilingViewer({ f, symbol, onClose }: { f: Filing; symbol: string
     });
 
   useEffect(() => {
+    if (!open) return;
     const html = document.documentElement;
     const prev = html.style.overflow;
     html.style.overflow = "hidden";
@@ -225,7 +237,7 @@ export function FilingViewer({ f, symbol, onClose }: { f: Filing; symbol: string
       html.style.overflow = prev;
       window.removeEventListener("keydown", key);
     };
-  }, []);
+  }, [open]);
 
   // A trackpad pinch arrives as a wheel event with ctrlKey set.
   useEffect(() => {
@@ -338,16 +350,19 @@ export function FilingViewer({ f, symbol, onClose }: { f: Filing; symbol: string
   );
 
   return createPortal(
-    wide ? (
-      <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={f.category}>
-        <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
-        <div className="absolute inset-x-6 bottom-0 top-6 overflow-hidden rounded-t-[24px] bg-background shadow-2xl lg:inset-x-10 lg:top-8">{panel}</div>
+    <div className={cn("fixed inset-0 z-[60]", !open && "pointer-events-none")} role="dialog" aria-modal="true" aria-label={f.category}>
+      <div ref={scrimRef} className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className={cn(
+          "absolute overflow-hidden bg-background outline-none will-change-transform",
+          wide ? "inset-x-6 bottom-0 top-6 rounded-t-[24px] shadow-2xl lg:inset-x-10 lg:top-8" : "inset-0",
+        )}
+      >
+        {panel}
       </div>
-    ) : (
-      <div className="fixed inset-0 z-[60] bg-background" role="dialog" aria-modal="true" aria-label={f.category}>
-        <div className="relative h-full">{panel}</div>
-      </div>
-    ),
+    </div>,
     document.body,
   );
 }

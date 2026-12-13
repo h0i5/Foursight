@@ -23,8 +23,17 @@ function pdfjs() {
   return lib;
 }
 
-/** Opens a filing's PDF (an NSE archive link) for drawing. */
+/** Opens a filing's PDF (an NSE archive link) for drawing, trying once more if the first try fails. */
 export async function openFiling(url: string): Promise<PdfDoc> {
+  try {
+    return await load(url);
+  } catch {
+    await new Promise((r) => setTimeout(r, 1200));
+    return load(url);
+  }
+}
+
+async function load(url: string): Promise<PdfDoc> {
   const m = await pdfjs();
   return m.getDocument({
     url: filingFileUrl(url),

@@ -244,9 +244,12 @@ const PREVIEWS = 3;
 /** The newest filings as previews, the rest as a list grouped by month, and the viewer. */
 export function FilingsList({ state, symbol }: { state: State; symbol: string }) {
   const [open, setOpen] = useState<Filing | null>(null);
+  // The filing in the viewer, kept while the viewer's close plays out.
+  const [shown, setShown] = useState<Filing | null>(null);
   const show = (f: Filing) => {
     track("filing-click");
     setOpen(f);
+    setShown(f);
   };
 
   if (!state) {
@@ -303,7 +306,7 @@ export function FilingsList({ state, symbol }: { state: State; symbol: string })
       >
         All filings on NSE <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
       </a>
-      {open && <FilingViewer f={open} symbol={symbol} onClose={() => setOpen(null)} />}
+      {shown && <FilingViewer f={shown} symbol={symbol} open={!!open} onClose={() => setOpen(null)} onHidden={() => setShown(null)} />}
     </div>
   );
 }
