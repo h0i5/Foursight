@@ -227,18 +227,22 @@ export function pick(changed) {
 }
 
 // How the Load check splits the work across Actions jobs. Every page, or more than three, runs
-// as six jobs side by side, one per screen size and theme, three pages at a time in each, the
-// same load per runner as before. A few pages run as one job, all sizes side by side, so a small
-// change doesn't take six runners. The motion check rides along with one job.
+// as six jobs side by side, one per screen size and theme, three pages at a time in each. A few
+// pages run as one job, all sizes side by side, so a small change doesn't take six runners.
+// The tab bar motion check gets a job of its own, so it runs beside the page checks instead of
+// adding its half a minute to the end of one of them. check says whether a job runs the page check.
 const SIZES = ["390x844", "1440x900", "1920x1080"];
 const THEMES = ["light", "dark"];
 export function shards({ pages, motion }) {
   if (pages === "none") return [];
   const few = pages !== "all" && pages.split(",").length <= 3;
-  if (few) return [{ name: "pages", sizes: SIZES.join(","), themes: THEMES.join(","), workers: 1, motion }];
-  return SIZES.flatMap((size) =>
-    THEMES.map((theme) => ({ name: `${size.split("x")[0]}-${theme}`, sizes: size, themes: theme, workers: 3, motion: motion && size === "390x844" && theme === "dark" })),
-  );
+  const out = few
+    ? [{ name: "pages", sizes: SIZES.join(","), themes: THEMES.join(","), workers: 1, check: true, motion: false }]
+    : SIZES.flatMap((size) =>
+        THEMES.map((theme) => ({ name: `${size.split("x")[0]}-${theme}`, sizes: size, themes: theme, workers: 3, check: true, motion: false })),
+      );
+  if (motion) out.push({ name: "tab bar motion", sizes: "390x844", themes: "dark", workers: 1, check: false, motion: true });
+  return out;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
