@@ -36,7 +36,7 @@ export function PhoneFull({ landing }: { landing: boolean }) {
           </span>
         </Link>
 
-        <nav aria-label="Footer" className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8">
+        <nav aria-label="Footer" className="mt-6 grid grid-cols-3 gap-x-4">
           {COLUMNS.map((c) => (
             <div key={c.title}>
               <h2 className="text-[13px] font-medium text-foreground">{c.title}</h2>
