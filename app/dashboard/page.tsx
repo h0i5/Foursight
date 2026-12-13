@@ -1,6 +1,7 @@
 "use client";
 import { AutoHeight } from "@/app/components/ds/AutoHeight";
 import { HoverArrow } from "@/app/components/ds/HoverArrow";
+import { track } from "@/app/lib/analytics";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Page, Section } from "@/app/components/ds/Section";
@@ -135,7 +136,10 @@ export default function DashboardPage() {
               className="mb-2"
               label="Company size"
               value={cap}
-              onChange={setCap}
+              onChange={(c) => {
+                track("movers-cap", { cap: c });
+                setCap(c);
+              }}
               options={[
                 { value: "large", label: "Large cap" },
                 { value: "mid", label: "Mid cap" },

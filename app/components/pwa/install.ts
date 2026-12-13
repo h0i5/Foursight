@@ -1,3 +1,4 @@
+import { track } from "@/app/lib/analytics";
 /**
  * Keeps the browser's install offer (Chrome and Edge's beforeinstallprompt) until the
  * visitor asks to install, and says whether Foursight is already open as an installed app.
@@ -32,6 +33,7 @@ export function captureInstallPrompt() {
   });
   window.addEventListener("appinstalled", () => {
     deferred = null;
+    track("app-installed");
     try {
       localStorage.setItem("fs_installed", "1");
     } catch {}

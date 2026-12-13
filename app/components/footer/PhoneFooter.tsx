@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { HoverArrow } from "@/app/components/ds/HoverArrow";
+import { track } from "@/app/lib/analytics";
 import { AGENT_APPS } from "@/app/lib/agent/apps";
 import { AppTile } from "@/app/components/agents/AppTile";
 import { ThemeSwitch } from "@/app/components/theme/ThemeToggle";
@@ -24,7 +25,7 @@ export function PhoneFooter({ landing }: { landing: boolean }) {
         <p className="mt-3 text-[15px] text-muted-foreground">{TAGLINE}</p>
         <MarketLine className="mt-2" />
 
-        <Link href="/agents" className="mt-8 flex items-center justify-between gap-3 border-y border-border py-4">
+        <Link href="/agents" onClick={() => track("cta-click", { place: "footer", target: "agents" })} className="mt-8 flex items-center justify-between gap-3 border-y border-border py-4">
           {/* Four logos stacked like avatars, so the label always fits on one line, even at 320px. */}
           <span className="flex min-w-0 items-center">
             {shown.map((a, i) => (

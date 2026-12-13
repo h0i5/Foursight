@@ -11,6 +11,7 @@ import { toCandles } from "./candles";
 import { timeTicks } from "./timeTicks";
 import { haptic } from "@/app/lib/haptics";
 import { price } from "@/app/lib/format";
+import { track } from "@/app/lib/analytics";
 
 // The candle library only loads once someone opens the candles view.
 const CandleChart = dynamic(() => import("./CandleChart"), { ssr: false, loading: () => <ChartSkeleton kind="candles" /> });
@@ -273,6 +274,7 @@ export function PriceChart({
             label="Chart type"
             value={view}
             onChange={(v) => {
+              track("chart-type", { type: v });
               setView(v);
               stop();
             }}
@@ -458,7 +460,16 @@ export function PriceChart({
         </div>
       )}
       <div className="mt-3">
-        <Segmented options={RANGES} value={range} onChange={onRange} label="Chart range" fill="phone" />
+        <Segmented
+          options={RANGES}
+          value={range}
+          onChange={(r) => {
+            track("chart-range", { range: r });
+            onRange(r);
+          }}
+          label="Chart range"
+          fill="phone"
+        />
       </div>
     </div>
   );

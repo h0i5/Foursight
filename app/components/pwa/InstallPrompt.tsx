@@ -8,6 +8,7 @@ import { LogoMark } from "@/app/components/ds/Logo";
 import { Sheet } from "@/app/components/ds/Sheet";
 import { cn } from "@/app/lib/utils";
 import { VISITS, installOffer, isIOS, isStandalone, onInstallChange, promptInstall } from "./install";
+import { track } from "@/app/lib/analytics";
 
 const DISMISSED = "fs_install_dismissed_until";
 const QUIET_DAYS = 60;
@@ -47,6 +48,7 @@ export function InstallPrompt({ className }: { className?: string }) {
   };
 
   const install = async () => {
+    track("install-click", { device: mode === "ios" ? "ios" : "other" });
     if (mode === "ios") return setSteps(true);
     if (await promptInstall()) setClosed(true);
   };

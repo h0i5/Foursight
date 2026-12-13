@@ -181,10 +181,25 @@ function ConnectContent() {
         signedOut={
           <div className="mt-6 flex flex-col gap-3">
             <p className="text-sm text-muted-foreground">Sign in to choose what it can do.</p>
-            <LinkButton href="/login" size="lg" onClick={() => rememberAfterSignIn(`/connect?request=${encodeURIComponent(handle)}`)}>
+            <LinkButton
+              href="/login"
+              size="lg"
+              onClick={() => {
+                track("cta-click", { place: "connect", target: "login" });
+                rememberAfterSignIn(`/connect?request=${encodeURIComponent(handle)}`);
+              }}
+            >
               Sign in
             </LinkButton>
-            <LinkButton href="/signup" size="lg" variant="secondary" onClick={() => rememberAfterSignIn(`/connect?request=${encodeURIComponent(handle)}`)}>
+            <LinkButton
+              href="/signup"
+              size="lg"
+              variant="secondary"
+              onClick={() => {
+                track("cta-click", { place: "connect", target: "signup" });
+                rememberAfterSignIn(`/connect?request=${encodeURIComponent(handle)}`);
+              }}
+            >
               Create an account
             </LinkButton>
           </div>

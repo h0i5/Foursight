@@ -24,6 +24,7 @@ export default function SignUpPage() {
     e.preventDefault();
     if (username === "" || email === "" || password === "") {
       toast.error({ title: "Fill in every field" });
+      track("sign-up-failed", { reason: "missing-field" });
       return;
     } else if (!usernameRegex(username)) {
       toast.error({ title: "Username too short", description: "Use at least 3 characters" });
@@ -67,12 +68,16 @@ export default function SignUpPage() {
       toast.success({ title: "Account created", description: "Sign in to start trading" });
       router.push("/login");
     } else if (results?.status === 409) {
+      track("sign-up-failed", { reason: "taken" });
       toast.error({ title: "Already taken", description: "That username or email has an account" });
     } else if (results?.status === 429) {
+      track("sign-up-failed", { reason: "rate-limit" });
       toast.error({ title: "Too many tries", description: "Wait a minute, then try again" });
     } else if (results?.status === 403 || results?.status === 503) {
+      track("sign-up-failed", { reason: "security-check" });
       toast.error({ title: "Security check failed", description: "Try again in a moment" });
     } else {
+      track("sign-up-failed", { reason: "error" });
       toast.error({ title: "Something went wrong", description: "Try again in a moment" });
     }
   }

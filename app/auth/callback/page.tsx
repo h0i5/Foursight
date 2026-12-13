@@ -31,6 +31,7 @@ function AuthCallbackContent() {
     window.history.replaceState(null, "", "/auth/callback");
 
     if (error) {
+      track("sign-in-failed", { method: "google", reason: "refused" });
       router.replace(`/login?error=${encodeURIComponent(error)}`);
       return;
     }
@@ -41,6 +42,7 @@ function AuthCallbackContent() {
       // replace, not push: Back shouldn't return to this page.
       router.replace(takeAfterSignIn());
     } else {
+      track("sign-in-failed", { method: "google", reason: "error" });
       router.replace("/login?error=oauth_failed");
     }
   }, [router]);

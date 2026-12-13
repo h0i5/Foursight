@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 import Link from "next/link";
+import { track } from "@/app/lib/analytics";
 import { openSearch, warmSearch } from "@/app/components/search/open";
 import { SearchShortcut } from "@/app/components/ds/Kbd";
 import { usePathname } from "next/navigation";
@@ -201,7 +202,7 @@ function AccountMenu() {
             {icon(TrendingUp)}
             {text("Top movers")}
           </Link>
-          <Link role="menuitem" href="/agents" className={item}>
+          <Link role="menuitem" href="/agents" className={item} onClick={() => track("cta-click", { place: "menu", target: "agents" })}>
             {icon(Bot)}
             <span className="flex-1 min-w-0">{text("Connect your AI")}</span>
             <span className="flex shrink-0 items-center -space-x-1.5 pr-1" aria-hidden>
@@ -295,10 +296,10 @@ export default function Navbar(_props: { logStatus?: boolean }) {
             <div className="flex items-center gap-1.5 ml-0.5 md:ml-1">
               {/* Phones have room for one button. Returning users need Sign in here;
                   new users meet Get started on the landing page and every stock page. */}
-              <LinkButton href="/login" variant="ghost" size="sm" className="hit">
+              <LinkButton href="/login" variant="ghost" size="sm" className="hit" onClick={() => track("cta-click", { place: "navbar", target: "login" })}>
                 Sign in
               </LinkButton>
-              <LinkButton href="/signup" size="sm" className="hit hidden sm:inline-flex">
+              <LinkButton href="/signup" size="sm" className="hit hidden sm:inline-flex" onClick={() => track("cta-click", { place: "navbar", target: "signup" })}>
                 Get started
               </LinkButton>
             </div>

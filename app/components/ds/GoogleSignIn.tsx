@@ -91,6 +91,7 @@ export function GoogleSignIn({ context, label }: { context: "signin" | "signup";
               track("sign-in", { method: "google" });
               router.replace(takeAfterSignIn());
             } catch {
+              track("sign-in-failed", { method: "google", reason: "error" });
               toast.error({ title: "Google sign-in failed", description: "Try again in a moment" });
               // Each nonce is good for one sign-in; set up a fresh one.
               setAttempt((n) => n + 1);

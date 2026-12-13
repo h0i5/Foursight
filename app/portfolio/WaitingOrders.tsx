@@ -10,6 +10,7 @@ import { useMarketStatus } from "@/app/hooks/useMarketStatus";
 import { haptic } from "@/app/lib/haptics";
 import { price } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
+import { track } from "@/app/lib/analytics";
 
 const REASONS: Record<string, string> = {
   insufficient_funds: "not enough cash at the open",
@@ -60,6 +61,7 @@ export function WaitingOrders({ side = "ALL" }: { side?: "ALL" | "BUY" | "SELL" 
       const ok = await cancelPending(id);
       // The row itself shows the outcome: its chip rolls to Cancelled (or Filled).
       haptic(ok ? "success" : "error");
+      track("order-cancel", { result: ok ? "cancelled" : "already-filled" });
       setChanged(id);
       setPendingStatus(id, ok ? "cancelled" : "filled");
       if (!ok) toast.error({ title: "It filled before you cancelled" });

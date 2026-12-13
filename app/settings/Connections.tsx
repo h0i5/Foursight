@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { track } from "@/app/lib/analytics";
 import Link from "next/link";
 import { Hold } from "@/app/components/ds/Hold";
 import { Sheet } from "@/app/components/ds/Sheet";
@@ -71,6 +72,7 @@ function NewKey({ onMade, onCancel }: { onMade: (key: string) => void; onCancel:
     setBusy(true);
     try {
       const k = await createApiKey(name.trim() || "My key", scope);
+      track("api-key-create", { scope });
       onMade(k.key);
     } catch (err) {
       toast.error({ title: errorMessage(err, "That key wasn't made. Try again.") });
@@ -128,6 +130,7 @@ function Trades({ app, onChange }: { app: ConnectedApp & { trades: AppTrades }; 
     onChange(next);
     try {
       await setAppTrades(app.id, next);
+      track("app-trades", { mode: next });
     } catch (err) {
       onChange(before);
       toast.error({ title: "That didn't save", description: errorMessage(err, "Try again in a moment") });
@@ -254,6 +257,7 @@ export function Connections() {
               onConfirm={async () => {
                 try {
                   await disconnectApp(app.id);
+                  track("app-disconnect");
                   toast.success({ title: `${app.name} disconnected` });
                   setOpen(null);
                   await load();
@@ -291,6 +295,7 @@ export function Connections() {
                     onConfirm={async () => {
                       try {
                         await revokeApiKey(k.id);
+                        track("api-key-revoke");
                         toast.success({ title: "Key turned off" });
                         await load();
                       } catch (err) {

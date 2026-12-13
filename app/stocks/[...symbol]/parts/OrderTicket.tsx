@@ -105,6 +105,10 @@ export function OrderTicket({
           noteFirstOrder(queued);
           return true;
         }
+        track("order-failed", {
+          side: side.toLowerCase(),
+          reason: res === "signedOut" ? "signed-out" : res === "insufficient" ? (buy ? "not-enough-cash" : "not-enough-shares") : "error",
+        });
         if (res === "signedOut") toast.error({ title: "Sign in again to trade" });
         else if (res === "insufficient") {
           toast.error(buy ? { title: "Not enough cash", description: `You have ${acct ? rupees(acct.cash) : "less than this order"}` } : { title: "Not enough shares", description: acct ? `You hold ${shares(held)}` : undefined });

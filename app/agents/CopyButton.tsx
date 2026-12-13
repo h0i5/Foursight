@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/app/lib/utils";
+import { track } from "@/app/lib/analytics";
 
 /**
  * Copies text and says so for two seconds. The label keeps its width so nothing moves.
@@ -13,16 +14,20 @@ export function CopyButton({
   label = "Copy",
   compact = false,
   className,
+  what,
 }: {
   text: string;
   label?: string;
   compact?: boolean;
   className?: string;
+  /** What was copied, for analytics: the prompt, the server address or an app's setup code. */
+  what?: Record<string, string>;
 }) {
   const [done, setDone] = useState(false);
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
+      if (what) track("agent-copy", what);
       setDone(true);
       setTimeout(() => setDone(false), 2000);
     } catch {}

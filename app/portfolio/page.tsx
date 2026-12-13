@@ -1,5 +1,6 @@
 "use client";
 import { RequireLogin } from "@/app/components/ds/RequireLogin";
+import { track } from "@/app/lib/analytics";
 import { useEffect, useState } from "react";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Page, Section } from "@/app/components/ds/Section";
@@ -140,7 +141,10 @@ function PortfolioPageInner() {
                 <Segmented
                   label="Show return"
                   value={view}
-                  onChange={setView}
+                  onChange={(v) => {
+                    track("portfolio-view", { view: v });
+                    setView(v);
+                  }}
                   options={[
                     { value: "total", label: "Return" },
                     { value: "today", label: "Today" },

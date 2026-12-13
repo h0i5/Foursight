@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { track } from "@/app/lib/analytics";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Skeleton } from "@/app/components/ds/Skeleton";
 import { Hold } from "@/app/components/ds/Hold";
@@ -149,7 +150,10 @@ export function Board() {
       <Segmented
         label="Period"
         value={period}
-        onChange={setPeriod}
+        onChange={(p) => {
+          track("leaderboard-period", { period: p });
+          setPeriod(p);
+        }}
         options={[
           { value: "week", label: "This week" },
           { value: "month", label: "This month" },

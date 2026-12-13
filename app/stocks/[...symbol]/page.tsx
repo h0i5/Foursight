@@ -109,7 +109,11 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   }, [loggedIn, symbol]);
 
   const openTicket = useCallback((s: Side) => {
-    if (!getToken()) return setLoginPrompt(true);
+    if (!getToken()) {
+      track("sign-in-prompt", { for: "trade" });
+      return setLoginPrompt(true);
+    }
+    track("trade-open", { side: s.toLowerCase() });
     setSide(s);
     if (window.matchMedia("(min-width: 1024px)").matches) {
       document.getElementById("qty")?.focus();
@@ -119,7 +123,10 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   }, []);
 
   const watch = useCallback(() => {
-    if (!getToken()) return setLoginPrompt(true);
+    if (!getToken()) {
+      track("sign-in-prompt", { for: "watchlist" });
+      return setLoginPrompt(true);
+    }
     haptic("select");
     const on = !following;
     // The star changes at once; it goes back if the server says no.
@@ -139,7 +146,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
     req.then(
       () => {
         done();
-        if (on) track("watchlist-add");
+        track(on ? "watchlist-add" : "watchlist-remove");
         toast.success(on ? { title: "Added to watchlist", action: { label: "View", href: "/watchlist" } } : { title: "Removed from watchlist" });
       },
       () => {
@@ -462,10 +469,10 @@ function SignInNudge() {
         Start with ₹2.5 lakh of practice money.
       </p>
       <div className="mt-5 flex gap-2">
-        <LinkButton href="/signup" className="flex-1">
+        <LinkButton href="/signup" className="flex-1" onClick={() => track("cta-click", { place: "stock", target: "signup" })}>
           Get started
         </LinkButton>
-        <LinkButton href="/login" variant="secondary" className="flex-1">
+        <LinkButton href="/login" variant="secondary" className="flex-1" onClick={() => track("cta-click", { place: "stock", target: "login" })}>
           Sign in
         </LinkButton>
       </div>

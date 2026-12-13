@@ -1,0 +1,106 @@
+# Analytics
+
+Foursight uses [Umami Cloud](https://umami.is) (free Hobby plan: 100k events a month, 6 months
+of data). Set up in `app/lib/analytics.ts` and `app/components/analytics/Umami.tsx`.
+
+## What is and isn't collected
+
+- No cookies. Umami counts visits from a daily-rotating hash, not an ID stored on the device.
+- Nothing is sent when the browser has Do Not Track or Global Privacy Control on.
+- Only the live site counts (`foursight.harshiyer.in`); previews, localhost and CI send nothing.
+- Each page view sends the path only (no query string or `#` part) and the referring site's
+  origin only. `/auth`, `/connect` and `/logout` send no page views, since their addresses can
+  carry sign-in tokens or app approval requests.
+- Event data never holds emails, usernames, handles, display names, stock symbols, amounts,
+  quantities, tokens or IDs. It holds only the small fixed values listed below.
+- Orders placed by apps and agents (MCP, API keys) never touch the site, so they're not in
+  Umami; the server's own order log (source column) covers them.
+
+Vercel Web Analytics also runs (`<Analytics />` in the root layout), for page views only.
+
+## Events
+
+Add new events to `EventName` in `app/lib/analytics.ts` and to this list. Track things people
+do, not things they look at (no hover, scroll or keystroke events), and never personal data.
+
+### Getting people in
+
+| Event | Data | When |
+| --- | --- | --- |
+| `cta-click` | `place`: hero, try-it, closing, navbar, menu, footer, dashboard-card, stock, connect; `target`: signup, login, agents, dashboard, stock | A sign-up, sign-in, agents or dashboard button is pressed |
+| `faq-open` | `question`: 1–n | A landing-page question is opened |
+| `sign-in-prompt` | `for`: trade, watchlist | A signed-out visitor tries to trade or star a stock |
+| `sign-up` | `method`: password | An account is made with the sign-up form |
+| `sign-up-failed` | `reason`: missing-field, taken, rate-limit, security-check, error | The sign-up form is refused |
+| `sign-in` | `method`: password, google | Someone signs in (a Google sign-in also makes new accounts) |
+| `sign-in-failed` | `method`; `reason`: wrong-password, rate-limit, security-check, refused, error | A sign-in fails |
+
+### Trading
+
+| Event | Data | When |
+| --- | --- | --- |
+| `trade-open` | `side`: buy, sell | Buy or Sell is pressed on a stock page |
+| `order` | `side`; `source`: web; `queued`: true when placed while the market is closed | An order goes through |
+| `first-order` | `queued` | The account's first order (checked once per browser) |
+| `order-failed` | `side`; `reason`: not-enough-cash, not-enough-shares, signed-out, error | An order is refused |
+| `order-cancel` | `result`: cancelled, already-filled | A waiting order is cancelled |
+| `watchlist-add`, `watchlist-remove` | none | A stock is starred or unstarred |
+
+### Finding things
+
+| Event | Data | When |
+| --- | --- | --- |
+| `search-pick` | `from`: results, recent, movers; `position` | A search result is opened |
+| `chart-range` | `range` | A chart range is chosen |
+| `chart-type` | `type`: line, candles | The chart type is switched |
+| `filings-open` | none | The Filings tab is opened |
+| `filing-click` | none | A filing is opened |
+| `filings-error` | none | Filings didn't load |
+| `movers-cap` | `cap`: large, mid, small | Top movers company size is switched |
+| `leaderboard-period` | `period` | The leaderboard period is switched |
+| `portfolio-view` | `view`: total, today | The portfolio return view is switched |
+
+### Settings
+
+| Event | Data | When |
+| --- | --- | --- |
+| `theme-change` | `theme`: light, dark, system | The theme is changed |
+| `profile-save` | `fields`: which settings changed, like `displayName` or `pattern` (never the new value) | Profile settings are saved |
+| `password-add`, `google-link` | none | A sign-in method is added |
+| `app-trades` | `mode`: autopilot, confirm | A connected app's trading mode is changed |
+| `app-disconnect` | none | A connected app is removed |
+| `api-key-create` | `scope` | An API key is made |
+| `api-key-revoke` | none | An API key is turned off |
+
+### Agents
+
+| Event | Data | When |
+| --- | --- | --- |
+| `agent-app-pick` | `app`: claude, chatgpt, cursor, claude-code, other | An app is picked on /agents |
+| `agent-copy` | `what`: prompt, server-address, setup-code; `app` | Something is copied on /agents |
+| `agent-connect-started` | `access`: read, trade (what the app asked for) | A signed-in person reaches an app's approval page |
+| `agent-connect-finished` | `result`: allowed, denied; `access` | They answer it |
+
+### The installed app and errors
+
+| Event | Data | When |
+| --- | --- | --- |
+| `install-click` | `device`: ios, other | Install is pressed on the install card |
+| `app-installed` | none | The browser reports Foursight was installed |
+| `page-error` | none | A page crashed and showed "Something went wrong" |
+
+## Volume
+
+Late Nov to early Dec 2026 the site had about 15 visitors and about 100 page views a day
+(Vercel Analytics), so roughly 3,000 page views and 1,000 to 2,000 events a month: under 5%
+of the free plan. It stays inside the plan up to about 20 times today's traffic.
+
+## Reading it in Umami
+
+- **Funnels** (Reports → Funnel): `/` → `/signup` → event `sign-up`, and `/` → event
+  `sign-in` → event `first-order`; `/agents` → event `agent-copy` → event
+  `agent-connect-finished`; stock page → event `trade-open` → event `order`.
+- **Goals** (Reports → Goals): `sign-up`, `first-order`, `agent-connect-finished`.
+- **Retention** (Reports → Retention) for returning visitors week to week.
+- **Events → Properties**: break `cta-click` down by `place`, `order-failed` by `reason`,
+  `agent-copy` by `app`, `sign-in` by `method`.
