@@ -34,7 +34,10 @@ async function session(name, { light = false, width = 390, height = 844, order =
     const req = route.request();
     const url = new URL(req.url());
     const p = url.pathname;
-    const json = (status, body, delay = 0) => sleep(delay).then(() => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }));
+    const cors = { "access-control-allow-origin": BASE, "access-control-allow-credentials": "true", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS" };
+    const json = (status, body, delay = 0) => sleep(delay).then(() => route.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(body) }));
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors, body: "" });
+    console.log(`api[${name}]: ${req.method()} ${p}`);
     if (p.endsWith("/auth/getAccountDetails")) return json(200, { scrips: [{ scrip: "RELIANCE", quantity: 10, buyPrice: 1400 }], orderBook: [], spentCash: 14000, remainingCash: 236000 });
     if (p.endsWith("/transaction/buyScrip") || p.endsWith("/transaction/sellScrip")) return json(order, order >= 400 ? { message: "error" } : { ok: true }, 900);
     if (p.endsWith("/getWatchList")) return json(200, {});
@@ -55,6 +58,7 @@ async function session(name, { light = false, width = 390, height = 844, order =
   });
   const page = await ctx.newPage();
   lastPage = page;
+  page.on("requestfailed", (r) => console.log(`failed[${name}]: ${r.method()} ${r.url()} ${r.failure()?.errorText}`));
   page.on("console", (m) => m.type() === "error" && console.log(`console[${name}]: ${m.text().slice(0, 200)}`));
   const done = async () => {
     await ctx.close();
