@@ -83,7 +83,7 @@ export function PageTabs<T extends string>({
           className
         )}
       >
-        <div className="relative flex w-max min-w-full gap-6 md:gap-7 border-b border-border">
+        <div className="relative flex w-max min-w-full gap-5 md:gap-7 border-b border-border">
           {options.map((o, i) => {
             const on = o.value === value;
             return (
