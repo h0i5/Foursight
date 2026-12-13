@@ -742,6 +742,27 @@ form > label {
   background-image: radial-gradient(rgb(var(--foreground) / 0.07) 1px, transparent 1.5px);
   background-size: 14px 14px;
 }
+/* /agents on load: the tiles pop in from the middle out, the words rise in after them, and the
+   tiles over the prompt slide up from behind it. Opacity and transform only, so nothing moves
+   in the layout; --d sets each piece's delay. */
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.35) rotate(var(--from, -14deg)); }
+  55% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.pop-in { animation: pop-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: var(--d, 0s); }
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(16px); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.rise-in { animation: rise-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0s); }
+@keyframes peek-up {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: none; }
+}
+.peek-up { animation: peek-up 0.9s cubic-bezier(0.34, 1.4, 0.64, 1) both; animation-delay: var(--d, 0s); }
+/* Tiles that lean away from the pointer (PointerField) glide there; the transform is set in JS. */
+[data-repel] { will-change: transform; }
 @media (prefers-reduced-motion: reduce) {
-  .tile-drift, .link-dots { animation: none; }
+  .tile-drift, .link-dots, .pop-in, .rise-in, .peek-up { animation: none; }
 }

@@ -33,6 +33,18 @@ export function FoursightTile({ size = 48, className, style }: { size?: number; 
   );
 }
 
+/** An app's mark alone, in its colour, with no tile round it. */
+export function AppMark({ app, size = 18, className }: { app: AgentApp; size?: number; className?: string }) {
+  const { Icon } = app;
+  return (
+    <Icon
+      aria-hidden
+      style={{ width: size, height: size, color: app.color === "ink" ? undefined : app.color }}
+      className={cn("shrink-0", app.color === "ink" && "text-foreground", className)}
+    />
+  );
+}
+
 /** A small mark-and-name pill that sits inside a sentence. */
 export function AppChip({ app }: { app: AgentApp }) {
   const { Icon } = app;

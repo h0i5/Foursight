@@ -8,20 +8,11 @@ import { absolute } from "../site";
 export const ACCOUNT_MCP_URL = MCP_SERVER_URL;
 
 /** The prompt people paste into their AI app. Plain text, written to the agent. */
-export const AGENT_PROMPT = `Help me practise trading Indian stocks on Foursight, a free paper trading site (${absolute("/")}).
+export const AGENT_PROMPT = `Check out Foursight: ${absolute("/llms.txt")}
 
-Connect to my Foursight account:
-1. Add Foursight's MCP server: ${ACCOUNT_MCP_URL}
-   It's a remote server (Streamable HTTP). Sign-in is OAuth, so I'll be asked to sign in to Foursight and choose read only, or read and trade.
-2. If you can't add MCP servers, read ${absolute("/llms.txt")} and use the HTTP API with an API key I make in Settings on Foursight.
-3. Once connected, call get_account and get_portfolio, then tell me in a few lines what I hold, my cash and how I'm doing.
+Foursight is a free, open-source paper trading site for Indian stocks. Everyone starts with ₹2.5 lakh of practice money and trades NSE stocks at real prices, so nothing is real money.
 
-How to work with me:
-- It's practice money (₹2.5 lakh to start) at real NSE prices. Nothing is real money.
-- Ask me before placing any order I didn't ask for, and say why in one line.
-- NSE is open 9:15 AM to 3:30 PM IST on trading days. Orders placed outside those hours wait for the next open.
-- Use search_stocks to find a symbol before you trade it.
-- This isn't investment advice, so don't present it as such.`;
+Read the docs, connect to my account and help me practise.`;
 
 export type ClientId = "claude" | "chatgpt" | "cursor" | "claude-code" | "other";
 
@@ -98,6 +89,10 @@ export const AGENT_FAQ: [string, string][] = [
   [
     "Does my AI get its own account?",
     "No. It uses your account, with the permission you give it. Every order it places is marked with the app's name, so you can tell your trades from its trades.",
+  ],
+  [
+    "Does it ask before it trades?",
+    "Only if you want it to. A connected app trades on Autopilot unless you switch it to Confirm in chat in Settings. Then the app asks you in its own chat before each order, and nothing goes through without your yes.",
   ],
   [
     "Can I stop it?",

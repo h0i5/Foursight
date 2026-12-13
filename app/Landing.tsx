@@ -13,6 +13,7 @@ import { FAQ } from "@/app/lib/faq";
 import { haptic } from "@/app/lib/haptics";
 import { wrap } from "@/app/components/ds/Section";
 import { Spark } from "@/app/components/landing/Spark";
+import { AgentsButton } from "@/app/components/landing/AgentsButton";
 import { PixelHills } from "@/app/components/landing/pixel";
 import { marketOpen } from "@/app/components/landing/market";
 import { Depth } from "@/app/stocks/[...symbol]/parts/Depth";
@@ -162,19 +163,6 @@ function Hero({ live }: { live: Live }) {
         <HeroStock live={live} />
       </Wrap>
     </section>
-  );
-}
-
-/** The way in to /agents, beside Sign up: a round button whose border carries a moving line of light. */
-function AgentsButton() {
-  return (
-    <Link
-      href="/agents"
-      className="glow-border group inline-flex h-12 items-center justify-center gap-2 px-7 text-[15px] font-semibold text-foreground whitespace-nowrap transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-    >
-      Foursight for agents
-      <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
-    </Link>
   );
 }
 
