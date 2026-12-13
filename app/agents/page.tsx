@@ -140,10 +140,8 @@ export default function Agents() {
           <div className="relative mx-auto mt-16 max-w-2xl">
             <div className="pointer-events-none absolute -top-8 right-8 flex gap-2" aria-hidden>
               {PEEK.map(([name, cls], i) => (
-                <span key={name} data-depth="0.8" className="block">
-                  <span className="peek-up block" style={{ "--d": `${0.7 + i * 0.09}s` } as CSSProperties}>
-                    <AppTile app={app(name)} size={44} className={cls} />
-                  </span>
+                <span key={name} className="peek-up block" style={{ "--d": `${0.7 + i * 0.09}s` } as CSSProperties}>
+                  <AppTile app={app(name)} size={44} className={cls} />
                 </span>
               ))}
             </div>

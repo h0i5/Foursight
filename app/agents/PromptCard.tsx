@@ -25,9 +25,10 @@ export function PromptCard({ prompt }: { prompt: string }) {
 
   return (
     <div className="rounded-3xl border border-border bg-background text-left">
-      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
+      {/* The button's corner sits inside the card's: 24px card radius = 8px gap + 16px button radius (h-8 pill). */}
+      <div className="flex items-center justify-between gap-3 border-b border-border py-2 pl-5 pr-2">
         <p className="text-[13px] font-semibold text-muted-foreground">Prompt</p>
-        <CopyButton text={prompt} label="Copy prompt" what={{ what: "prompt" }} />
+        <CopyButton text={prompt} label="Copy prompt" what={{ what: "prompt" }} className="h-8" />
       </div>
       <div
         className="relative overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
