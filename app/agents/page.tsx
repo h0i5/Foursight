@@ -88,7 +88,7 @@ export default function Agents() {
         <section>
           <div className="pointer-events-none absolute inset-0 hidden lg:block" aria-hidden>
             {SCATTER.map(([name, side, x, y, size, tilt, delay], i) => (
-              <span key={name} data-repel="1" className="absolute" style={{ [side]: `${x}%`, top: y }}>
+              <span key={name} data-depth="1" className="absolute" style={{ [side]: `${x}%`, top: y }}>
                 <span className="pop-in block" style={{ "--d": `${0.45 + i * 0.08}s`, "--from": `${tilt * 3}deg` } as CSSProperties}>
                   <AppTile
                     app={app(name)}
@@ -104,7 +104,7 @@ export default function Agents() {
           <div className="flex items-center justify-center" aria-hidden>
             {STACK.map((name, i) =>
               name ? (
-                <span key={name} data-repel="0.5" className={cn("relative block", i < 2 ? "-mr-1.5" : "-ml-1.5")}>
+                <span key={name} data-depth="0.5" className={cn("relative block", i < 2 ? "-mr-1.5" : "-ml-1.5")}>
                   <span className="pop-in block" style={{ "--d": `${0.08 + Math.abs(i - 2) * 0.08}s` } as CSSProperties}>
                     <AppTile
                       app={app(name)}
@@ -114,7 +114,7 @@ export default function Agents() {
                   </span>
                 </span>
               ) : (
-                <span key="foursight" data-repel="0.25" className="relative z-10 mx-1 block">
+                <span key="foursight" data-depth="0.25" className="relative z-10 mx-1 block">
                   <span className="pop-in block" style={{ "--d": "0s", "--from": "0deg" } as CSSProperties}>
                     <FoursightTile size={60} />
                   </span>
@@ -139,7 +139,7 @@ export default function Agents() {
           <div className="relative mx-auto mt-16 max-w-2xl">
             <div className="pointer-events-none absolute -top-8 right-8 flex gap-2" aria-hidden>
               {PEEK.map(([name, cls], i) => (
-                <span key={name} data-repel="0.8" className="block">
+                <span key={name} data-depth="0.8" className="block">
                   <span className="peek-up block" style={{ "--d": `${0.7 + i * 0.09}s` } as CSSProperties}>
                     <AppTile app={app(name)} size={44} className={cls} />
                   </span>
