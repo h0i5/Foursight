@@ -22,7 +22,7 @@ export function DesktopFooter({ landing, agents }: { landing: boolean; agents: b
       {agents && (
         <Link
           href="/agents"
-          className="group mb-10 flex items-center gap-8 rounded-[24px] border border-border bg-muted/40 p-8 transition-colors hover:bg-muted/70"
+          className="group mb-10 flex items-center gap-8 rounded-[24px] border border-border bg-muted/40 p-8 transition-colors hover:border-foreground/20"
         >
           <span className="flex shrink-0 items-center">
             <FoursightTile size={52} className="relative z-10" />
