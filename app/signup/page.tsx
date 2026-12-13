@@ -13,7 +13,7 @@ import { toast } from "@/app/components/ds/Toast";
 import { useRouter } from "next/navigation";
 import { track } from "@/app/lib/analytics";
 
-const quiet = "text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground";
+const quiet = "whitespace-nowrap text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground";
 
 export default function SignUpPage() {
   const [username, setUsername] = useState("");
@@ -102,7 +102,7 @@ export default function SignUpPage() {
           <ActionLabel phase={loading ? "busy" : "idle"}>Create account</ActionLabel>
         </Button>
       </form>
-      <p className="mt-5 text-center text-[13px] text-muted-foreground">
+      <p className="mt-5 text-balance text-center text-[13px] text-muted-foreground">
         By continuing, you agree to the{" "}
         <Link href="/terms" className={quiet}>
           Terms
