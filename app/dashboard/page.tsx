@@ -1,8 +1,8 @@
 "use client";
 import { AutoHeight } from "@/app/components/ds/AutoHeight";
+import { HoverArrow } from "@/app/components/ds/HoverArrow";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { Page, Section } from "@/app/components/ds/Section";
 import { TextTabs } from "@/app/components/ds/TextTabs";
 import { StockRow } from "@/app/components/ds/StockRow";
@@ -113,7 +113,7 @@ export default function DashboardPage() {
                   ) : (
                     <span className="text-muted-foreground">Your portfolio</span>
                   )}
-                  <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground" />
+                  <HoverArrow className="text-muted-foreground group-hover:text-foreground" />
                 </span>
               </Link>
             ) : failed.sum ? (

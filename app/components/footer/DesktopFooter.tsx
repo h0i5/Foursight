@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { HoverArrow } from "@/app/components/ds/HoverArrow";
 import { AGENT_APPS } from "@/app/lib/agent/apps";
 import { AppTile, FoursightTile } from "@/app/components/agents/AppTile";
 import { ThemeSwitch } from "@/app/components/theme/ThemeToggle";
@@ -37,7 +37,7 @@ export function DesktopFooter({ landing, agents }: { landing: boolean; agents: b
             </span>
           </span>
           <span className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-5 text-[14px] font-medium text-background">
-            For agents <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+            For agents <HoverArrow />
           </span>
         </Link>
       )}

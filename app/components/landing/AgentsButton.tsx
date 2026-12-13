@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { HoverArrow } from "@/app/components/ds/HoverArrow";
 import { appNamed } from "@/app/lib/agent/apps";
 import { AppMark } from "@/app/components/agents/AppTile";
 import { cn } from "@/app/lib/utils";
@@ -28,7 +28,7 @@ export function AgentsButton({ className }: { className?: string }) {
         ))}
       </span>
       <span>For agents</span>
-      <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+      <HoverArrow className="text-muted-foreground" />
     </Link>
   );
 }

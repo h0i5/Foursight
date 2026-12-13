@@ -1,6 +1,6 @@
 import Link from "next/link";
+import { HoverArrow } from "@/app/components/ds/HoverArrow";
 import type { CSSProperties } from "react";
-import { ArrowRight } from "lucide-react";
 import { wrap } from "@/app/components/ds/Section";
 import { JsonLd } from "@/app/components/JsonLd";
 import { AppChip, AppMark, AppTile, FoursightTile } from "@/app/components/agents/AppTile";
@@ -186,10 +186,10 @@ export default function Agents() {
         <TrustCards />
         <div className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm font-semibold">
           <Link href="/settings#connections" className="hit inline-flex items-center gap-1.5 text-brand hover:underline underline-offset-4">
-            Connected apps and keys <ArrowRight className="size-3.5" aria-hidden />
+            Connected apps and keys <HoverArrow className="size-3.5" />
           </Link>
           <Link href="/leaderboard" className="hit inline-flex items-center gap-1.5 text-brand hover:underline underline-offset-4">
-            See the leaderboard <ArrowRight className="size-3.5" aria-hidden />
+            See the leaderboard <HoverArrow className="size-3.5" />
           </Link>
         </div>
       </Block>

@@ -788,6 +788,19 @@ form > label {
   color: transparent;
 }
 
+/* The link arrow (HoverArrow): a chevron that slides right and grows a stem while its link or
+   button is hovered or focused. Only the paths move, inside a box of fixed size. */
+.hover-arrow { overflow: visible; }
+.hover-arrow-stem { opacity: 0; transition: opacity 150ms cubic-bezier(0.215, 0.61, 0.355, 1); }
+.hover-arrow-tip { transform: translateX(-5px); transition: transform 150ms cubic-bezier(0.215, 0.61, 0.355, 1); }
+:is(a, button):hover .hover-arrow-stem,
+:is(a, button):focus-visible .hover-arrow-stem { opacity: 1; }
+:is(a, button):hover .hover-arrow-tip,
+:is(a, button):focus-visible .hover-arrow-tip { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hover-arrow-tip { transition: none; }
+}
+
 /* ─── Depth ─────────────────────────────────────────────────────────────
    Light comes from above. Things you press are raised: a lighter top, a 1px
    light edge on top, a darker rim at the bottom. Things you type into are sunk:
