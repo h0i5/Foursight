@@ -13,13 +13,15 @@ const TITLE = "Email updates";
 /**
  * StatusScreen's look, with the heading, the line under it and the buttons each in a slot
  * of fixed height, so moving from loading to a choice to the result never moves anything.
+ * While loading, the heading is left empty: its words differ by state, and a line of new
+ * width would count as moving.
  */
 function Screen({ title, body, busy = false, actions }: { title: string; body?: string; busy?: boolean; actions?: React.ReactNode }) {
   return (
     <div className="px-4 py-20 md:py-28 grid place-items-center text-center" role={busy ? "status" : undefined} aria-live={busy ? "polite" : undefined}>
       <div className="w-full max-w-sm">
         <LogoMark size={48} className="mx-auto" />
-        <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight truncate">{title}</h1>
+        <h1 className="mt-6 h-9 font-display text-3xl font-semibold tracking-tight truncate">{busy ? <span className="sr-only">{title}</span> : title}</h1>
         <p className="mt-3 h-[4.5rem] leading-6 text-muted-foreground">{body}</p>
         <div className="mt-5 h-11 flex items-center justify-center gap-3">
           {busy ? <span aria-hidden className="h-5 w-5 rounded-full border-2 border-muted border-t-brand animate-spin" /> : actions}
