@@ -56,6 +56,7 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 | `filings-open` | none | The Filings tab is opened |
 | `filing-click` | none | A filing is opened |
 | `filings-error` | none | Filings didn't load |
+| `shareholding-open` | none | The Shareholding tab is opened |
 | `movers-cap` | `cap`: large, mid, small | Top movers company size is switched |
 | `leaderboard-period` | `period` | The leaderboard period is switched |
 | `portfolio-view` | `view`: total, today | The portfolio return view is switched |
