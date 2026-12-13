@@ -200,6 +200,8 @@ export type ShareholdingQuarter = {
   mf: number | null;
   /** Everyone else (all non-promoter shares when there's no breakdown). */
   others: number;
+  /** Percent of the promoters' own shares pledged or otherwise encumbered; null when unknown. */
+  encumbered?: number | null;
 };
 
 /** A stock's latest shareholding pattern and the quarter before, newest first. */
@@ -207,6 +209,90 @@ export async function getShareholding(symbol: string): Promise<{ available: bool
   const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
   const { data } = await axios.get(`${base}/market/shareholding?symbol=${encodeURIComponent(symbol)}`, { timeout: 10000 });
   return { available: !!data?.available, quarters: Array.isArray(data?.quarters) ? data.quarters : [] };
+}
+
+/** A date ahead on a company's calendar, YYYY-MM-DD. */
+export type CompanyEvent = {
+  date: string;
+  kind: "results" | "dividend" | "split" | "bonus" | "buyback" | "rights" | "meeting" | "other";
+  label: string;
+};
+
+/** What NSE says about a company: its sector, index, F&O lot and per-share figures. */
+export type Company = {
+  available: boolean;
+  industry: string | null;
+  index: string | null;
+  /** F&O lot size; null when the stock isn't in F&O. */
+  lotSize: number | null;
+  /** Shares outstanding. */
+  shares: number | null;
+  /** Earnings per share over the last four quarters, in rupees. */
+  ttmEps: number | null;
+  /** Dividends per share with an ex-date in the past year, in rupees. */
+  dividendsPastYear: number | null;
+  /** Dates ahead, soonest first. */
+  upcoming: CompanyEvent[];
+};
+
+const strOrNull = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+/** A stock's company data. `available` is false when NSE couldn't be reached. */
+export async function getCompany(symbol: string): Promise<Company> {
+  const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+  const { data } = await axios.get(`${base}/market/company?symbol=${encodeURIComponent(symbol)}`, { timeout: 8000 });
+  return {
+    available: !!data?.available,
+    industry: strOrNull(data?.industry),
+    index: strOrNull(data?.index),
+    lotSize: numOrNull(data?.lotSize),
+    shares: numOrNull(data?.shares),
+    ttmEps: numOrNull(data?.ttmEps),
+    dividendsPastYear: numOrNull(data?.dividendsPastYear),
+    upcoming: Array.isArray(data?.upcoming) ? data.upcoming.filter((e: any) => typeof e?.date === "string") : [],
+  };
+}
+
+/** One quarter's results, ₹ crore for revenue and profit (profit may be negative). */
+export type FinancialQuarter = { end: string; revenue: number | null; profit: number | null; eps: number | null };
+
+/** A dividend, split, bonus or the like. `exDate` may be ahead. */
+export type CorporateAction = {
+  exDate: string;
+  kind: "dividend" | "split" | "bonus" | "buyback" | "rights" | "other";
+  label: string;
+  /** ₹ per share, when there is one. */
+  amount: number | null;
+};
+
+export type Financials = {
+  available: boolean;
+  basis: "consolidated" | "standalone" | null;
+  /** Newest first, up to five. */
+  quarters: FinancialQuarter[];
+  /** Newest first, up to ten. */
+  actions: CorporateAction[];
+};
+
+/** A stock's recent quarterly results and corporate actions. */
+export async function getFinancials(symbol: string): Promise<Financials> {
+  const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+  const { data } = await axios.get(`${base}/market/financials?symbol=${encodeURIComponent(symbol)}`, { timeout: 10000 });
+  const basis = data?.basis === "consolidated" || data?.basis === "standalone" ? data.basis : null;
+  return {
+    available: !!data?.available,
+    basis,
+    quarters: Array.isArray(data?.quarters)
+      ? data.quarters
+          .filter((q: any) => typeof q?.end === "string")
+          .map((q: any) => ({ end: q.end, revenue: numOrNull(q.revenue), profit: numOrNull(q.profit), eps: numOrNull(q.eps) }))
+      : [],
+    actions: Array.isArray(data?.actions)
+      ? data.actions
+          .filter((a: any) => typeof a?.exDate === "string" && typeof a?.label === "string")
+          .map((a: any) => ({ exDate: a.exDate, kind: a.kind ?? "other", label: a.label, amount: numOrNull(a.amount) }))
+      : [],
+  };
 }
 
 export async function getMoversByCap(): Promise<MoversByCap> {
