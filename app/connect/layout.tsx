@@ -4,6 +4,7 @@ export const metadata = pageMeta({
   title: "Connect an app",
   description: "Allow an app to use your Foursight account.",
   path: "/connect",
+  image: "/og/agents/connect",
   noindex: true,
 });
 

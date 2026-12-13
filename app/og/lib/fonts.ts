@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 /**
- * The site's two typefaces for the cards: TASA Orbiter for headings and figures, Geist for text.
+ * The site's typefaces for the cards: TASA Orbiter for headings and figures, Geist for text, and
+ * Geist Mono for the prompt on the /agents card.
  * Both are under the SIL Open Font License; the files are the latin sets from Google Fonts.
  * If a file can't be read, the card still draws in next/og's built-in font.
  */
@@ -13,6 +14,8 @@ const FILES: [string, Font["weight"], string][] = [
   ["Orbiter", 800, "orbiter-800.ttf"],
   ["Geist", 400, "geist-400.ttf"],
   ["Geist", 600, "geist-600.ttf"],
+  // Only the /agents card uses it, for the prompt.
+  ["Geist Mono", 400, "geist-mono-400.ttf"],
 ];
 
 let cached: Promise<Font[]> | null = null;

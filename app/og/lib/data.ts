@@ -98,3 +98,4 @@ export async function logoDataUrl(symbol: string, origin: string): Promise<strin
   const optimized = `${origin}/_next/image?url=${encodeURIComponent(`/logo/${symbol}`)}&w=128&q=75`;
   return fetchImage(optimized, { headers: { Accept: "image/png,image/jpeg" } });
 }
+
