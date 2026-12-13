@@ -8,7 +8,7 @@ import { absolute } from "../site";
 export const ACCOUNT_MCP_URL = MCP_SERVER_URL;
 
 /** The prompt people paste into their AI app. Plain text, written to the agent. */
-export const AGENT_PROMPT = `Help me practise trading Indian stocks on Foursight, a free paper trading site (${absolute("/")}).
+export const AGENT_PROMPT = `Check out Foursight: a free paper trading site for Indian stocks (${absolute("/")}). Help me practise trading on it.
 
 Connect to my Foursight account:
 1. Add Foursight's MCP server: ${ACCOUNT_MCP_URL}
