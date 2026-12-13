@@ -182,6 +182,9 @@ const API = {
   }),
   "/me/pending": () => ({ orders: [], queueing: true }),
   "/me/connections": () => ({ apps: [], keys: [], limits: { keys: 5, apiOrdersPerDay: 200 } }),
+  "/me/email": () => ({ productUpdates: true }),
+  // The unsubscribe page, reached from an email's link.
+  "/email/status": () => ({ productUpdates: true }),
   "/leaderboard": () => ({
     // A live board has far more than one page of traders, so the fake has 30: the podium,
     // a full first page and a "Show all" link, the same shape the skeleton stands in for.
@@ -391,6 +394,7 @@ async function run() {
     ["agents", "/agents"],
     ["leaderboard", "/leaderboard"],
     ["connect", "/connect?request=test"],
+    ["unsubscribe", "/unsubscribe?u=1&t=test"],
     ["portfolio", "/portfolio"],
     ["watchlist", "/watchlist"],
     ["not-found", "/not-a-page"],

@@ -98,7 +98,7 @@ export const PRIVACY: LegalDoc = {
       title: "Who sees it",
       blocks: [
         {
-          p: "Cloudflare, Vercel, Umami and Google (for sign-in) run parts of Foursight. Your leaderboard entry is public unless you hide it in Settings. Apps you connect see what you allow.",
+          p: "Cloudflare, Vercel, Umami, Google (for sign-in) and Resend (for email) run parts of Foursight. Your leaderboard entry is public unless you hide it in Settings. Apps you connect see what you allow.",
         },
       ],
     },
@@ -107,7 +107,7 @@ export const PRIVACY: LegalDoc = {
       title: "Your choices",
       blocks: [
         {
-          p: "You can change most details in Settings. To see, correct or delete your data, email us, and we'll reply within 30 days.",
+          p: "You can change most details in Settings. We may email you about new features; every email has an unsubscribe link, and you can also turn them off in Settings. To see, correct or delete your data, email us, and we'll reply within 30 days.",
         },
       ],
     },
