@@ -89,7 +89,7 @@ export const PRIVACY: LegalDoc = {
       title: "Cookies",
       blocks: [
         {
-          p: "Sign-in cookies keep you signed in for up to 7 days, and a few settings are saved in your browser. No tracking cookies. Vercel Analytics counts visits without cookies.",
+          p: "Sign-in cookies keep you signed in for up to 7 days, and a few settings are saved in your browser. No tracking cookies. Umami and Vercel Analytics count visits and clicks without cookies or personal details.",
         },
       ],
     },
@@ -98,7 +98,7 @@ export const PRIVACY: LegalDoc = {
       title: "Who sees it",
       blocks: [
         {
-          p: "Cloudflare, Vercel and Google (for sign-in) run parts of Foursight. Your leaderboard entry is public unless you hide it in Settings. Apps you connect see what you allow.",
+          p: "Cloudflare, Vercel, Umami and Google (for sign-in) run parts of Foursight. Your leaderboard entry is public unless you hide it in Settings. Apps you connect see what you allow.",
         },
       ],
     },
