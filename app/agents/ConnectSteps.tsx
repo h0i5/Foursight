@@ -43,8 +43,8 @@ export function ConnectSteps({ url, clients }: { url: string; clients: Client[] 
               aria-checked={on}
               onClick={() => setId(x.id)}
               className={cn(
-                "flex flex-col items-center gap-2 rounded-2xl px-1 pb-2.5 pt-3 transition-colors",
-                on ? "bg-brand/[0.08] ring-1 ring-brand/40" : "hover:bg-muted/70",
+                "flex flex-col items-center gap-2 px-1 pb-2.5 pt-3",
+                on ? "rounded-2xl bg-brand/[0.08] ring-1 ring-brand/40" : "row-hover",
               )}
             >
               <AppTile app={TILE[x.id]} size={44} />

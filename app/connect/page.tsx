@@ -16,9 +16,11 @@ import { cn } from "@/app/lib/utils";
 
 const card = "mx-auto w-full max-w-md rounded-3xl border border-border bg-background p-6 sm:p-8";
 
+/** The card's height depends on the app, your sign-in and line wraps, so the page keeps a fixed
+ *  height that fits the tallest card: the footer below never moves while it loads. */
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="px-4 pt-10 md:pt-20 pb-24">
+    <div className="min-h-[60rem] px-4 pt-10 md:pt-20 pb-24">
       <div className={card}>{children}</div>
     </div>
   );
