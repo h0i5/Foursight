@@ -16,7 +16,7 @@ const year = new Date().getFullYear();
  * is the navigation and these links live in Settings, so app screens end with the content.
  */
 export function PhoneFooter({ landing }: { landing: boolean }) {
-  const shown = AGENT_APPS.slice(0, 6);
+  const shown = AGENT_APPS.slice(0, 4);
   return (
     <SignedOut>
       <div className={cn("pt-10 pb-8", !landing && "border-t border-border")}>
@@ -25,13 +25,21 @@ export function PhoneFooter({ landing }: { landing: boolean }) {
         <MarketLine className="mt-2" />
 
         <Link href="/agents" className="mt-8 flex items-center justify-between gap-3 border-y border-border py-4">
-          <span className="flex items-center gap-2">
-            {shown.map((a) => (
-              <AppTile key={a.name} app={a} size={30} />
+          {/* Four logos stacked like avatars, so the label always fits on one line, even at 320px. */}
+          <span className="flex min-w-0 items-center">
+            {shown.map((a, i) => (
+              <AppTile
+                key={a.name}
+                app={a}
+                size={30}
+                className={cn(i > 0 && "-ml-2")}
+                // The hairline, then a gap in the page colour, so each tile reads as its own over the one behind.
+                style={{ zIndex: shown.length - i, boxShadow: "0 0 0 1px rgb(var(--border)), 0 0 0 3px rgb(var(--background))" }}
+              />
             ))}
-            <span className="ml-1 text-[13px] text-muted-foreground">+{AGENT_APPS.length - shown.length}</span>
+            <span className="ml-2 text-[13px] text-muted-foreground">+{AGENT_APPS.length - shown.length}</span>
           </span>
-          <span className="flex items-center gap-1 text-[14px] font-medium text-foreground">
+          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[14px] font-medium text-foreground">
             For agents <ArrowRight className="size-4" />
           </span>
         </Link>
