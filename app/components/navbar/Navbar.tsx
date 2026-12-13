@@ -173,7 +173,7 @@ function AccountMenu() {
         >
           <Link role="menuitem" href="/settings" className={item}>
             {profile && profile !== "pending" ? (
-              <UserAvatar profile={profile} size={36} className="md:!h-10 md:!w-10 md:!text-[15px]" />
+              <UserAvatar profile={profile} size={36} className="md:!h-10 md:!w-10" />
             ) : (
               icon(Settings)
             )}

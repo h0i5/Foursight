@@ -6,7 +6,7 @@ import { Hold } from "@/app/components/ds/Hold";
 import { SignedIn } from "@/app/components/auth/AuthState";
 import { getLeaderboard, getMyRank, type LeaderPeriod, type Leaderboard, type LeaderRow, type MyRank } from "@/app/lib/api";
 import { pct, signedRupees, tone } from "@/app/lib/format";
-import { initials } from "@/app/lib/profile";
+import { PatternAvatar } from "@/app/components/ds/PatternAvatar";
 import { cn } from "@/app/lib/utils";
 
 const ROW = "flex items-center gap-3 h-[60px]";
@@ -19,9 +19,7 @@ function Row({ r, me }: { r: LeaderRow; me?: boolean }) {
   return (
     <li className={cn(ROW, me && "rounded-2xl bg-brand/[0.07] px-3 -mx-3")}>
       <span className={cn("w-8 shrink-0 text-right tabular-nums text-sm font-semibold", r.rank <= 3 ? "text-foreground" : "text-muted-foreground")}>{r.rank}</span>
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand/15 font-display text-[13px] font-semibold text-brand" aria-hidden>
-        {initials(r.name)}
-      </span>
+      <PatternAvatar seed={r.handle} size={36} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium">{r.name}</span>
         <span className="block truncate text-[13px] text-muted-foreground">
@@ -52,9 +50,7 @@ function Podium({ rows }: { rows: LeaderRow[] }) {
           )}
         >
           <span className="relative">
-            <span className="grid size-12 place-items-center rounded-full bg-brand/15 font-display text-[15px] font-semibold text-brand" aria-hidden>
-              {initials(r.name)}
-            </span>
+            <PatternAvatar seed={r.handle} size={48} className="block" />
             <span
               className={cn(
                 "absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full text-[11px] font-bold tabular-nums ring-2 ring-background",
