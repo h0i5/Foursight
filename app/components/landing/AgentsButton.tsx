@@ -21,7 +21,7 @@ export function AgentsButton({ className }: { className?: string }) {
         className,
       )}
     >
-      <span className="absolute -right-2 -top-2.5 rounded-full bg-brand px-2 py-0.5 text-[10.5px] font-semibold leading-4 text-brand-foreground shadow-sm">
+      <span className="absolute -top-2.5 right-5 rounded-full bg-brand sm:-right-2 px-2 py-0.5 text-[10.5px] font-semibold leading-4 text-brand-foreground shadow-sm">
         New
       </span>
       <span className="flex items-center -space-x-1.5" aria-hidden>
