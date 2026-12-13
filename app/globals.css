@@ -810,8 +810,8 @@ form > label {
    light edge on top, a darker rim at the bottom. Things you type into are sunk:
    a soft shadow inside the top edge. Surfaces lift only a little.
    Solid brand and red buttons (Buy, Sell, Sign up) get the bold level, in the
-   style of Spotmarket's waitlist button: grain, a ring and a small ledge that
-   the press closes. Everything else stays subtle. No hover lift, only press.
+   style of Spotmarket's waitlist button: grain and a ring, with no ledge
+   under them. Everything else stays subtle. No hover lift, only press.
    ────────────────────────────────────────────────────────────────────────── */
 :root {
   --d-edge: 255 255 255;           /* the light edge on top of raised things */
@@ -838,7 +838,7 @@ form > label {
 html .btn-primary,
 html .btn-danger {
   --d-lift: 0.24; --d-sink: 0.06; --d-hi: 0.40; --d-rim: 0.18; --d-ring: 0.16; --d-text: 0.18;
-  --d-ledge: 2px; --d-ledge-a: 0.30; --d-drop-y: 6px; --d-drop-b: 14px; --d-drop-a: 0.22;
+  --d-drop-y: 6px; --d-drop-b: 14px; --d-drop-a: 0.22;
   background-image:
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
     linear-gradient(180deg, rgb(255 255 255 / var(--d-lift)) 0%, rgb(255 255 255 / 0) 55%, rgb(var(--d-ink) / var(--d-sink)) 100%);
@@ -853,7 +853,7 @@ html .btn-danger {
 }
 html.dark .btn-primary,
 html.dark .btn-danger {
-  --d-lift: 0.24; --d-sink: 0.16; --d-hi: 0.45; --d-rim: 0.25; --d-ring: 0.55; --d-text: 0.16; --d-ledge-a: 0.55; --d-drop-a: 0.6;
+  --d-lift: 0.24; --d-sink: 0.16; --d-hi: 0.45; --d-rim: 0.25; --d-ring: 0.55; --d-text: 0.16; --d-drop-a: 0.6;
 }
 html .btn-primary:hover,
 html .btn-danger:hover { filter: brightness(1.04); }
