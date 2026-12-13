@@ -48,13 +48,13 @@ jobs:
       - name: Take the screenshots
         working-directory: ${{ runner.temp }}/shots
         run: |
-          cp "$GITHUB_WORKSPACE/scripts/email-preview-shot.mjs" .
-          node email-preview-shot.mjs "$GITHUB_WORKSPACE/docs/email-preview/index.html" "$GITHUB_WORKSPACE/docs/email-preview/shots"
+          cp "$GITHUB_WORKSPACE/scripts/font-probe.mjs" .
+          node font-probe.mjs http://localhost:3000 "$GITHUB_WORKSPACE/docs/font-probe"
       - name: Commit them
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/email-preview
+          git add docs/font-probe
           git diff --cached --quiet && exit 0
           git commit -m "Email screenshots"
           git push
