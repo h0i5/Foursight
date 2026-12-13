@@ -161,76 +161,65 @@ if (process.argv[2] === "serve") {
 }
 
 /* ─── Screenshots ──────────────────────────────────────────────────── */
-
+// Preview branch only (never merge): shoots the "Or connect it yourself" section of /agents.
 async function shoot() {
   const { chromium } = await import("playwright");
-  const sharp = (await import("sharp")).default;
   const BASE = process.argv[2] || "http://localhost:3000";
   const OUT = process.argv[3] || "screenshots";
   fs.mkdirSync(OUT, { recursive: true });
-
-  // [name, path, signed in, devices], as the README uses them.
-  const PAGES = [
-    ["landing", "/", false, ["desktop"]],
-    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
-  ];
   const DEVICES = {
-    desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
-    phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, width: 780, isMobile: true, hasTouch: true },
+    p360: { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true },
+    p390: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+    p430: { viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true },
+    desk: { viewport: { width: 1440, height: 900 } },
   };
-  const ONLY = process.env.SHOTS ? new Set(process.env.SHOTS.split(",")) : null;
-
-  const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-  const TOKEN = `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ username: "demo", clientID: "c-demo", email: "demo@example.com", exp: 4102444800 })}.sig`;
-  const host = new URL(BASE).hostname;
-  const SESSION = ["token", "clientID", "username", "email"].map((name, i) => ({
-    name,
-    value: [TOKEN, "c-demo", "demo", "demo@example.com"][i],
-    domain: host,
-    path: "/",
-    sameSite: "Lax",
-  }));
-
+  const TABS = ["Claude", "Claude Code", "Cursor"];
+  const report = [];
   const browser = await chromium.launch();
-  for (const [name, path, signedIn, devices] of PAGES) {
-    if (ONLY && !ONLY.has(name)) continue;
-    for (const device of devices) {
-      const d = DEVICES[device];
-      for (const theme of ["light", "dark"]) {
-        const ctx = await browser.newContext({
-          viewport: d.viewport,
-          deviceScaleFactor: d.deviceScaleFactor,
-          isMobile: d.isMobile ?? false,
-          hasTouch: d.hasTouch ?? false,
-          colorScheme: theme,
-          timezoneId: "Asia/Kolkata",
-          locale: "en-IN",
+  for (const [dev, d] of Object.entries(DEVICES)) {
+    for (const theme of ["light", "dark"]) {
+      const ctx = await browser.newContext({ ...d, deviceScaleFactor: 2, colorScheme: theme, timezoneId: "Asia/Kolkata", locale: "en-IN" });
+      await ctx.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
+      const page = await ctx.newPage();
+      await page.route(/\/_vercel\/|accounts\.google\.com|challenges\.cloudflare\.com/, (r) => r.abort());
+      try { await page.goto(BASE + "/agents", { waitUntil: "networkidle", timeout: 45000 }); } catch {}
+      await page.waitForTimeout(2500);
+      const section = page.locator("section", { has: page.getByRole("heading", { name: "Or connect it yourself" }) });
+      for (const tab of TABS) {
+        if (theme === "light" && tab === "Cursor" && dev !== "p390") continue;
+        await section.locator("[role=radio]", { hasText: new RegExp(`^${tab}$`) }).click();
+        await page.waitForTimeout(700);
+        await section.scrollIntoViewIfNeeded();
+        const m = await section.evaluate((s) => {
+          const out = { pageOverflowX: document.documentElement.scrollWidth - innerWidth, sectionOverflow: s.scrollWidth - s.clientWidth, scrollers: [], overlaps: [], clipped: [] };
+          for (const el of s.querySelectorAll("*")) {
+            const cs = getComputedStyle(el);
+            if (el.scrollWidth > el.clientWidth + 1 && (cs.overflowX === "auto" || cs.overflowX === "scroll" || cs.overflowX === "hidden")) out.scrollers.push(el.tagName + " " + (el.scrollWidth - el.clientWidth));
+          }
+          const radios = [...s.querySelectorAll("[role=radio]")].map((r) => Math.round(r.getBoundingClientRect().height));
+          out.tileHeights = radios;
+          for (const b of s.querySelectorAll("button:not([role])")) {
+            const br = b.getBoundingClientRect();
+            const box = b.parentElement.closest(".relative, .rounded-full");
+            const text = box && box.querySelector("pre, code");
+            if (!text) continue;
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            for (const r of range.getClientRects()) {
+              if (r.right > br.left && r.left < br.right && r.bottom > br.top && r.top < br.bottom) { out.overlaps.push(text.tagName); break; }
+            }
+          }
+          for (const c of s.querySelectorAll("code")) if (c.scrollWidth > c.clientWidth + 1) out.clipped.push(c.textContent);
+          return out;
         });
-        if (signedIn) await ctx.addCookies(SESSION);
-        await ctx.addInitScript((t) => {
-          try {
-            localStorage.setItem("theme", t);
-          } catch {}
-        }, theme);
-        const page = await ctx.newPage();
-        // Analytics and Google sign-in have nothing to show here.
-        await page.route(/\/_vercel\/|accounts\.google\.com|challenges\.cloudflare\.com/, (r) => r.abort());
-        try {
-          await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
-        } catch {}
-        await page.waitForTimeout(3500);
-        const png = await page.screenshot();
-        const file = `${OUT}/${name}-${device}-${theme}.webp`;
-        await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
-        console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
-        await ctx.close();
+        report.push({ dev, theme, tab, ...m });
+        const file = `${OUT}/connect-${dev}-${theme}-${tab.replace(/ /g, "").toLowerCase()}.png`;
+        await section.screenshot({ path: file });
+        console.log(file, JSON.stringify(m));
       }
+      await ctx.close();
     }
   }
+  fs.writeFileSync(`${OUT}/connect-report.json`, JSON.stringify(report, null, 2));
   await browser.close();
 }
