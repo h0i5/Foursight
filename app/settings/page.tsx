@@ -134,27 +134,31 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 }
 
 /**
- * Settings kept on this phone, not the account. Only phones that can vibrate get it, which
- * the server can't know, so it comes after the mount and sits last on the page.
+ * Settings kept on this phone, not the account. Shown wherever the main pointer is a finger,
+ * from the first paint so nothing below it moves; the switch fades in once the saved choice
+ * has been read.
  */
 function ThisDevice() {
   const [buzz, setBuzz] = useState<boolean | null>(null);
   useEffect(() => setBuzz(hapticsSupported() ? hapticsEnabled() : null), []);
-  if (buzz == null) return null;
   return (
-    <Group title="This device">
-      <Row label="Vibration">
-        <Switch
-          label="Vibration"
-          on={buzz}
-          onChange={(v) => {
-            setHapticsEnabled(v);
-            setBuzz(v);
-            if (v) haptic("select");
-          }}
-        />
-      </Row>
-    </Group>
+    <div className="hidden [@media(pointer:coarse)]:block">
+      <Group title="This device">
+        <Row label="Vibration">
+          <span className={cn("transition-opacity", buzz == null && "opacity-0 pointer-events-none")}>
+            <Switch
+              label="Vibration"
+              on={!!buzz}
+              onChange={(v) => {
+                setHapticsEnabled(v);
+                setBuzz(v);
+                if (v) haptic("select");
+              }}
+            />
+          </span>
+        </Row>
+      </Group>
+    </div>
   );
 }
 
@@ -299,8 +303,8 @@ function SettingsInner() {
         <SettingsSkeleton />
       )}
       <Connections />
-      <About />
       <ThisDevice />
+      <About />
     </div>
   );
 }
