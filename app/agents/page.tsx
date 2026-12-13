@@ -22,6 +22,7 @@ export const metadata = pageMeta({
   title: "Foursight for agents",
   description: DESCRIPTION,
   path: "/agents",
+  image: "/og/agents/agents",
 });
 
 const app = (name: string) => appNamed(name)!;
