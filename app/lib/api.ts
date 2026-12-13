@@ -295,6 +295,119 @@ export async function getFinancials(symbol: string): Promise<Financials> {
   };
 }
 
+const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v);
+
+/** Live price and day change for several stocks in one call, keyed by symbol. Unpriced ones are left out. */
+export async function getQuotes(symbols: string[]): Promise<Record<string, WatchItem>> {
+  if (!symbols.length) return {};
+  const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+  const { data } = await axios.get(`${base}/market/quotes?symbols=${symbols.map(encodeURIComponent).join(",")}`, { timeout: 8000 });
+  const out: Record<string, WatchItem> = {};
+  for (const [symbol, q] of Object.entries((data?.quotes ?? {}) as Record<string, any>)) {
+    const ltp = num(q?.price);
+    if (ltp > 0) out[symbol] = { symbol, ltp, change: num(q?.change), changePct: num(q?.changePct) };
+  }
+  return out;
+}
+
+/** Companies like this one, from its sector index or NSE industry, biggest first. */
+export type Peers = { available: boolean; group: string | null; peers: { symbol: string; name: string }[] };
+
+export async function getPeers(symbol: string): Promise<Peers> {
+  const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+  const { data } = await axios.get(`${base}/market/peers?symbol=${encodeURIComponent(symbol)}`, { timeout: 8000 });
+  return {
+    available: !!data?.available,
+    group: strOrNull(data?.group),
+    peers: Array.isArray(data?.peers)
+      ? data.peers
+          .filter((p: any) => typeof p?.symbol === "string" && p.symbol)
+          .map((p: any) => ({ symbol: p.symbol, name: typeof p.name === "string" && p.name ? p.name : p.symbol }))
+      : [],
+  };
+}
+
+/** The latest session's delivery: shares delivered out of shares traded. */
+export type Delivery = { date: string; percent: number; delivered: number; traded: number };
+
+/** `delivery` is null when the stock didn't trade that session. */
+export async function getDelivery(symbol: string): Promise<{ available: boolean; delivery: Delivery | null }> {
+  const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+  const { data } = await axios.get(`${base}/market/delivery?symbol=${encodeURIComponent(symbol)}`, { timeout: 8000 });
+  const d = data?.delivery;
+  const percent = numOrNull(d?.percent);
+  return {
+    available: !!data?.available,
+    delivery: d && isDay(d.date) && percent !== null ? { date: d.date, percent, delivered: num(d.delivered), traded: num(d.traded) } : null,
+  };
+}
+
+/** A trade or pledge by a company insider, as disclosed to NSE. */
+export type InsiderTrade = {
+  date: string;
+  name: string;
+  /** "Promoters", "Director" and the like. */
+  category: string | null;
+  action: "buy" | "sell" | "pledge" | "revoke" | "other";
+  /** "Market Sale", "ESOP" and the like. */
+  mode: string | null;
+  shares: number;
+  /** ₹, when disclosed. */
+  value: number | null;
+  /** Percent of the company held after the trade. */
+  holdingAfter: number | null;
+};
+
+const INSIDER_ACTIONS = ["buy", "sell", "pledge", "revoke", "other"];
+
+/** A stock's latest insider trades, newest first, up to ten. */
+export async function getInsiderTrades(symbol: string): Promise<{ available: boolean; trades: InsiderTrade[] }> {
+  const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+  const { data } = await axios.get(`${base}/market/insider?symbol=${encodeURIComponent(symbol)}`, { timeout: 10000 });
+  return {
+    available: !!data?.available,
+    trades: Array.isArray(data?.trades)
+      ? data.trades
+          .filter((t: any) => isDay(t?.date) && typeof t?.name === "string" && t.name.trim())
+          .map((t: any) => ({
+            date: t.date,
+            name: t.name.trim(),
+            category: strOrNull(t.category),
+            action: INSIDER_ACTIONS.includes(t.action) ? t.action : "other",
+            mode: strOrNull(t.mode),
+            shares: num(t.shares),
+            value: numOrNull(t.value),
+            holdingAfter: numOrNull(t.holdingAfter),
+          }))
+      : [],
+  };
+}
+
+/** A bulk or block deal: one client buying or selling a large lot in a session. */
+export type Deal = {
+  kind: "bulk" | "block";
+  side: "buy" | "sell";
+  client: string;
+  shares: number;
+  /** ₹, the average price. */
+  price: number;
+};
+
+/** The latest session's bulk and block deals in a stock, biggest first. NSE gives only that session. */
+export async function getDeals(symbol: string): Promise<{ available: boolean; date: string | null; deals: Deal[] }> {
+  const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+  const { data } = await axios.get(`${base}/market/deals?symbol=${encodeURIComponent(symbol)}`, { timeout: 10000 });
+  return {
+    available: !!data?.available,
+    date: isDay(data?.date) ? data.date : null,
+    deals: Array.isArray(data?.deals)
+      ? data.deals
+          .filter((d: any) => (d?.kind === "bulk" || d?.kind === "block") && (d?.side === "buy" || d?.side === "sell") && typeof d?.client === "string" && d.client.trim())
+          .map((d: any) => ({ kind: d.kind, side: d.side, client: d.client.trim(), shares: num(d.shares), price: num(d.price) }))
+      : [],
+  };
+}
+
 export async function getMoversByCap(): Promise<MoversByCap> {
   const d = await post("/getTopMovers");
   const bucket = (g: any) => ({
