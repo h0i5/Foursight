@@ -58,7 +58,7 @@ export function MarketLine({ className }: { className?: string }) {
         aria-hidden
         className={cn("size-2 shrink-0 rounded-full transition-colors", s == null ? "bg-border" : s.open ? "bg-brand shadow-[0_0_0_3px_rgb(var(--brand)/0.18)]" : "bg-muted-foreground/50")}
       />
-      <span className={cn("transition-opacity", s == null && "opacity-0")}>{s?.label ?? "Market status"}</span>
+      <span title={s?.label} className={cn("truncate transition-opacity", s == null && "opacity-0")}>{s?.label ?? "Market status"}</span>
     </p>
   );
 }
