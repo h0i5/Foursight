@@ -28,17 +28,23 @@ type Row = { key: string; label: string; value: number; was: number | null; note
 /** Teal, lighter teal, lightest teal, grey: the bar's segments and the rows' dots. */
 const TONES = ["bg-brand", "bg-brand/60", "bg-brand/30", "bg-muted-foreground/25"];
 
+/** "12.30% of their shares pledged", when any of the promoters' shares are. */
+function pledged(q: ShareholdingQuarter) {
+  const e = q.encumbered;
+  return e != null && Math.round(e * 100) > 0 ? `${e.toFixed(2)}% of their shares pledged` : undefined;
+}
+
 function rowsOf(now: ShareholdingQuarter, before: ShareholdingQuarter | undefined): Row[] {
   const was = (v: number | null | undefined) => (v === null || v === undefined ? null : v);
   if (now.fii === null || now.dii === null) {
     return [
-      { key: "promoter", label: "Promoters", value: now.promoter, was: was(before?.promoter), tone: TONES[0] },
+      { key: "promoter", label: "Promoters", value: now.promoter, was: was(before?.promoter), note: pledged(now), tone: TONES[0] },
       { key: "others", label: "Public", value: now.others, was: before && before.fii === null ? before.others : null, tone: TONES[3] },
     ];
   }
   const full = before && before.fii !== null;
   return [
-    { key: "promoter", label: "Promoters", value: now.promoter, was: was(before?.promoter), tone: TONES[0] },
+    { key: "promoter", label: "Promoters", value: now.promoter, was: was(before?.promoter), note: pledged(now), tone: TONES[0] },
     { key: "fii", label: "Foreign institutions", value: now.fii, was: full && before ? before.fii : null, tone: TONES[1] },
     {
       key: "dii",
