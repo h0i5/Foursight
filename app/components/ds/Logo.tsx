@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { cn } from "@/app/lib/utils";
 
 /**
@@ -12,9 +13,32 @@ export const LOGO_RADIUS = 0.28;
 export function LogoMark({ size = 32, badge = true, className }: { size?: number; badge?: boolean; className?: string }) {
   const ink = badge ? "rgb(var(--brand-foreground))" : "rgb(var(--brand))";
   const hole = badge ? "rgb(var(--brand))" : "rgb(var(--background))";
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const r = LOGO_RADIUS * 100;
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className={cn("shrink-0", className)}>
-      {badge && <rect width="100" height="100" rx={LOGO_RADIUS * 100} fill="rgb(var(--brand))" />}
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className={cn("shrink-0", badge && "logo-badge", className)}>
+      {badge && (
+        <>
+          <defs>
+            {/* Light from above, as on the buttons: a lighter top and a darker foot. */}
+            <linearGradient id={`${id}-sheen`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity="0.30" />
+              <stop offset="0.55" stopColor="#fff" stopOpacity="0" />
+              <stop offset="1" stopColor="#000" stopOpacity="0.22" />
+            </linearGradient>
+            {/* A light edge along the top, a dark rim along the bottom. */}
+            <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity="0.75" />
+              <stop offset="0.18" stopColor="#fff" stopOpacity="0" />
+              <stop offset="0.82" stopColor="#000" stopOpacity="0" />
+              <stop offset="1" stopColor="#000" stopOpacity="0.35" />
+            </linearGradient>
+          </defs>
+          <rect width="100" height="100" rx={r} fill="rgb(var(--brand))" />
+          <rect width="100" height="100" rx={r} fill={`url(#${id}-sheen)`} opacity="0.6" />
+          <rect x="1" y="1" width="98" height="98" rx={r - 1} fill="none" stroke={`url(#${id}-rim)`} strokeWidth="2" opacity="0.55" />
+        </>
+      )}
       <MarkPaths ink={ink} hole={hole} />
     </svg>
   );
