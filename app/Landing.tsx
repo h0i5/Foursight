@@ -531,12 +531,11 @@ function Faq() {
 /* ─── Proof, the tour and the smaller features ───────────────────────── */
 
 /** Accounts on Foursight, rounded down. */
-const PEOPLE = "2,100";
 
 function Proof({ className }: { className?: string }) {
   return (
     <p className={cn("text-sm text-muted-foreground", className)}>
-      Free and open source. About {PEOPLE} people have signed up so far.
+      Free and open source.
     </p>
   );
 }
