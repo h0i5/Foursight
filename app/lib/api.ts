@@ -174,6 +174,19 @@ export async function getMovers(size = 10): Promise<Movers> {
   };
 }
 
+/** One announcement a company filed with NSE. */
+export type Filing = { id: string; category: string; summary: string | null; time: string; url: string | null };
+
+/**
+ * A stock's latest NSE filings, newest first. `available` is false when NSE couldn't be
+ * reached; the page then says so quietly.
+ */
+export async function getFilings(symbol: string, limit = 10): Promise<{ available: boolean; filings: Filing[] }> {
+  const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+  const { data } = await axios.get(`${base}/market/filings?symbol=${encodeURIComponent(symbol)}&limit=${limit}`, { timeout: 8000 });
+  return { available: !!data?.available, filings: Array.isArray(data?.filings) ? data.filings : [] };
+}
+
 export async function getMoversByCap(): Promise<MoversByCap> {
   const d = await post("/getTopMovers");
   const bucket = (g: any) => ({

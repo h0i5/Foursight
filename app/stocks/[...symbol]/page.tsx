@@ -42,6 +42,8 @@ import { YourPosition } from "./parts/YourPosition";
 import { WaitingNote } from "@/app/portfolio/WaitingOrders";
 import { PastYear, PastYearSkeleton } from "./parts/PastYear";
 import { AppBar } from "@/app/components/ds/AppBar";
+import { PageTabs } from "@/app/components/ds/PageTabs";
+import { FilingsList, useFilings } from "./parts/Filings";
 
 export const runtime = "edge";
 
@@ -63,6 +65,9 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const [loginPrompt, setLoginPrompt] = useState(false);
   const [following, setFollowing] = useState<boolean | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [tab, setTab] = useState<"overview" | "filings">("overview");
+  // Asked for only once the Filings tab opens: NSE is read on demand and asks for restraint.
+  const filings = useFilings(symbol, tab === "filings");
   // Ticks every minute, so "Live" turns to "Delayed" if the quotes stop coming.
   const [now, setNow] = useState(() => Date.now());
   const loggedIn = useLoggedIn();
@@ -304,51 +309,70 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               <WaitingNote symbol={symbol} className="rounded-2xl bg-muted px-4 py-3" />
               <YourPosition symbol={symbol} quote={quote} />
             </SignedIn>
-            <Section title="Today">
-              {quote ? (
-                <div className="mb-6">
-                  <div className="flex justify-between text-sm text-muted-foreground mb-2">
-                    <span>Low <span className="num text-foreground">₹{price(quote.low)}</span></span>
-                    <span>High <span className="num text-foreground">₹{price(quote.high)}</span></span>
+            <div>
+              <PageTabs
+                label={`About ${symbol}`}
+                options={[
+                  { value: "overview", label: "Overview" },
+                  { value: "filings", label: "Filings" },
+                ]}
+                value={tab}
+                onChange={setTab}
+              />
+              {/* Overview stays mounted while hidden, so the order book and its held height survive a switch. */}
+              <div className={cn("mt-8 flex flex-col gap-14", tab !== "overview" && "hidden")}>
+              <Section title="Today">
+                {quote ? (
+                  <div className="mb-6">
+                    <div className="flex justify-between text-sm text-muted-foreground mb-2">
+                      <span>Low <span className="num text-foreground">₹{price(quote.low)}</span></span>
+                      <span>High <span className="num text-foreground">₹{price(quote.high)}</span></span>
+                    </div>
+                    <div className="relative h-1.5 bg-muted">
+                      <div className="absolute inset-y-0 left-0 bg-brand/40" style={{ width: `${dayPos}%` }} />
+                      <span
+                        className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 bg-brand"
+                        style={{ left: `${dayPos}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="relative h-1.5 bg-muted">
-                    <div className="absolute inset-y-0 left-0 bg-brand/40" style={{ width: `${dayPos}%` }} />
-                    <span
-                      className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 bg-brand"
-                      style={{ left: `${dayPos}%` }}
-                    />
+                ) : (
+                  // The day's range while the quote loads: the same line and bar, so the grid below stays put.
+                  <div aria-hidden className="mb-6">
+                    <div className="flex justify-between text-sm mb-2">
+                      <SkeletonText bar="w-24" />
+                      <SkeletonText bar="w-24" />
+                    </div>
+                    <div className="h-1.5 bg-muted" />
                   </div>
-                </div>
-              ) : (
-                // The day's range while the quote loads: the same line and bar, so the grid below stays put.
-                <div aria-hidden className="mb-6">
-                  <div className="flex justify-between text-sm mb-2">
-                    <SkeletonText bar="w-24" />
-                    <SkeletonText bar="w-24" />
-                  </div>
-                  <div className="h-1.5 bg-muted" />
+                )}
+                <StatGrid
+                  items={[
+                    { label: "Open", value: quote ? "₹" + price(quote.open) : "–" },
+                    { label: "Previous close", value: quote ? "₹" + price(quote.prevClose) : "–" },
+                    { label: "Volume", value: quote ? compact(quote.volume) : "–" },
+                    { label: "Buyers to sellers", value: quote && quote.totalSellQty && quote.totalBuyQty ? (quote.totalBuyQty / quote.totalSellQty).toFixed(2) + "×" : "–" },
+                    { label: "Upper circuit", value: quote?.upperCircuit ? "₹" + price(quote.upperCircuit) : "–" },
+                    { label: "Lower circuit", value: quote?.lowerCircuit ? "₹" + price(quote.lowerCircuit) : "–" },
+                  ]}
+                  cols={3}
+                />
+              </Section>
+
+              <Hold id="past-year" ready={!!quote && !!candles} fallback={<PastYearSkeleton />} className="empty:hidden">
+                <PastYear year={candles?.["1Y"]} quote={quote} />
+              </Hold>
+
+              <Section title="Order book">
+                <Depth symbol={symbol} hold="depth" />
+              </Section>
+              </div>
+              {tab === "filings" && (
+                <div className="mt-3">
+                  <FilingsList state={filings} />
                 </div>
               )}
-              <StatGrid
-                items={[
-                  { label: "Open", value: quote ? "₹" + price(quote.open) : "–" },
-                  { label: "Previous close", value: quote ? "₹" + price(quote.prevClose) : "–" },
-                  { label: "Volume", value: quote ? compact(quote.volume) : "–" },
-                  { label: "Buyers to sellers", value: quote && quote.totalSellQty && quote.totalBuyQty ? (quote.totalBuyQty / quote.totalSellQty).toFixed(2) + "×" : "–" },
-                  { label: "Upper circuit", value: quote?.upperCircuit ? "₹" + price(quote.upperCircuit) : "–" },
-                  { label: "Lower circuit", value: quote?.lowerCircuit ? "₹" + price(quote.lowerCircuit) : "–" },
-                ]}
-                cols={3}
-              />
-            </Section>
-
-            <Hold id="past-year" ready={!!quote && !!candles} fallback={<PastYearSkeleton />} className="empty:hidden">
-              <PastYear year={candles?.["1Y"]} quote={quote} />
-            </Hold>
-
-            <Section title="Order book">
-              <Depth symbol={symbol} hold="depth" />
-            </Section>
+            </div>
           </div>
         </div>
 
