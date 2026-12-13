@@ -518,7 +518,18 @@ export async function answerConnectRequest(handle: string, decision: "approve" |
   return data.next;
 }
 
-export type ConnectedApp = { id: string; name: string; domain: string | null; scopes: Scope[]; connectedAt: string; expiresAt: string | null };
+/** "autopilot" places orders straight away; "confirm" asks you in the app's own chat first. */
+export type AppTrades = "autopilot" | "confirm";
+export type ConnectedApp = {
+  id: string;
+  name: string;
+  domain: string | null;
+  scopes: Scope[];
+  /** Missing until the server has the setting. */
+  trades?: AppTrades;
+  connectedAt: string;
+  expiresAt: string | null;
+};
 export type ApiKey = { id: number; name: string; prefix: string; scopes: Scope[]; createdAt: string; lastUsedAt: string | null };
 export type Connections = { apps: ConnectedApp[]; keys: ApiKey[]; limits: { keys: number; apiOrdersPerDay: number } };
 
@@ -529,6 +540,10 @@ export async function getConnections(): Promise<Connections> {
 
 export async function disconnectApp(id: string): Promise<void> {
   await axios.delete(v2() + `/me/connections/apps/${encodeURIComponent(id)}`, { headers: authHeaders() });
+}
+
+export async function setAppTrades(id: string, trades: AppTrades): Promise<void> {
+  await axios.put(v2() + `/me/connections/apps/${encodeURIComponent(id)}/trades`, { trades }, { headers: authHeaders() });
 }
 
 /** Makes a key. The key itself comes back only this once. */

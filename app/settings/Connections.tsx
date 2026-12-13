@@ -13,6 +13,9 @@ import {
   errorMessage,
   getConnections,
   revokeApiKey,
+  setAppTrades,
+  type AppTrades,
+  type ConnectedApp,
   type Connections as Data,
   type Scope,
 } from "@/app/lib/api";
@@ -121,6 +124,48 @@ function NewKey({ onMade, onCancel }: { onMade: (key: string) => void; onCancel:
   );
 }
 
+const TRADES_HELP: Record<AppTrades, string> = {
+  autopilot: "Places orders without asking you",
+  confirm: "Asks you in its own chat before each order",
+};
+
+/** Autopilot or Confirm in chat for one app. The switch moving is the confirmation; only a failure gets a toast. */
+function Trades({ app, onChange }: { app: ConnectedApp & { trades: AppTrades }; onChange: (t: AppTrades) => void }) {
+  const pick = async (next: AppTrades) => {
+    if (next === app.trades) return;
+    const before = app.trades;
+    onChange(next);
+    try {
+      await setAppTrades(app.id, next);
+    } catch (err) {
+      onChange(before);
+      toast.error({ title: "That didn't save", description: errorMessage(err, "Try again in a moment") });
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-4 -mt-1">
+      {/* Both lines take the same space, so switching never moves the row. */}
+      <p className="grid text-sm text-muted-foreground">
+        {(Object.keys(TRADES_HELP) as AppTrades[]).map((t) => (
+          <span key={t} className={cn("col-start-1 row-start-1", t !== app.trades && "invisible")} aria-hidden={t !== app.trades}>
+            {TRADES_HELP[t]}
+          </span>
+        ))}
+      </p>
+      <Segmented
+        look="solid"
+        label={`How ${app.name} places orders`}
+        value={app.trades}
+        onChange={pick}
+        options={[
+          { value: "autopilot", label: "Autopilot" },
+          { value: "confirm", label: <span className="whitespace-nowrap">Confirm in chat</span> },
+        ]}
+      />
+    </div>
+  );
+}
+
 /** Settings > Apps and agents: apps signed in over MCP, and personal API keys. */
 export function Connections() {
   const [data, setData] = useState<Data | null>(null);
@@ -173,20 +218,28 @@ export function Connections() {
               </Line>
             ) : (
               data.apps.map((a) => (
-                <Line key={a.id} title={a.name} sub={`${access(a.scopes)} · since ${day(a.connectedAt)}`}>
-                  <SureButton
-                    label="Disconnect"
-                    onConfirm={async () => {
-                      try {
-                        await disconnectApp(a.id);
-                        toast.success({ title: `${a.name} disconnected` });
-                        await load();
-                      } catch (err) {
-                        toast.error({ title: errorMessage(err, "That didn't work. Try again.") });
-                      }
-                    }}
-                  />
-                </Line>
+                <div key={a.id}>
+                  <Line title={a.name} sub={`${access(a.scopes)} · since ${day(a.connectedAt)}`}>
+                    <SureButton
+                      label="Disconnect"
+                      onConfirm={async () => {
+                        try {
+                          await disconnectApp(a.id);
+                          toast.success({ title: `${a.name} disconnected` });
+                          await load();
+                        } catch (err) {
+                          toast.error({ title: errorMessage(err, "That didn't work. Try again.") });
+                        }
+                      }}
+                    />
+                  </Line>
+                  {a.trades && a.scopes.includes("trade") && (
+                    <Trades
+                      app={{ ...a, trades: a.trades }}
+                      onChange={(t) => setData((d) => d && { ...d, apps: d.apps.map((x) => (x.id === a.id ? { ...x, trades: t } : x)) })}
+                    />
+                  )}
+                </div>
               ))
             )}
 
