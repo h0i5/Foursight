@@ -113,7 +113,7 @@ export default function Agents() {
         <h1 className="mx-auto mt-8 max-w-2xl font-display text-[clamp(2.5rem,11vw,3rem)] leading-[1.04] sm:text-6xl md:text-7xl font-semibold tracking-tight">
           Foursight for <span className="text-brand">agents</span>
         </h1>
-        <p className="mx-auto mt-6 max-w-xl text-lg md:text-xl text-muted-foreground leading-[1.9]">
+        <p className="mx-auto mt-6 max-w-xl text-lg md:text-xl text-muted-foreground leading-[1.8]">
           Let <AppChip app={app("Claude")} />, <AppChip app={app("ChatGPT")} /> or any MCP app trade your practice account. Same ₹2.5 lakh, live NSE prices, and you stay in charge.
         </p>
 
