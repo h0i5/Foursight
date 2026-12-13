@@ -39,6 +39,10 @@ const LIMIT = Number(process.env.CLS_LIMIT ?? 0.001);
 const API_DELAY = 1200; // ms before each backend answer in the browser
 const FONT_DELAY = 700;
 const LOGO_DELAY = 900;
+// Logos: the old /logo/ route and the assets bucket. The bucket allows CORS, and the Avatar loads
+// with crossOrigin, so the stand-in image must allow it too.
+const LOGOS = /\/logo\/|assets\.foursight\.harshiyer\.in\/logos\//;
+const CORS = { "Access-Control-Allow-Origin": "*" };
 
 // 11:30 IST on a Wednesday, so the market reads as open.
 const NOW = new Date("2026-12-09T06:00:00Z");
@@ -795,9 +799,9 @@ async function run() {
             if (!make) return route.fulfill({ status: 404, contentType: "application/json", body: "{}" }).catch(() => {});
             await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(make()) }).catch(() => {});
           });
-          await page.route(/\/logo\//, async (route) => {
+          await page.route(LOGOS, async (route) => {
             await sleep(LOGO_DELAY);
-            await route.fulfill({ status: 200, contentType: "image/png", body: TINY_PNG }).catch(() => {});
+            await route.fulfill({ status: 200, contentType: "image/png", headers: CORS, body: TINY_PNG }).catch(() => {});
           });
           await page.route(/\.woff2(\?|$)/, async (route) => {
             await sleep(FONT_DELAY);
@@ -944,7 +948,7 @@ async function motion() {
       if (!make) return route.fulfill({ status: 404, contentType: "application/json", body: "{}" }).catch(() => {});
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(make()) }).catch(() => {});
     });
-    await page.route(/\/logo\//, (route) => route.fulfill({ status: 200, contentType: "image/png", body: TINY_PNG }).catch(() => {}));
+    await page.route(LOGOS, (route) => route.fulfill({ status: 200, contentType: "image/png", headers: CORS, body: TINY_PNG }).catch(() => {}));
     await page.route(/\/_vercel\/|google\.com|gstatic\.com|challenges\.cloudflare\.com/, (r) => r.abort());
     return { ctx, page };
   };

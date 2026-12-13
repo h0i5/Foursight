@@ -5,7 +5,7 @@
 // Opens the same pages at a phone and a desktop width on both servers and compares
 // the screenshots pixel by pixel. To make the two runs comparable it:
 //   - answers every backend call with the same fixed data (no live prices),
-//   - blocks /logo/* so every avatar shows its letter fallback,
+//   - blocks logos (/logo/* and the assets bucket) so every avatar shows its letter fallback,
 //   - freezes the clock and turns off animations and transitions.
 // A page that differs gets a diff image (changed pixels in red) in outDir, and the
 // script exits 1. It needs playwright, pixelmatch and pngjs installed beside it.
@@ -158,7 +158,7 @@ async function shoot(browser, base, [w, h], path) {
   const page = await ctx.newPage();
   await page.clock.setFixedTime(NOW);
   await page.route(/\/api\/v[12]\//, answer);
-  await page.route(/\/logo\//, (r) => r.abort());
+  await page.route(/\/logo\/|assets\.foursight\.harshiyer\.in\/logos\//, (r) => r.abort());
   await page.route(/\/_vercel\//, (r) => r.abort());
   try {
     await page.goto(base + path, { waitUntil: "networkidle", timeout: 45000 });

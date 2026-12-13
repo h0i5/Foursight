@@ -1,7 +1,7 @@
 # Keeps app/lib/logo-map.json (NSE symbol → company logo) in step with Groww's company data.
-# Runs every morning after the stock list refresh and commits the map when it changed, which
-# redeploys the site on Vercel. On a pull request that changes the script, it builds the map
-# and commits it to that pull request's branch, so the preview shows real logos.
+# Runs every morning after the stock list refresh and commits the map when it changed. The job
+# that fills the logo bucket (assets.foursight.harshiyer.in) reads it from here; the site doesn't.
+# On a pull request that changes the script, it builds the map and commits it to that branch.
 # The script refuses to write a map that came back empty or shrank by more than half.
 name: Refresh company logos
 

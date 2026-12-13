@@ -176,7 +176,12 @@ export async function getMovers(size = 10): Promise<Movers> {
 }
 
 /** One announcement a company filed with NSE. */
-export type Filing = { id: string; category: string; summary: string | null; time: string; url: string | null };
+export type Filing = { id: string; category: string; summary: string | null; time: string; url: string | null; size?: string | null };
+
+/** A filing's PDF through Foursight's server, which NSE's archive lets the site read in parts. */
+export function filingFileUrl(url: string) {
+  return `${API_URL.replace(/\/api\/v1\/?$/, "/api/v2")}/market/filings/file?url=${encodeURIComponent(url)}`;
+}
 
 /**
  * A stock's latest NSE filings, newest first. `available` is false when NSE couldn't be

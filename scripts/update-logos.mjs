@@ -16,7 +16,8 @@
  *      https://s3-symbol-logo.tradingview.com/<logo id>.svg, kept when it loads.
  * Only https URLs are kept, and only for symbols in app/components/symbols.tsx.
  *
- * The site serves every logo through its own /logo/<SYMBOL> route, which reads this map, so the
+ * The site doesn't read this map. A separate daily job copies each logo it names into the assets
+ * bucket (https://assets.foursight.harshiyer.in/logos/<SYMBOL>), where the site loads it, so the
  * page never loads an image from Groww directly.
  *
  * A GitHub Action (.github/workflows/refresh-logos.yml) runs this every morning after the stock
@@ -334,7 +335,7 @@ async function main() {
   ];
   for (const l of lines) notice(l);
 
-  // Check that the spot-check images load the way the /logo route will fetch them: no Referer.
+  // Check that the spot-check images load the way a server fetches them: no Referer.
   for (const s of SPOT) {
     if (!next[s]) continue;
     try {

@@ -55,7 +55,8 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 | `chart-type` | `type`: line, candles | The chart type is switched |
 | `financials-open` | none | The Financials tab is opened |
 | `filings-open` | none | The Filings tab is opened |
-| `filing-click` | none | A filing is opened |
+| `filing-click` | none | A filing is opened in the viewer |
+| `filing-ask-ai` | `app`: Claude, ChatGPT, Gemini, copy | A filing is sent to an AI app, or its prompt copied |
 | `filings-error` | none | Filings didn't load |
 | `shareholding-open` | none | The Shareholding tab is opened |
 | `movers-cap` | `cap`: large, mid, small | Top movers company size is switched |
