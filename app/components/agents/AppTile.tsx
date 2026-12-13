@@ -1,0 +1,49 @@
+import type { CSSProperties } from "react";
+import type { AgentApp } from "@/app/lib/agent/apps";
+import { LogoMark } from "@/app/components/ds/Logo";
+import { cn } from "@/app/lib/utils";
+
+/** An app's mark on a rounded tile, the way app icons sit on a home screen. */
+export function AppTile({ app, size = 48, className, style }: { app: AgentApp; size?: number; className?: string; style?: CSSProperties }) {
+  const { Icon } = app;
+  return (
+    <span
+      className={cn("app-tile grid shrink-0 place-items-center", className)}
+      style={{ width: size, height: size, borderRadius: size * 0.28, ...style }}
+      title={app.name}
+    >
+      <Icon
+        aria-hidden
+        style={{ width: size * 0.5, height: size * 0.5, color: app.color === "ink" ? undefined : app.color }}
+        className={app.color === "ink" ? "text-foreground" : undefined}
+      />
+    </span>
+  );
+}
+
+/** Foursight's own tile: the teal mark filling a tile of the same shape. */
+export function FoursightTile({ size = 48, className, style }: { size?: number; className?: string; style?: CSSProperties }) {
+  return (
+    <span
+      className={cn("grid shrink-0 place-items-center bg-brand shadow-[0_10px_30px_-10px_rgb(var(--brand)/0.7)]", className)}
+      style={{ width: size, height: size, borderRadius: size * 0.28, ...style }}
+    >
+      <LogoMark size={size * 0.86} />
+    </span>
+  );
+}
+
+/** A small mark-and-name pill that sits inside a sentence. */
+export function AppChip({ app }: { app: AgentApp }) {
+  const { Icon } = app;
+  const tint = app.color === "ink" ? "rgb(var(--foreground) / 0.07)" : `${app.color}1f`;
+  return (
+    <span
+      className="mx-0.5 inline-flex translate-y-[-0.08em] items-center gap-1.5 whitespace-nowrap rounded-full py-[0.12em] pl-[0.45em] pr-[0.6em] align-middle text-[0.92em] font-semibold text-foreground"
+      style={{ background: tint }}
+    >
+      <Icon aria-hidden className={cn("size-[1em]", app.color === "ink" && "text-foreground")} style={app.color === "ink" ? undefined : { color: app.color }} />
+      {app.name}
+    </span>
+  );
+}

@@ -36,6 +36,43 @@ function Row({ r, me }: { r: LeaderRow; me?: boolean }) {
   );
 }
 
+/**
+ * The top three as cards. Exactly as tall as the three rows they replace, dividers
+ * included, so the board below and the saved height don't change.
+ */
+function Podium({ rows }: { rows: LeaderRow[] }) {
+  return (
+    <ol className="mb-3 grid h-[171px] grid-cols-3 gap-2 sm:gap-3">
+      {rows.map((r) => (
+        <li
+          key={r.handle}
+          className={cn(
+            "flex min-w-0 flex-col items-center justify-center rounded-3xl px-2 text-center",
+            r.rank === 1 ? "bg-brand/[0.08] ring-1 ring-brand/30" : "bg-muted/60",
+          )}
+        >
+          <span className="relative">
+            <span className="grid size-12 place-items-center rounded-full bg-brand/15 font-display text-[15px] font-semibold text-brand" aria-hidden>
+              {initials(r.name)}
+            </span>
+            <span
+              className={cn(
+                "absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full text-[11px] font-bold tabular-nums ring-2 ring-background",
+                r.rank === 1 ? "bg-brand text-brand-foreground" : "bg-foreground text-background",
+              )}
+            >
+              {r.rank}
+            </span>
+          </span>
+          <span className="mt-3 block w-full truncate text-[14px] font-medium">{r.name}</span>
+          <span className="block w-full truncate text-[12px] text-muted-foreground">@{r.handle}</span>
+          <span className={cn("mt-1.5 block tabular-nums text-[17px] font-semibold", tone(r.returnPct))}>{pct(r.returnPct)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function RowsSkeleton({ hold }: { hold: string }) {
   return (
     <ul aria-hidden className="overflow-hidden" style={{ maxHeight: `var(--hold-${hold}, ${FIRST * 60}px)` }}>
@@ -91,6 +128,8 @@ function Mine({ period }: { period: LeaderPeriod }) {
   );
 }
 
+const podium = (rows: LeaderRow[]) => rows.length >= 4 && rows[0].rank === 1 && rows[1].rank === 2 && rows[2].rank === 3;
+
 export function Board() {
   const [period, setPeriod] = useState<LeaderPeriod>("week");
   const [board, setBoard] = useState<Leaderboard | null | "error">(null);
@@ -139,8 +178,10 @@ export function Board() {
             </div>
           ) : board ? (
             <>
+              {/* Ties can put more than one trader at a rank, so cards only when the top three are 1, 2 and 3. */}
+              {podium(board.rows) && <Podium rows={board.rows.slice(0, 3)} />}
               <ol className="divide-y divide-border">
-                {(all ? board.rows : board.rows.slice(0, FIRST)).map((r) => (
+                {(all ? board.rows : board.rows.slice(0, FIRST)).slice(podium(board.rows) ? 3 : 0).map((r) => (
                   <Row key={r.handle} r={r} />
                 ))}
               </ol>

@@ -640,3 +640,38 @@ form > label {
   .glow-border::before { background: rgb(var(--border)); }
   .glow-border::after { display: none; }
 }
+
+/* ─── Foursight for agents: app tiles ─────────────────────────────────── */
+/* A white tile with a hairline and a soft drop, like an app icon. Dark mode lifts it a step. */
+.app-tile {
+  background: rgb(var(--background));
+  box-shadow:
+    0 0 0 1px rgb(var(--border)),
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 10px 24px -12px rgb(0 0 0 / 0.28);
+}
+.dark .app-tile {
+  background: rgb(var(--muted));
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 28px -12px rgb(0 0 0 / 0.8);
+}
+/* Tiles around the /agents headline drift a few pixels. Transform only, so nothing else moves. */
+@keyframes tile-drift { 0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); } 50% { transform: translateY(-6px) rotate(var(--tilt, 0deg)); } }
+.tile-drift { transform: rotate(var(--tilt, 0deg)); animation: tile-drift 7s ease-in-out infinite; }
+/* The dots between two tiles on the connect screen, walking from the app to Foursight. */
+@keyframes link-dots { to { background-position: 12px 0; } }
+.link-dots {
+  background-image: radial-gradient(circle, rgb(var(--muted-foreground) / 0.55) 1.5px, transparent 2px);
+  background-size: 12px 6px;
+  background-repeat: repeat-x;
+  background-position: 0 50%;
+  animation: link-dots 0.9s linear infinite;
+}
+/* The teal panel the prompt sits in: brand colour with a faint dot grid. */
+.brand-panel {
+  background-color: rgb(var(--brand));
+  background-image: radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile-drift, .link-dots { animation: none; }
+}
