@@ -282,6 +282,9 @@ async function shoot() {
   const PAGES = [
     ["ff", "/stocks/RELIANCE?fv=f", true, ["desktop", "phone"], "tabs"],
     ["ff-more", "/stocks/RELIANCE?fv=f", true, ["desktop", "phone"], "more"],
+    ["fv", "/stocks/RELIANCE?fv=f&read=106884613", true, ["desktop", "phone"], "reader"],
+    ["fv-ai", "/stocks/RELIANCE?fv=f&read=106884613&view=ai", true, ["desktop", "phone"], "reader"],
+    ["fv-zoom", "/stocks/RELIANCE?fv=f&read=106884613&view=zoom", true, ["desktop"], "reader"],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },

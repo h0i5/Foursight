@@ -72,12 +72,12 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   // Asked for only once the Filings tab opens: NSE is read on demand and asks for restraint.
   const filings = useFilings(symbol, tab === "filings");
   // PREVIEW ONLY: ?fv=a|b|c picks a filings design, ?read=<id> opens the reader.
-  const [mock, setMock] = useState<{ v: string; read: string | null } | null>(null);
+  const [mock, setMock] = useState<{ v: string; read: string | null; view: string | null } | null>(null);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const v = q.get("fv");
     if (v) {
-      setMock({ v, read: q.get("read") });
+      setMock({ v, read: q.get("read"), view: q.get("view") });
       setTab("filings");
     }
   }, []);
@@ -396,7 +396,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               </div>
               {tab === "filings" && (
                 <div className="mt-4">
-                  {mock ? <FilingsMock state={filings} variant={mock.v} readId={mock.read} /> : <FilingsList state={filings} symbol={symbol} />}
+                  {mock ? <FilingsMock state={filings} variant={mock.v} readId={mock.read} view={mock.view} /> : <FilingsList state={filings} symbol={symbol} />}
                 </div>
               )}
               {tab === "shareholding" && (
