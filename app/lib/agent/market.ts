@@ -50,10 +50,11 @@ export type Candle = { time: string; open: number; high: number; low: number; cl
 
 export class MarketError extends Error {}
 
-async function get<T>(path: string, revalidate: number): Promise<T> {
+async function get<T>(path: string, revalidate: number | false): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(V2 + path, { next: { revalidate }, signal: AbortSignal.timeout(8000) });
+    const cache: RequestInit = revalidate === false ? { cache: "no-store" } : { next: { revalidate } };
+    res = await fetch(V2 + path, { ...cache, signal: AbortSignal.timeout(8000) });
   } catch {
     throw new MarketError("Market data didn't answer in time. Try again in a minute.");
   }
@@ -63,6 +64,15 @@ async function get<T>(path: string, revalidate: number): Promise<T> {
   }
   if (!res.ok) throw new MarketError("Market data is unavailable right now. Try again in a minute.");
   return (await res.json()) as T;
+}
+
+/**
+ * For routes that answer available: false when NSE didn't respond. That answer would otherwise stay in
+ * the fetch cache for the route's whole revalidate time, so read it again uncached.
+ */
+async function getAvailable<T extends { available?: boolean }>(path: string, revalidate: number): Promise<T> {
+  const d = await get<T>(path, revalidate);
+  return d.available ? d : get<T>(path, false);
 }
 
 const fin = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -227,7 +237,7 @@ export type Filing = { id: string; category: string; summary: string | null; tim
 
 /** A stock's latest NSE filings, newest first. available is false when NSE couldn't be reached. */
 export async function filings(symbol: string, limit = 10): Promise<{ available: boolean; filings: Filing[] }> {
-  const d = await get<{ available?: boolean; filings?: Filing[] }>(`/market/filings?symbol=${encodeURIComponent(symbol)}&limit=${limit}`, 300);
+  const d = await getAvailable<{ available?: boolean; filings?: Filing[] }>(`/market/filings?symbol=${encodeURIComponent(symbol)}&limit=${limit}`, 300);
   return { available: !!d.available, filings: Array.isArray(d.filings) ? d.filings : [] };
 }
 
@@ -247,7 +257,7 @@ export type Holders = {
 
 /** The latest quarter's shareholding pattern and the one before, newest first. */
 export async function shareholding(symbol: string): Promise<{ available: boolean; quarters: Holders[] }> {
-  const d = await get<{ available?: boolean; quarters?: Holders[] }>(`/market/shareholding?symbol=${encodeURIComponent(symbol)}`, 3600);
+  const d = await getAvailable<{ available?: boolean; quarters?: Holders[] }>(`/market/shareholding?symbol=${encodeURIComponent(symbol)}`, 3600);
   return { available: !!d.available, quarters: Array.isArray(d.quarters) ? d.quarters : [] };
 }
 
@@ -256,7 +266,7 @@ export const COMPANY_ROUTES = { company: 1800, financials: 1800, peers: 3600, de
 export type CompanyRoute = keyof typeof COMPANY_ROUTES;
 
 export async function companyData(route: CompanyRoute, symbol: string): Promise<Record<string, unknown>> {
-  const d = await get<Record<string, unknown>>(`/market/${route}?symbol=${encodeURIComponent(symbol)}`, COMPANY_ROUTES[route]);
+  const d = await getAvailable<Record<string, unknown> & { available?: boolean }>(`/market/${route}?symbol=${encodeURIComponent(symbol)}`, COMPANY_ROUTES[route]);
   const { source: _s, ...rest } = d;
   return { ...rest, available: !!d.available };
 }
