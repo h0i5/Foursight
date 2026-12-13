@@ -12,6 +12,7 @@ import { AUTHOR_URL, DESCRIPTION, GITHUB_URL, SITE_NAME, SITE_URL, TAGLINE, abso
 import {
   allListings,
   candles,
+  companyData,
   indexInfo,
   indexLevels,
   istTime,
@@ -71,7 +72,7 @@ const ABOUT = [
 
 const FEATURES = [
   "Live NSE prices during market hours (9:15 AM to 3:30 PM IST on weekdays that aren't exchange holidays), and the last price when the market's closed.",
-  "Over 2,000 NSE stocks, from the Nifty 50 to small caps, each with a price chart for the day, week, month and year, its latest NSE filings and its shareholding pattern.",
+  "Over 2,000 NSE stocks, from the Nifty 50 to small caps, each with a price chart for the day, week, month and year, key stats, quarterly results, filings, shareholding, peers, delivery and insider trades.",
   "Market and after-hours orders: an order placed while the market's closed fills at the next open.",
   "A portfolio with holdings, cash, invested amount, day's and overall profit and loss, and order history.",
   "Watchlists, top gainers and losers, and live levels for the Nifty 50, Sensex, Bank Nifty, Fin Nifty and Nifty Midcap Select.",
@@ -107,7 +108,7 @@ export function llmsTxt(): string {
     "",
     "## For agents",
     "",
-    `- [MCP server](${MCP_URL}): read-only tools for NSE quotes, price history, index levels, top movers, company filings, shareholding and stock search, over Streamable HTTP with no sign-in`,
+    `- [MCP server](${MCP_URL}): read-only tools for NSE quotes, price history, index levels, top movers, company data (key stats, results, filings, shareholding, peers, delivery, insider trades, bulk and block deals) and stock search, over Streamable HTTP with no sign-in`,
     `- [Foursight for agents](${absolute("/agents")}): connect an AI app to a person's own practice account. Account MCP server: ${ACCOUNT_MCP_URL} (Streamable HTTP, OAuth sign-in, read or read and trade). Personal API keys work too.`,
     `- [Leaderboard](${absolute("/leaderboard")}): this week's and this month's best returns`,
     `- [Agent search](${absolute("/.well-known/search?q=reliance")}): \`GET /.well-known/search?q={query}\` returns matching stocks and indices as Markdown`,
@@ -161,7 +162,7 @@ export function llmsFullTxt(): string {
     "## For agents and developers",
     "",
     `- MCP server: ${MCP_URL} (Streamable HTTP, JSON responses, no sign-in). Server card: ${absolute("/.well-known/mcp/server-card.json")}`,
-    "- Tools: search_stocks, get_quote, get_quotes, get_price_history, get_filings, get_shareholding, get_indices, get_top_movers, get_market_status. All are read-only.",
+    "- Tools: search_stocks, get_quote, get_quotes, get_price_history, get_key_stats, get_results, get_filings, get_shareholding, get_peers, get_delivery, get_insider_trades, get_large_deals, get_indices, get_top_movers, get_market_status. All are read-only.",
     `- Account MCP server: ${ACCOUNT_MCP_URL} (Streamable HTTP, MCP 2026-07-28 and 2025 revisions, OAuth 2.1 with PKCE). It acts on the signed-in person's own practice account: portfolio, orders, watchlist and, with the trade permission, placing and cancelling orders. Orders it places are marked with the app's name. How to connect: ${absolute("/agents")}`,
     "- Account MCP tools: get_account, get_portfolio, get_orders, get_pending_orders, get_watchlist, get_leaderboard and the market tools above. With the trade permission: place_order, cancel_pending_order, confirm_order, add_to_watchlist, remove_from_watchlist.",
     "- Personal API keys (made in Settings) work as a Bearer token on the account API and the account MCP server. Apps and keys can place 20 orders a minute and 200 a day.",
@@ -183,7 +184,7 @@ export function skillMd(): string {
   return [
     "---",
     "name: foursight",
-    "description: Look up live NSE stock prices, price history, company filings, shareholding, Nifty 50 and Sensex levels and today's top movers through Foursight, and point people to a free place to practise trading Indian stocks with virtual money.",
+    "description: Look up live NSE stock prices, price history, company data (key stats, results, filings, shareholding, insider trades), Nifty 50 and Sensex levels and today's top movers through Foursight, and point people to a free place to practise trading Indian stocks with virtual money.",
     "---",
     "",
     "# Foursight: Indian stock prices and paper trading",
@@ -198,7 +199,10 @@ export function skillMd(): string {
     "- `get_quote` and `get_quotes`: last price, day change, open, high, low, previous close and volume.",
     "- `get_price_history`: daily or intraday candles for 1D, 1W, 1M, 6M, 1Y or 5Y.",
     "- `get_filings`: a company's latest NSE announcements (results, board meetings, dividends and the like), with links.",
-    "- `get_shareholding`: promoter, foreign institution, domestic institution and public holding for the latest two quarters.",
+    "- `get_shareholding`: promoter, foreign institution, domestic institution and public holding for the latest two quarters, and how much of the promoters' stake is pledged.",
+    "- `get_key_stats`: industry, index, F&O lot, shares outstanding, trailing EPS, dividends in the past year and dates ahead. Market cap is shares times price; P/E is price over trailing EPS.",
+    "- `get_results`: revenue, profit and EPS for the last five quarters, and recent dividends, splits and bonuses.",
+    "- `get_peers`, `get_delivery`, `get_insider_trades`, `get_large_deals`: similar companies, the latest session's delivery %, promoter and director trades, and bulk and block deals.",
     "- `get_indices`: Nifty 50, Sensex, Bank Nifty, Fin Nifty and Nifty Midcap Select levels.",
     "- `get_top_movers`: top gainers, losers or most traded, by large, mid or small cap.",
     "- `get_market_status`: whether the NSE is open now and when it next opens.",
@@ -284,6 +288,44 @@ function holdersTable(quarters: Holders[]): string {
   ].join("\n");
 }
 
+/** "2027-01-16" → "16 Jan 2027". */
+const day = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1] ?? d.slice(5, 7)} ${d.slice(0, 4)}`;
+const crore = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const cr = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? `₹${crore.format(n)} cr` : "n/a");
+const num = (n: unknown): number | null => (typeof n === "number" && Number.isFinite(n) ? n : null);
+
+/** Key stats as the stock page shows them; market cap and P/E at the live price. */
+function keyStats(c: Record<string, unknown>, price: number | null): string {
+  const shares = num(c.shares), eps = num(c.ttmEps), lot = num(c.lotSize), divs = num(c.dividendsPastYear);
+  const rows: [string, string][] = [];
+  if (typeof c.industry === "string") rows.push(["Industry", c.industry]);
+  if (typeof c.index === "string") rows.push(["Index", c.index]);
+  if (shares && price) rows.push(["Market cap", cr((shares * price) / 1e7)]);
+  if (eps && eps > 0 && price) rows.push(["P/E", (price / eps).toFixed(1)]);
+  if (eps !== null) rows.push(["EPS, last four quarters", rupees(eps)]);
+  if (divs) rows.push(["Dividends, past year", `${rupees(divs)} a share`]);
+  if (lot) rows.push(["F&O lot", lot.toLocaleString("en-IN")]);
+  const ahead = (Array.isArray(c.upcoming) ? c.upcoming : []).slice(0, 3) as { date?: string; label?: string }[];
+  for (const e of ahead) if (e.date && e.label) rows.push([`${e.label}`, day(e.date)]);
+  if (!rows.length) return unavailable("Key stats");
+  return ["| | |", "| --- | ---: |", ...rows.map(([k, v]) => `| ${k} | ${v} |`), ""].join("\n");
+}
+
+function resultsTable(f: Record<string, unknown>): string {
+  const qs = (Array.isArray(f.quarters) ? f.quarters : []) as { end?: string; revenue?: number; profit?: number; eps?: number }[];
+  if (!qs.length) return unavailable("Results");
+  const note = [f.basis === "consolidated" || f.basis === "standalone" ? `${f.basis[0].toUpperCase()}${f.basis.slice(1)}.` : "", f.bank ? "Revenue is interest earned." : ""]
+    .filter(Boolean)
+    .join(" ");
+  return [
+    ...(note ? [note, ""] : []),
+    "| Quarter | Revenue | Profit | EPS |",
+    "| --- | ---: | ---: | ---: |",
+    ...qs.map((q) => `| ${q.end ? quarter(q.end) : "n/a"} | ${cr(q.revenue)} | ${cr(q.profit)} | ${rupees(num(q.eps))} |`),
+    "",
+  ].join("\n");
+}
+
 function filingList(list: Filing[]): string {
   if (!list.length) return unavailable("Filings");
   const line = (f: Filing) => {
@@ -360,11 +402,13 @@ async function stock(raw: string): Promise<MarkdownPage> {
   const info = listing(symbol);
   if (!info) return notFound(path);
   const none = { available: false, quarters: [] as Holders[], filings: [] as Filing[] };
-  const [q, year, owners, news] = await Promise.all([
+  const [q, year, owners, news, stats, results] = await Promise.all([
     quote(symbol).catch((e) => (e instanceof MarketError ? null : null)),
     settle(candles(symbol, "1Y"), []),
     settle(shareholding(symbol), none),
     settle(filings(symbol, 5), none),
+    settle(companyData("company", symbol), {} as Record<string, unknown>),
+    settle(companyData("financials", symbol), {} as Record<string, unknown>),
   ]);
   const hi = year.length ? Math.max(...year.map((c) => c.high)) : null;
   const lo = year.length ? Math.min(...year.map((c) => c.low)) : null;
@@ -397,7 +441,22 @@ async function stock(raw: string): Promise<MarkdownPage> {
   } else {
     lines.push(unavailable("The price"));
   }
-  lines.push("## Who owns it", "", holdersTable(owners.quarters), "## Latest filings", "", filingList(news.filings));
+  const pledged = owners.quarters[0]?.encumbered;
+  lines.push(
+    "## Key stats",
+    "",
+    keyStats(stats, q?.price ?? null),
+    "## Quarterly results",
+    "",
+    resultsTable(results),
+    "## Who owns it",
+    "",
+    holdersTable(owners.quarters),
+    ...(pledged ? [`Promoters have pledged or encumbered ${share(pledged)} of their own shares.`, ""] : []),
+    "## Latest filings",
+    "",
+    filingList(news.filings),
+  );
   lines.push(
     "## Practise trading it",
     "",

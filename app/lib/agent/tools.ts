@@ -11,6 +11,7 @@ import {
   MarketError,
   candles,
   cleanSymbol,
+  companyData,
   filings,
   indexCandles,
   indexInfo,
@@ -22,6 +23,7 @@ import {
   searchListings,
   shareholding,
   type Candle,
+  type CompanyRoute,
   type Range,
 } from "./market";
 
@@ -90,6 +92,32 @@ function summary(rows: Candle[]) {
 }
 
 const stockUrl = (s: string) => absolute(`/stocks/${encodeURIComponent(s)}`);
+
+/** Company data passed on from the backend, in the same words as the account MCP server's tools. */
+const COMPANY_TOOLS: [name: string, title: string, route: CompanyRoute, description: string][] = [
+  ["get_key_stats", "Get key stats", "company", "A company's NSE industry, biggest broad index (Nifty 50, Next 50, Midcap 150, Smallcap 250), F&O lot size, shares outstanding, earnings per share over the last four quarters (ttmEps, ₹, from its results filings), dividends per share with an ex-date in the past year (₹) and dates ahead (results, board meetings, ex-dates). Market cap is shares times price; P/E is price over ttmEps. Fields NSE couldn't give are null. available is false when NSE couldn't be reached."],
+  ["get_results", "Get quarterly results", "financials", "A company's last five quarters from its results filings on NSE: revenue and profit in ₹ crore (a bank's revenue is interest earned) and basic EPS in ₹, consolidated when it files that way (basis), plus its latest dividends, splits, bonuses and buybacks with ex-dates (amount is ₹ per share for dividends). available is false when NSE couldn't be reached."],
+  ["get_peers", "Get peers", "peers", "Up to six companies like this one, biggest first, from the smallest NSE sector index it is in or else its NSE industry (group). Names and symbols only; use get_quotes for prices. available is false when NSE couldn't be reached."],
+  ["get_delivery", "Get delivery", "delivery", "The latest session's delivery for a stock from NSE's daily bhavcopy: percent of traded shares delivered, shares delivered and shares traded, and the session date. delivery is null when the stock didn't trade that session. available is false when NSE couldn't be reached."],
+  ["get_insider_trades", "Get insider trades", "insider", "Recent trades by a company's promoters, directors and officers from their SEBI insider trading disclosures on NSE, newest first, equity shares only: who, their category, buy, sell, pledge or revoke, shares, value in ₹ and holding after (percent of the company) when filed. available is false when NSE couldn't be reached."],
+  ["get_large_deals", "Get bulk and block deals", "deals", "Bulk and block deals in a stock on the latest session NSE reports (date): who bought or sold, shares and average price in ₹, biggest first. NSE gives no per-stock history, so this is usually empty. available is false when NSE couldn't be reached."],
+];
+
+const companyTool = ([name, title, route, description]: (typeof COMPANY_TOOLS)[number]): Tool => ({
+  name,
+  title,
+  description,
+  inputSchema: {
+    type: "object",
+    properties: { symbol: { type: "string", description: "NSE symbol, such as RELIANCE or HDFCBANK." } },
+    required: ["symbol"],
+    additionalProperties: false,
+  },
+  run: async (a) => {
+    const symbol = knownSymbol(a.symbol);
+    return { symbol, ...(await companyData(route, symbol)), url: stockUrl(symbol) };
+  },
+});
 
 export const TOOLS: Tool[] = [
   {
@@ -196,7 +224,7 @@ export const TOOLS: Tool[] = [
     name: "get_shareholding",
     title: "Get shareholding pattern",
     description:
-      "Who owns a company, from its quarterly shareholding pattern filed with NSE: percent of all shares held by promoters, foreign institutions (fii), domestic institutions (dii, mutual funds included) and everyone else, for the latest quarter and the one before. fii, dii and mf are null when that quarter's breakdown couldn't be read. available is false when NSE couldn't be reached.",
+      "Who owns a company, from its quarterly shareholding pattern filed with NSE: percent of all shares held by promoters, foreign institutions (fii), domestic institutions (dii, mutual funds included) and everyone else, for the latest quarter and the one before. encumbered is the percent of the promoters' own shares pledged or otherwise encumbered. fii, dii, mf and encumbered are null when that quarter's file couldn't be read. available is false when NSE couldn't be reached.",
     inputSchema: {
       type: "object",
       properties: { symbol: { type: "string", description: "NSE symbol, such as RELIANCE or HDFCBANK." } },
@@ -208,6 +236,7 @@ export const TOOLS: Tool[] = [
       return { symbol, ...(await shareholding(symbol)), unit: "percent of all shares", url: stockUrl(symbol) };
     },
   },
+  ...COMPANY_TOOLS.map(companyTool),
   {
     name: "get_indices",
     title: "Get index levels",
