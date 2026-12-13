@@ -69,7 +69,10 @@ export function ConnectSteps({ url, clients }: { url: string; clients: Client[] 
           {c.code ? (
             <div className="relative mt-5 rounded-2xl bg-background">
               <pre className="overflow-x-auto px-4 py-3.5 pr-24 font-mono text-[12.5px] leading-5">{c.code}</pre>
-              <CopyButton text={c.code} className="absolute right-2 top-2" />
+              {/* The button's own .hit sets position: relative, so it's placed by a wrapper. */}
+              <div className="absolute right-2 top-2">
+                <CopyButton text={c.code} />
+              </div>
             </div>
           ) : null}
         </div>
