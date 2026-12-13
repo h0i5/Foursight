@@ -122,6 +122,7 @@ jobs:
         env:
           MOTION_PRINT: ${{ github.event.inputs.print_frames || '0' }}
         run: |
+          cp "$GITHUB_WORKSPACE/scripts/load-check.mjs" .
           code=0
           node load-check.mjs motion http://localhost:3000 motion > motion-full.txt || code=$?
           grep -v '^strip-jpeg ' motion-full.txt > motion.txt || true
@@ -132,7 +133,7 @@ jobs:
         working-directory: ${{ runner.temp }}/load
         env:
           SHARD: ${{ matrix.name }}
-        run: '{ echo "### Load check ($SHARD)"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null; echo; echo; cat motion.txt 2>/dev/null || true; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
+        run: '{ echo "### Load check ($SHARD)"; echo "\`\`\`"; head -c 60000 report.txt 2>/dev/null || true; echo; echo; cat motion.txt 2>/dev/null || true; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
