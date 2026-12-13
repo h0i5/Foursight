@@ -12,9 +12,9 @@ function ApproveStage() {
     <div className="brand-panel flex h-full items-center justify-center p-4">
       <div className="w-full max-w-[220px] rounded-2xl bg-background p-2 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.45)]">
         <p className="px-1.5 pt-1.5 text-[12px] font-semibold">What can it do?</p>
-        <div className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-center text-[11px] font-medium">
-          <span className="rounded-full py-1 text-muted-foreground">Read only</span>
-          <span className="rounded-full bg-background py-1 shadow-sm">Read and trade</span>
+        <div className="mt-2 flex rounded-full bg-muted p-1 text-center text-[11px] font-medium whitespace-nowrap">
+          <span className="flex-auto rounded-full px-2 py-1 text-muted-foreground">Read only</span>
+          <span className="flex-auto rounded-full bg-background px-2 py-1 shadow-sm">Read and trade</span>
         </div>
         <span className="mt-1.5 block rounded-lg bg-brand py-1.5 text-center text-[12px] font-medium text-brand-foreground">Allow</span>
       </div>
