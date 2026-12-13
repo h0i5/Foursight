@@ -42,6 +42,7 @@ import { YourPosition } from "./parts/YourPosition";
 import { WaitingNote } from "@/app/portfolio/WaitingOrders";
 import { PastYear, PastYearSkeleton } from "./parts/PastYear";
 import { AppBar } from "@/app/components/ds/AppBar";
+import { FilingsList, useFilings } from "./parts/Filings";
 
 export const runtime = "edge";
 
@@ -63,6 +64,8 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
   const [loginPrompt, setLoginPrompt] = useState(false);
   const [following, setFollowing] = useState<boolean | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [allFilings, setAllFilings] = useState(false);
+  const filings = useFilings(symbol);
   // Ticks every minute, so "Live" turns to "Delayed" if the quotes stop coming.
   const [now, setNow] = useState(() => Date.now());
   const loggedIn = useLoggedIn();
@@ -346,6 +349,19 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               <PastYear year={candles?.["1Y"]} quote={quote} />
             </Hold>
 
+            <Section
+              title="Filings"
+              aside={
+                filings?.filings.length ? (
+                  <button onClick={() => setAllFilings(true)} className="hit text-sm font-semibold text-brand hover:underline underline-offset-4">
+                    See all
+                  </button>
+                ) : null
+              }
+            >
+              <FilingsList state={filings} rows={3} />
+            </Section>
+
             <Section title="Order book">
               <Depth symbol={symbol} hold="depth" />
             </Section>
@@ -396,6 +412,10 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
 
       <Sheet open={sheet} onClose={() => setSheet(false)} title={`${side === "BUY" ? "Buy" : "Sell"} ${symbol}`}>
         {quote && <OrderTicket symbol={symbol} ltp={quote.ltp} side={side} onSide={setSide} onDone={() => setSheet(false)} />}
+      </Sheet>
+
+      <Sheet open={allFilings} onClose={() => setAllFilings(false)} title={`${symbol} filings`}>
+        <FilingsList state={filings} />
       </Sheet>
 
       <Sheet open={loginPrompt} onClose={() => setLoginPrompt(false)} title="Sign in to trade">

@@ -99,6 +99,28 @@ async function sampleAccount() {
   };
 }
 
+// Made-up filings for the preview: the shape GET /api/v2/market/filings answers with.
+function sampleFilings(symbol) {
+  const now = Date.now();
+  const at = (days, h = 18, m = 30) => {
+    const d = new Date(now - days * DAY);
+    d.setUTCHours(h - 5, m - 30, 0, 0);
+    return d.toISOString();
+  };
+  const pdf = (n) => `https://nsearchives.nseindia.com/corporate/${symbol}_${n}.pdf`;
+  const filings = [
+    { id: "8", category: "Investor call", summary: "Schedule of meetings with analysts and institutional investors on December 16 and 17", time: at(0, 17, 45), url: pdf(8) },
+    { id: "7", category: "Press release", summary: "Press release on the commissioning of a new manufacturing unit", time: at(2, 19, 5), url: pdf(7) },
+    { id: "6", category: "Board meeting", summary: "Board meeting on January 16, 2027 to consider results for the quarter ending December 31, 2026", time: at(6), url: pdf(6) },
+    { id: "5", category: "Credit rating", summary: "Credit rating of the company's debt programmes reaffirmed", time: at(11, 16, 10), url: pdf(5) },
+    { id: "4", category: "Management change", summary: "Appointment of an independent director for a term of five years", time: at(19), url: pdf(4) },
+    { id: "3", category: "Allotment", summary: "Allotment of equity shares under the employee stock option scheme", time: at(27, 15, 0), url: pdf(3) },
+    { id: "2", category: "Shareholder meeting", summary: "Voting results of the postal ballot", time: at(41, 20, 15), url: pdf(2) },
+    { id: "1", category: "Results", summary: "Financial results for the quarter ended September 30, 2026", time: at(58, 16, 40), url: pdf(1) },
+  ];
+  return { symbol, available: true, filings, source: "nse" };
+}
+
 // Anything that reads or changes an account, other than the sample answers above, stays here.
 const ACCOUNT = /^\/(auth|me|transaction|getWatchList|getPortfolioDetails|login|register|logout)(\/|$)/;
 
@@ -126,6 +148,10 @@ if (process.argv[2] === "serve") {
       if (req.method === "OPTIONS") {
         res.writeHead(204, cors);
         return res.end();
+      }
+      if (path === "/market/filings") {
+        res.writeHead(200, { ...cors, "content-type": "application/json" });
+        return res.end(JSON.stringify(sampleFilings(url.searchParams.get("symbol"))));
       }
       if (ACCOUNT.test(path)) {
         const body = account[path];
@@ -170,14 +196,10 @@ async function shoot() {
   fs.mkdirSync(OUT, { recursive: true });
 
   // [name, path, signed in, devices], as the README uses them.
+  // Filings preview branch (option B): the Filings section in the page, then See all.
   const PAGES = [
-    ["landing", "/", false, ["desktop"]],
-    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
+    ["stock-section", "/stocks/RELIANCE", true, ["desktop", "phone"], "section"],
+    ["stock-all", "/stocks/RELIANCE", true, ["desktop", "phone"], "all"],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
@@ -197,7 +219,7 @@ async function shoot() {
   }));
 
   const browser = await chromium.launch();
-  for (const [name, path, signedIn, devices] of PAGES) {
+  for (const [name, path, signedIn, devices, action] of PAGES) {
     if (ONLY && !ONLY.has(name)) continue;
     for (const device of devices) {
       const d = DEVICES[device];
@@ -224,6 +246,24 @@ async function shoot() {
           await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
         } catch {}
         await page.waitForTimeout(3500);
+        if (action === "section" || action === "all") {
+          const h = page.getByRole("heading", { name: "Filings", exact: true }).first();
+          await h.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 220));
+          await page.waitForTimeout(800);
+          if (action === "all") {
+            await page.getByRole("button", { name: "See all" }).first().click();
+            await page.waitForTimeout(1200);
+          }
+        } else if (action) {
+          const tabs = page.locator('[role="tablist"]').filter({ has: page.getByRole("tab", { name: "Filings" }) }).first();
+          if (action === "filings") {
+            await tabs.getByRole("tab", { name: "Filings" }).click();
+            await page.waitForTimeout(1500);
+          }
+          // The tabs near the top of the screen, under the app bar.
+          await tabs.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 96));
+          await page.waitForTimeout(800);
+        }
         const png = await page.screenshot();
         const file = `${OUT}/${name}-${device}-${theme}.webp`;
         await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
