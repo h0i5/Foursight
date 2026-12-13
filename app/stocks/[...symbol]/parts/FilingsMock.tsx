@@ -242,9 +242,10 @@ const inTurn = <T,>(job: () => Promise<T>) => {
   return run;
 };
 
-// A filing's first page is usually the letter to the exchanges ("Sub: ... Please find enclosed").
-// When it is, and there's more, the preview shows the next page, where the document starts.
-const COVER = /\b(Sub(ject)?\s*:|Dear\s+Sir|Listing\s+(Department|Compliance)|Scrip\s+Code|Trading\s+Symbol)/i;
+// Many filings open with a covering letter to the exchanges ("Please find attached a media
+// release..."). When page one only covers a document attached after it, the preview shows page
+// two, where that document starts. A letter that is itself the filing keeps page one.
+const COVER = /\b(please\s+find\s+(attached|enclosed)|(attached|enclosed)\s+here\s*with|we\s+(enclose|attach)|is\s+(attached|enclosed))\b/i;
 
 const thumbs = new Map<string, Promise<{ src: string; pages: number; page: number }>>();
 function thumbOf(url: string, width: number) {
