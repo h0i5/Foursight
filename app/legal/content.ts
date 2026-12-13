@@ -8,7 +8,7 @@ export type Block = { p: string } | { list: Item[] };
 export type LegalSection = { id: string; title: string; blocks: Block[] };
 export type LegalDoc = { title: string; updated: string; intro: string; sections: LegalSection[] };
 
-export const CONTACT = "[contact email]";
+export const CONTACT = "hello@harshiyer.in";
 
 export const TERMS: LegalDoc = {
   title: "Terms of Service",
