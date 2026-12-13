@@ -6,8 +6,8 @@ export function LetterDefs() {
   return (
     <svg width="0" height="0" aria-hidden style={{ position: "absolute" }}>
       <defs>
-        <Press id="fs-press-dark" rim={0.55} rimLow={0.32} drop={0.45} grain={0.16} />
-        <Press id="fs-press-light" rim={0.28} rimLow={0.22} drop={0.14} grain={0.14} />
+        <Press id="fs-press-dark" rim={0.55} rimLow={0.32} drop={0.45} grain={0.14} />
+        <Press id="fs-press-light" rim={0.22} rimLow={0.2} drop={0.12} grain={0.06} />
       </defs>
     </svg>
   );
@@ -17,7 +17,7 @@ function Press({ id, rim, rimLow, drop, grain }: { id: string; rim: number; rimL
   return (
     <filter id={id} x="-4%" y="-15%" width="108%" height="140%" colorInterpolationFilters="sRGB">
       {/* grain: grey noise added to the fill */}
-      <feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves={2} seed={7} stitchTiles="stitch" result="n" />
+      <feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves={2} seed={7} stitchTiles="stitch" result="n" />
       <feColorMatrix in="n" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1" result="ng" />
       <feComposite in="ng" in2="SourceGraphic" operator="arithmetic" k1={0} k2={grain} k3={1} k4={-grain / 2} result="g" />
       <feComposite in="g" in2="SourceAlpha" operator="in" result="fill" />
