@@ -6,7 +6,7 @@ import { SkeletonText } from "@/app/components/ds/Skeleton";
 import { cn } from "@/app/lib/utils";
 
 /** "bar": one stacked bar over the rows. "rows": each row has its own bar. Preview only; the build keeps one. */
-const LOOK: "bar" | "rows" = "bar";
+const LOOK = "bar" as "bar" | "rows";
 
 type State = { available: boolean; quarters: ShareholdingQuarter[] } | null;
 
