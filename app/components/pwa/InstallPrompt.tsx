@@ -132,7 +132,7 @@ export function ReceiptInstall({ className, style }: { className?: string; style
     if (decided.current === null) {
       decided.current = false;
       try {
-        decided.current = !localStorage.getItem(RECEIPT_SHOWN) && !resting();
+        decided.current = PREVIEW || (!localStorage.getItem(RECEIPT_SHOWN) && !resting());
         localStorage.setItem(RECEIPT_SHOWN, "1");
       } catch {}
     }
