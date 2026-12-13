@@ -25,8 +25,8 @@
 //     rounded row highlight (.row-hover in app/globals.css) or fully round, and a
 //     .row-hover that a box around it clips at the sides. Also fails even with REPORT_ONLY=1.
 //   - Moves on hover (the 1440 size, both themes): with the mouse resting on and sweeping
-//     across each chart, then leaving it, nothing on the page may move. Also fails even
-//     with REPORT_ONLY=1.
+//     across each chart, then leaving it, nothing in the page's flow may move up or down,
+//     even by 1px. Also fails even with REPORT_ONLY=1.
 // Screenshots of the first frames and the settled page are saved for every failure, and
 // for every page when SHOTS=1.
 // Exits 1 when anything fails, unless REPORT_ONLY=1.
@@ -516,82 +516,102 @@ async function run() {
   const rows = [];
   // One worker per screen size, side by side.
   await Promise.all(SIZES.map(([w, h]) => runSize(w, h)));
-  // Runs in the settled page, at desktop sizes in the first theme only (a mouse is what
-  // hovers, and a theme doesn't change sizes): rests the pointer on each chart, sweeps it
-  // across, and moves it away again. Anything that moves meanwhile fails, like the line
-  // under the landing price that lost its "today" on hover and pulled the page up 1px.
+  // Runs in the settled page at the 1440 size, in both themes (a mouse is what hovers):
+  // rests the pointer on each chart, sweeps it across, then moves it away, and fails if
+  // anything on the page moved up or down meanwhile, like the line under the landing price
+  // that lost its "today" on hover and pulled the page up 1px. It compares where every
+  // element sits rather than reading layout-shift entries, because Chrome leaves moves
+  // under 3px out of those. Tooltips and crosshairs that follow the pointer sit out of the
+  // flow (absolute or fixed) and are skipped, and so is anything inside the chart itself.
   // A handful of charts per page and short waits keep it to about a second a page.
   async function hoverShifts(page) {
     const targets = await page
       .evaluate(() => {
+        const hidden = (el) => {
+          const cs = getComputedStyle(el);
+          return cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0 || el.getAttribute("aria-hidden") === "true" || el.hasAttribute("inert");
+        };
         const shown = (el) => {
-          for (let p = el; p; p = p.parentElement) {
-            const cs = getComputedStyle(p);
-            if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
-            if (p.getAttribute?.("aria-hidden") === "true" || p.hasAttribute?.("inert")) return false;
-          }
+          for (let p = el; p; p = p.parentElement) if (hidden(p)) return false;
           return true;
         };
-        const out = [];
+        const charts = [];
         for (const el of document.querySelectorAll("svg, canvas")) {
           if (el.parentElement?.closest("svg")) continue;
           const r = el.getBoundingClientRect();
           if (r.width < 200 || r.height < 80 || !shown(el)) continue;
-          out.push(el);
-          if (out.length >= 4) break;
+          charts.push(el);
+          if (charts.length >= 4) break;
         }
-        window.__hover = out;
-        return out.length;
+        // Every element in the flow, outside any chart and any out-of-flow box.
+        const els = [];
+        const walk = (el) => {
+          if (hidden(el)) return;
+          const tag = el.tagName.toLowerCase();
+          if (tag === "svg" || tag === "canvas" || tag === "script" || tag === "style") return;
+          if (/absolute|fixed|sticky/.test(getComputedStyle(el).position)) return;
+          if (el.getClientRects().length) els.push(el);
+          for (const c of el.children) walk(c);
+        };
+        walk(document.body);
+        window.__hover = { charts, els };
+        return charts.length;
       })
       .catch(() => 0);
     if (!targets) return [];
-    const from = await page.evaluate(() => window.__load.shifts.length);
-    // A tooltip or crosshair that follows the pointer is placed out of the flow and moves
-    // on purpose, so only shifts of things in the flow count: those push their neighbours.
-    await page.evaluate(() => {
-      const out = (window.__hoverMoved = []);
-      const name = (n) => {
-        const cls = String(n.className?.baseVal ?? n.className ?? "").split(/\s+/).filter(Boolean).slice(0, 4).join(".");
-        const text = (n.innerText || n.getAttribute?.("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 40);
-        return `${n.tagName.toLowerCase()}${cls ? "." + cls : ""}${text ? ` «${text}»` : ""}`;
-      };
-      const floats = (n) => {
-        for (let p = n; p && p.nodeType === 1; p = p.parentElement) if (/absolute|fixed/.test(getComputedStyle(p).position)) return true;
-        return false;
-      };
-      new PerformanceObserver((list) => {
-        for (const e of list.getEntries())
-          for (const s of e.sources ?? []) {
-            if (!s.node || s.node.nodeType !== 1 || floats(s.node)) continue;
-            const r = (x) => [x.x, x.y, x.width, x.height].map(Math.round).join(",");
-            out.push(`${name(s.node)}  ${r(s.previousRect)} → ${r(s.currentRect)}`);
+    const snap = () =>
+      page.evaluate(() => window.__hover.els.map((el) => Math.round((el.getBoundingClientRect().top + window.scrollY) * 2) / 2)).catch(() => null);
+    const out = new Set();
+    const compare = async (before, when) => {
+      const now = await snap();
+      if (!before || !now) return;
+      const moved = await page.evaluate(
+        ({ before, now }) => {
+          const name = (n) => {
+            const cls = String(n.className?.baseVal ?? n.className ?? "").split(/\s+/).filter(Boolean).slice(0, 4).join(".");
+            const text = (n.innerText || n.getAttribute?.("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 40);
+            return `${n.tagName.toLowerCase()}${cls ? "." + cls : ""}${text ? ` «${text}»` : ""}`;
+          };
+          const els = window.__hover.els;
+          const out = [];
+          for (let i = 0; i < els.length && out.length < 3; i++) {
+            if (Math.abs(now[i] - before[i]) < 0.5) continue;
+            // Report the outermost element that moved, not each of its children.
+            if (out.length && els[out[out.length - 1].i].contains(els[i])) continue;
+            out.push({ i, s: `${name(els[i])} moved ${now[i] - before[i] > 0 ? "down" : "up"} ${Math.abs(now[i] - before[i])}px` });
           }
-      }).observe({ type: "layout-shift" });
-    });
+          return out.map((x) => x.s);
+        },
+        { before, now },
+      );
+      for (const m of moved) out.add(`${m} ${when}`);
+    };
     for (let i = 0; i < targets; i++) {
       const box = await page
         .evaluate((i) => {
-          const el = window.__hover[i];
+          const el = window.__hover.charts[i];
           el.scrollIntoView({ block: "center" });
           const r = el.getBoundingClientRect();
           return { x: r.left, y: r.top, w: r.width, h: r.height };
         }, i)
         .catch(() => null);
       if (!box) continue;
+      await page.mouse.move(1, 1);
+      await page.waitForTimeout(150);
+      const before = await snap();
       const y = box.y + box.h / 2;
       await page.mouse.move(box.x + box.w * 0.5, y);
       await page.waitForTimeout(150);
       await page.mouse.move(box.x + box.w * 0.2, y, { steps: 4 });
       await page.mouse.move(box.x + box.w * 0.8, y, { steps: 6 });
       await page.waitForTimeout(150);
+      await compare(before, "while hovering a chart");
       await page.mouse.move(1, 1);
       await page.waitForTimeout(200);
+      await compare(before, "after leaving a chart");
     }
     await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
-    const moved = await page.evaluate(() => window.__hoverMoved).catch(() => []);
-    // Keep these out of the load's CLS: they're reported on their own.
-    await page.evaluate((n) => window.__load.shifts.splice(n), from).catch(() => {});
-    return [...new Set(moved)].slice(0, 5);
+    return [...out].slice(0, 5);
   }
 
   async function runSize(w, h) {
