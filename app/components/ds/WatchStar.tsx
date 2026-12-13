@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Star } from "lucide-react";
+import { Star } from "@/app/components/ds/icons";
 import { cn } from "@/app/lib/utils";
 
 /**
@@ -14,5 +14,5 @@ export function WatchStar({ on }: { on: boolean | null | undefined }) {
     setPrev(on);
     if (prev != null && on != null) setBump((b) => ({ n: b.n + 1, cls: on ? "star-pop" : "star-dip" }));
   }
-  return <Star key={bump.n} className={cn("h-5 w-5 transition-colors", on && "fill-brand text-brand", bump.cls)} strokeWidth={1.75} />;
+  return <Star key={bump.n} variant={on ? "fill" : undefined} className={cn("h-5 w-5 transition-colors", on && "text-brand ri-strong", bump.cls)} strokeWidth={1.75} />;
 }

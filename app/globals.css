@@ -787,3 +787,18 @@ form > label {
   background-clip: text;
   color: transparent;
 }
+
+/* Rune Icons. Duotone and fill drawings carry a second, lighter tone and white cut-outs; both
+   are mixed from the icon's own colour and the surface behind it, so they follow the theme. */
+.ri {
+    flex-shrink: 0;
+    --ri-2: color-mix(in srgb, currentColor 34%, var(--ri-bg, rgb(var(--background))));
+    --ri-2f: color-mix(in srgb, currentColor 18%, var(--ri-bg, rgb(var(--background))));
+}
+.ri [stroke-width] { stroke-width: var(--ri-sw, 2); }
+.bg-muted { --ri-bg: rgb(var(--muted)); }
+.bg-popover { --ri-bg: rgb(var(--popover)); }
+.ri.ri-strong, .tab-bar a[data-on] .ri {
+    --ri-2: color-mix(in srgb, currentColor 45%, var(--ri-bg, rgb(var(--background))));
+    --ri-2f: color-mix(in srgb, currentColor 40%, var(--ri-bg, rgb(var(--background))));
+}

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Minus, Plus } from "lucide-react";
+import { ArrowRight, Minus, Plus } from "@/app/components/ds/icons";
 import { LinkButton } from "@/app/components/ds/Button";
 import { AuthSwitch } from "@/app/components/auth/AuthState";
 import { Avatar } from "@/app/components/ds/Avatar";

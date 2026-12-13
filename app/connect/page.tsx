@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AppWindow, Laptop, ShieldAlert, ShieldCheck, Wallet } from "lucide-react";
+import { AppWindow, Laptop, ShieldAlert, ShieldCheck, Wallet } from "@/app/components/ds/icons";
 import { AuthSwitch } from "@/app/components/auth/AuthState";
 import { Button, LinkButton } from "@/app/components/ds/Button";
 import { Segmented } from "@/app/components/ds/Segmented";

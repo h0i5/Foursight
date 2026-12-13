@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/app/components/ds/icons";
 import { AGENT_APPS } from "@/app/lib/agent/apps";
 import { AppTile } from "@/app/components/agents/AppTile";
 import { ThemeSwitch } from "@/app/components/theme/ThemeToggle";

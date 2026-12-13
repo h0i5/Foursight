@@ -14,7 +14,7 @@ import { OrderRow } from "../OrderRow";
 import { WaitingOrders } from "../WaitingOrders";
 import { ActionLabel } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
-import { Download } from "lucide-react";
+import { Download } from "@/app/components/ds/icons";
 import { downloadOrders } from "@/app/lib/orders-csv";
 
 function OrdersPageInner() {

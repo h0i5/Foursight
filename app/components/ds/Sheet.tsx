@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { X } from "@/app/components/ds/icons";
 import { cn } from "@/app/lib/utils";
 import { haptic } from "@/app/lib/haptics";
 import { isPhone, useSheetMotion } from "./sheet-motion";

@@ -1,5 +1,5 @@
 "use client";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/app/components/ds/icons";
 import { cn } from "@/app/lib/utils";
 
 /** Every settings row is this height, so the skeleton and the loaded page line up. */

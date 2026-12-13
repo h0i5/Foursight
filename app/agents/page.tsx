@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/app/components/ds/icons";
 import { wrap } from "@/app/components/ds/Section";
 import { JsonLd } from "@/app/components/JsonLd";
 import { AppChip, AppMark, AppTile, FoursightTile } from "@/app/components/agents/AppTile";

@@ -4,7 +4,7 @@ import { PENDING_CHANGED } from "@/app/lib/pending";
 import { useEffect, useRef, useState } from "react";
 import { ActionLabel, useAction } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "@/app/components/ds/icons";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Button, LinkButton } from "@/app/components/ds/Button";
 import { haptic } from "@/app/lib/haptics";

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/app/components/ds/icons";
 import { appNamed } from "@/app/lib/agent/apps";
 import { AppMark } from "@/app/components/agents/AppTile";
 import { cn } from "@/app/lib/utils";

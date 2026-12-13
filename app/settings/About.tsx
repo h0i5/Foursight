@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ChevronRight, ArrowUpRight } from "lucide-react";
+import { ChevronRight, ArrowUpRight } from "@/app/components/ds/icons";
 import { cn } from "@/app/lib/utils";
 import { COLUMNS, DISCLAIMER } from "@/app/components/footer/links";
 import { Credit } from "@/app/components/footer/parts";

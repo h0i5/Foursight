@@ -2,7 +2,7 @@
 import { useId, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, YAxis } from "recharts";
-import { ChartCandlestick, ChartSpline } from "lucide-react";
+import { ChartCandlestick, ChartSpline } from "@/app/components/ds/icons";
 import type { Point, Range } from "@/app/lib/api";
 import { cn } from "@/app/lib/utils";
 import { Segmented } from "./Segmented";

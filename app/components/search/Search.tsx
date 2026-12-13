@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Search as SearchIcon, X } from "lucide-react";
+import { Search as SearchIcon, X } from "@/app/components/ds/icons";
 import { StockRow } from "@/app/components/ds/StockRow";
 import { RowSkeleton } from "@/app/components/ds/Skeleton";
 import { getMovers, type Mover } from "@/app/lib/api";

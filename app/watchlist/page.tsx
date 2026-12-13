@@ -4,7 +4,7 @@ import { Reveal } from "@/app/components/ds/AutoHeight";
 import { RequireLogin } from "@/app/components/ds/RequireLogin";
 import { useEffect, useState } from "react";
 import { toast } from "@/app/components/ds/Toast";
-import { X } from "lucide-react";
+import { X } from "@/app/components/ds/icons";
 import { Page, PageTitle } from "@/app/components/ds/Section";
 import { StockRow } from "@/app/components/ds/StockRow";
 import { RowSkeleton } from "@/app/components/ds/Skeleton";

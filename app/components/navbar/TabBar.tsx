@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV, isActive } from "./Navbar";
 import { TAB_ICONS } from "./TabIcons";
+import { RuneIcon } from "@/app/components/ds/icons";
 import { SignedIn } from "@/app/components/auth/AuthState";
 import { haptic } from "@/app/lib/haptics";
 
@@ -114,8 +115,8 @@ export default function TabBar() {
                   }}
                 >
                   <span className="tab-bar-icon" aria-hidden>
-                    <svg viewBox="0 0 24 24">{icon.outline}</svg>
-                    <svg viewBox="0 0 24 24">{icon.filled}</svg>
+                    <RuneIcon name={icon} />
+                    <RuneIcon name={icon} variant="fill" />
                   </span>
                   <span className="tab-bar-label">{n.label}</span>
                 </Link>

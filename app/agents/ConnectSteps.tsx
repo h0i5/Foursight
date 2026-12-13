@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { IconType } from "react-icons";
-import { Plug, SquareTerminal } from "lucide-react";
+import { Plug, SquareTerminal } from "@/app/components/ds/icons";
 import { useAutoHeight } from "@/app/components/ds/AutoHeight";
 import { AppTile } from "@/app/components/agents/AppTile";
 import { appNamed, type AgentApp } from "@/app/lib/agent/apps";

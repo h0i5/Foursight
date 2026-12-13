@@ -3,7 +3,7 @@ import Link from "next/link";
 import { onSearchLinkClick, warmSearch } from "@/app/components/search/open";
 import { useRouter } from "next/navigation";
 import { toast } from "@/app/components/ds/Toast";
-import { ChevronLeft, Search, Share } from "lucide-react";
+import { ChevronLeft, Search, Share } from "@/app/components/ds/icons";
 import { WatchStar } from "./WatchStar";
 import { haptic } from "@/app/lib/haptics";
 import { cn } from "@/app/lib/utils";

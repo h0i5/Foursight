@@ -1,6 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/app/components/ds/icons";
 import { cn } from "@/app/lib/utils";
 import { CopyButton } from "./CopyButton";
 

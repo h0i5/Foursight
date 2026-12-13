@@ -1,6 +1,6 @@
 "use client";
 import { useTheme } from "next-themes";
-import { Sun, Moon, Monitor } from "lucide-react";
+import { Sun, Moon, Monitor } from "@/app/components/ds/icons";
 import { useMounted } from "@/app/hooks/useMounted";
 import { Segmented } from "@/app/components/ds/Segmented";
 

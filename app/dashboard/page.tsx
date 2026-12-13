@@ -2,7 +2,7 @@
 import { AutoHeight } from "@/app/components/ds/AutoHeight";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@/app/components/ds/icons";
 import { Page, Section } from "@/app/components/ds/Section";
 import { TextTabs } from "@/app/components/ds/TextTabs";
 import { StockRow } from "@/app/components/ds/StockRow";

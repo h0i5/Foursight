@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { cn } from "@/app/lib/utils";
+import { RuneIcon } from "@/app/components/ds/icons";
 
 /*
  * Foursight's toast: one dark pill, low on the screen. A coloured circle says what
@@ -65,16 +66,7 @@ export function Toaster() {
   );
 }
 
-const ICON: Record<Kind, React.ReactNode> = {
-  success: <path d="M3.5 8.5l3 3 6-7" />,
-  error: <path d="M8 4.2v4.6M8 11.4v.2" />,
-  info: (
-    <>
-      <circle cx="8" cy="8" r="6" />
-      <path d="M8 5v3.2l2 1.3" />
-    </>
-  ),
-};
+const ICON: Record<Kind, string> = { success: "Check", error: "X", info: "Clock" };
 
 function ToastView({ item }: { item: Item }) {
   const [leaving, setLeaving] = useState(false);
@@ -129,9 +121,7 @@ function ToastView({ item }: { item: Item }) {
       className="toast"
     >
       <span className={cn("toast-icon", `toast-icon-${item.kind}`)} aria-hidden>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          {ICON[item.kind]}
-        </svg>
+        <RuneIcon name={ICON[item.kind]} size={16} />
       </span>
       <div className="min-w-0 flex-1">
         <p data-toast-title className="text-[15px] font-medium leading-tight">

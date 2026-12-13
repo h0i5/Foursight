@@ -2,7 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useMounted } from "@/app/hooks/useMounted";
-import { Share, SquarePlus, X } from "lucide-react";
+import { Share, SquarePlus } from "lucide-react";
+import { X } from "@/app/components/ds/icons";
 import { Button } from "@/app/components/ds/Button";
 import { LogoMark } from "@/app/components/ds/Logo";
 import { Sheet } from "@/app/components/ds/Sheet";

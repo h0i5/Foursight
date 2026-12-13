@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { onSearchLinkClick, warmSearch } from "@/app/components/search/open";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Search } from "@/app/components/ds/icons";
 import { Page, Section } from "@/app/components/ds/Section";
 import { StockRow } from "@/app/components/ds/StockRow";
 import { RowSkeleton } from "@/app/components/ds/Skeleton";

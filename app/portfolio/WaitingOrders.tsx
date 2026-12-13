@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ActionLabel } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
-import { ArrowDownLeft, ArrowUpRight, Ban, Clock, CircleAlert } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Ban, Clock, CircleAlert } from "@/app/components/ds/icons";
 import { cancelPending, type PendingOrder } from "@/app/lib/api";
 import { setPendingStatus, usePending } from "@/app/lib/pending";
 import { useMarketStatus } from "@/app/hooks/useMarketStatus";

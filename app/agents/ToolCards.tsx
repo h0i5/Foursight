@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check } from "@/app/components/ds/icons";
 import { AppTile, FoursightTile } from "@/app/components/agents/AppTile";
 import { appNamed } from "@/app/lib/agent/apps";
 import { TOOL_GROUPS } from "@/app/lib/agent/connect";

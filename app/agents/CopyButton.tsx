@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "@/app/components/ds/icons";
 import { cn } from "@/app/lib/utils";
 
 /**

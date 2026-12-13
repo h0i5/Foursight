@@ -5,7 +5,7 @@ import { openSearch, warmSearch } from "@/app/components/search/open";
 import { SearchShortcut } from "@/app/components/ds/Kbd";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bot, History, LogOut, Palette, Search, Settings, TrendingUp, User, Vibrate } from "lucide-react";
+import { Bot, History, LogOut, Palette, Search, Settings, TrendingUp, User, Vibrate } from "@/app/components/ds/icons";
 import { appNamed } from "@/app/lib/agent/apps";
 import { AppMark } from "@/app/components/agents/AppTile";
 import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";

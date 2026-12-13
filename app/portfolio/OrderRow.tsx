@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight } from "@/app/components/ds/icons";
 import type { Order } from "@/app/lib/api";
 import { price, rupees } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";

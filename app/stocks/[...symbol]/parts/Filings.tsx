@@ -19,7 +19,7 @@ import {
   UserRound,
   Users,
   Vote,
-} from "lucide-react";
+} from "@/app/components/ds/icons";
 import { getFilings, type Filing } from "@/app/lib/api";
 import { SkeletonText } from "@/app/components/ds/Skeleton";
 import { cn } from "@/app/lib/utils";
