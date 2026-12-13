@@ -106,18 +106,39 @@ const meta = (f: Filing) => [filedWhen(f.time), f.size].filter(Boolean).join(" �
 
 /* ─── Previews: the top of a filing's first real page, like a file manager ─── */
 
-// One PDF at a time, so three previews don't open three downloads at once.
-let queue: Promise<unknown> = Promise.resolve();
-const inTurn = <T,>(job: () => Promise<T>) => {
-  const run = queue.then(job, job);
-  queue = run.catch(() => {});
-  return run;
-};
-
 // Many filings open with a covering letter to the exchanges ("Please find attached a media
 // release..."). When page one only covers a document attached after it, the preview shows
 // page two, where that document starts. A letter that is itself the filing keeps page one.
 const COVER = /\b(please\s+find\s+(attached|enclosed)|(attached|enclosed)\s+here\s*with|we\s+(enclose|attach)|is\s+(attached|enclosed))\b/i;
+
+// Signed filings often need most of the file to draw page one, so previews fetch it in
+// 256 KB pieces (a few requests) rather than 64 KB ones (dozens, one after another).
+const PREVIEW_CHUNK = 262144;
+
+// Drawn previews are kept in the browser, so a filing seen once shows at once after that.
+const STORE = "filing-previews-v1";
+const KEEP = 60;
+const keyUrl = (key: string) => `/__filing-preview/${encodeURIComponent(key)}`;
+
+async function stored(key: string): Promise<Preview | null> {
+  try {
+    const res = await (await caches.open(STORE)).match(keyUrl(key));
+    if (!res) return null;
+    return { src: URL.createObjectURL(await res.blob()), pages: Number(res.headers.get("x-pages")) || 0 };
+  } catch {
+    return null;
+  }
+}
+
+async function store(key: string, src: string, pages: number) {
+  try {
+    const c = await caches.open(STORE);
+    const blob = await (await fetch(src)).blob();
+    await c.put(keyUrl(key), new Response(blob, { headers: { "content-type": blob.type, "x-pages": String(pages) } }));
+    const keys = await c.keys();
+    for (const k of keys.slice(0, Math.max(0, keys.length - KEEP))) await c.delete(k);
+  } catch {}
+}
 
 type Preview = { src: string; pages: number };
 const previews = new Map<string, Promise<Preview>>();
@@ -126,17 +147,20 @@ function previewOf(url: string, width: number) {
   if (!previews.has(key))
     previews.set(
       key,
-      inTurn(async () => {
-        const doc = await openFiling(url);
+      (async () => {
+        const kept = await stored(key);
+        if (kept) return kept;
+        const doc = await openFiling(url, PREVIEW_CHUNK);
         try {
           let n = 1;
           if (doc.numPages > 1 && COVER.test(await pageText(doc, 1))) n = 2;
           const { src } = await drawPage(doc, n, width);
+          void store(key, src, doc.numPages);
           return { src, pages: doc.numPages };
         } finally {
           doc.destroy();
         }
-      }),
+      })(),
     );
   const p = previews.get(key)!;
   p.catch(() => previews.delete(key));
