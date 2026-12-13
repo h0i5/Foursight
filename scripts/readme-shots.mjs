@@ -244,7 +244,7 @@ async function shoot() {
           await page.mouse.move(640, 450); await page.waitForTimeout(1500);
         }
         res[`${dev}-${theme}`] = m;
-        const panel = await page.locator(".brand-panel").boundingBox();
+        const panel = await page.locator(".brand-panel").first().boundingBox();
         await page.screenshot({ path: `${OUT}/prompt-${dev}-${theme}.png`, clip: { x: Math.max(0, panel.x - 16), y: Math.max(0, panel.y - 56), width: Math.min(w - Math.max(0, panel.x - 16), panel.width + 32), height: 200 } });
         await ctx.close();
       }
