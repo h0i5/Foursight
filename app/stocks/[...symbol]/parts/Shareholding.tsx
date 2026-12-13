@@ -55,9 +55,10 @@ function rowsOf(now: ShareholdingQuarter, before: ShareholdingQuarter | undefine
   ];
 }
 
-const quarterEnd = (d: string) =>
-  new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
-const monthOf = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata", month: "short" });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2026-09-30" -> "30 Sep 2026". Written out, since en-GB spells September "Sept". */
+const quarterEnd = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+const monthOf = (d: string) => MONTHS[Number(d.slice(5, 7)) - 1];
 
 /** "+0.42", "−0.35", or "0.00". Points of the whole, not a percent of the old figure. */
 function Delta({ now, was }: { now: number; was: number | null }) {
