@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { track } from "@/app/lib/analytics";
 import { appNamed } from "@/app/lib/agent/apps";
 import { AppMark } from "@/app/components/agents/AppTile";
 import { Button, LinkButton } from "@/app/components/ds/Button";
@@ -83,7 +84,7 @@ export function ConnectAgentCard({ className }: { className?: string }) {
           Connect your AI
         </h2>
         <div className="mt-4 flex items-center gap-2">
-          <LinkButton href="/agents" size="sm">
+          <LinkButton href="/agents" size="sm" onClick={() => track("cta-click", { place: "dashboard-card", target: "agents" })}>
             Set it up
           </LinkButton>
           <Button variant="ghost" size="sm" onClick={close}>

@@ -10,10 +10,11 @@ const LOGOS = ["Claude", "ChatGPT", "Cursor"].map((n) => appNamed(n)!);
  * The way in to /agents, beside Sign up: a plain round outline with three app marks and
  * "For agents". Same height as Sign up, so nothing moves.
  */
-export function AgentsButton({ className }: { className?: string }) {
+export function AgentsButton({ className, onClick }: { className?: string; onClick?: () => void }) {
   return (
     <Link
       href="/agents"
+      onClick={onClick}
       aria-label="Foursight for agents"
       className={cn(
         "btn btn-outline group inline-flex h-12 items-center justify-center gap-2.5 rounded-full border border-border bg-background pl-4 pr-6 text-[15px] font-semibold text-foreground whitespace-nowrap transition-transform duration-150 hover:bg-muted/60 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",

@@ -8,6 +8,7 @@ import { appNamed, type AgentApp } from "@/app/lib/agent/apps";
 import type { ClientId } from "@/app/lib/agent/connect";
 import { cn } from "@/app/lib/utils";
 import { CopyButton } from "./CopyButton";
+import { track } from "@/app/lib/analytics";
 
 type Client = { id: ClientId; name: string; steps: string[]; code?: string };
 
@@ -43,7 +44,7 @@ export function ConnectSteps({ url, clients }: { url: string; clients: Client[] 
           {scheme && <span className="max-sm:hidden">{scheme}</span>}
           {rest}
         </code>
-        <CopyButton text={url} compact />
+        <CopyButton text={url} compact what={{ what: "server-address", app: c.id }} />
       </div>
 
       {/* Phones: three over two, every tile the same size. Wider screens: one row of five. */}
@@ -56,7 +57,10 @@ export function ConnectSteps({ url, clients }: { url: string; clients: Client[] 
               type="button"
               role="radio"
               aria-checked={on}
-              onClick={() => setId(x.id)}
+              onClick={() => {
+                if (x.id !== c.id) track("agent-app-pick", { app: x.id });
+                setId(x.id);
+              }}
               className={cn(
                 "col-span-2 flex min-w-0 flex-col items-center gap-2 px-1 pb-2.5 pt-3 sm:col-span-1",
                 PHONE_ROW_2[i - 3],
@@ -92,7 +96,7 @@ export function ConnectSteps({ url, clients }: { url: string; clients: Client[] 
               </pre>
               {/* The button's own .hit sets position: relative, so it's placed by a wrapper. */}
               <div className="absolute right-2 top-2">
-                <CopyButton text={c.code} compact />
+                <CopyButton text={c.code} compact what={{ what: "setup-code", app: c.id }} />
               </div>
             </div>
           ) : null}

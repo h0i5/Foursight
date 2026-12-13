@@ -14,15 +14,52 @@ export const UMAMI_DOMAINS = "foursight.harshiyer.in";
 /** Pages whose page views are never sent: sign-in hand-off and app approval carry tokens. */
 export const UNTRACKED_PATHS = ["/auth", "/connect", "/logout"];
 
+/** Every event, by area. docs/analytics.md lists each with its data and why it exists. */
 export type EventName =
+  // Getting people in
+  | "cta-click"
+  | "faq-open"
+  | "sign-in-prompt"
   | "sign-up"
+  | "sign-up-failed"
   | "sign-in"
+  | "sign-in-failed"
+  // Trading
+  | "trade-open"
   | "order"
   | "first-order"
+  | "order-failed"
+  | "order-cancel"
   | "watchlist-add"
+  | "watchlist-remove"
+  // Finding things
+  | "search-pick"
+  | "chart-range"
+  | "chart-type"
+  | "filings-open"
+  | "filing-click"
+  | "filings-error"
+  | "movers-cap"
+  | "leaderboard-period"
+  | "portfolio-view"
+  // Settings
+  | "theme-change"
+  | "profile-save"
+  | "password-add"
+  | "google-link"
+  | "app-trades"
+  | "app-disconnect"
+  | "api-key-create"
+  | "api-key-revoke"
+  // Agents
+  | "agent-app-pick"
+  | "agent-copy"
   | "agent-connect-started"
   | "agent-connect-finished"
-  | "filings-open";
+  // The installed app and errors
+  | "install-click"
+  | "app-installed"
+  | "page-error";
 
 type EventData = Record<string, string | number | boolean>;
 

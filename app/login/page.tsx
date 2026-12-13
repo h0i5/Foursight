@@ -84,12 +84,16 @@ function LoginContent() {
       track("sign-in", { method: "password" });
       router.push(takeAfterSignIn());
     } else if (results?.status === 401) {
+      track("sign-in-failed", { method: "password", reason: "wrong-password" });
       toast.error({ title: "Wrong username or password" });
     } else if (results?.status === 429) {
+      track("sign-in-failed", { method: "password", reason: "rate-limit" });
       toast.error({ title: "Too many tries", description: "Wait a minute, then try again" });
     } else if (results?.status === 403 || results?.status === 503) {
+      track("sign-in-failed", { method: "password", reason: "security-check" });
       toast.error({ title: "Security check failed", description: "Try again in a moment" });
     } else {
+      track("sign-in-failed", { method: "password", reason: "error" });
       toast.error({ title: "Something went wrong", description: "Try again in a moment" });
     }
   }

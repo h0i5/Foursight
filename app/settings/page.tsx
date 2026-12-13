@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { track } from "@/app/lib/analytics";
 import { useTheme } from "next-themes";
 import { RequireLogin } from "@/app/components/ds/RequireLogin";
 import { Page, PageTitle } from "@/app/components/ds/Section";
@@ -153,6 +154,7 @@ function LinkGoogle({ onLinked }: { onLinked: (p: Profile) => void }) {
             if (!credential) return;
             try {
               onLinked(await linkGoogle(credential, nonce));
+              track("google-link");
               toast.success({ title: "Google linked" });
             } catch (err) {
               toast.error({ title: "Couldn't link Google", description: errorMessage(err, "Try again in a moment") });
@@ -200,6 +202,7 @@ function AddPassword({ onAdded }: { onAdded: (p: Profile) => void }) {
           async () => {
             try {
               added = await addPassword(await sha256(pw));
+              track("password-add");
               return true;
             } catch (err) {
               toast.error({ title: "Couldn't add the password", description: errorMessage(err, "Try again in a moment") });
@@ -340,6 +343,8 @@ function ProfileSettings({ profile }: { profile: Profile }) {
   const save = async (patch: ProfilePatch): Promise<boolean> => {
     try {
       saveProfile(await updateProfile(patch));
+      // Which settings changed, never what they were changed to.
+      track("profile-save", { fields: Object.keys(patch).sort().join(",") });
       return true;
     } catch (err) {
       toast.error({ title: "That didn't save", description: errorMessage(err, "Try again in a moment") });

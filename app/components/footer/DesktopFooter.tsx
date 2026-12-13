@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { HoverArrow } from "@/app/components/ds/HoverArrow";
+import { track } from "@/app/lib/analytics";
 import { AGENT_APPS } from "@/app/lib/agent/apps";
 import { AppTile, FoursightTile } from "@/app/components/agents/AppTile";
 import { ThemeSwitch } from "@/app/components/theme/ThemeToggle";
@@ -22,6 +23,7 @@ export function DesktopFooter({ landing, agents }: { landing: boolean; agents: b
       {agents && (
         <Link
           href="/agents"
+          onClick={() => track("cta-click", { place: "footer", target: "agents" })}
           className="group mb-10 flex items-center gap-8 rounded-[24px] border border-border bg-muted/40 p-8 transition-colors hover:border-foreground/20"
         >
           <span className="flex shrink-0 items-center">

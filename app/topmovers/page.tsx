@@ -1,5 +1,6 @@
 "use client";
 import { AutoHeight } from "@/app/components/ds/AutoHeight";
+import { track } from "@/app/lib/analytics";
 import { useEffect, useState } from "react";
 import { Page, PageTitle } from "@/app/components/ds/Section";
 import { Segmented } from "@/app/components/ds/Segmented";
@@ -35,7 +36,10 @@ export default function TopMoversPage() {
         className="mb-8"
         label="Company size"
         value={cap}
-        onChange={setCap}
+        onChange={(c) => {
+          track("movers-cap", { cap: c });
+          setCap(c);
+        }}
         options={[
           { value: "large", label: "Large cap" },
           { value: "mid", label: "Mid cap" },

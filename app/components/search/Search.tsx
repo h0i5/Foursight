@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { track } from "@/app/lib/analytics";
 import { useRouter } from "next/navigation";
 import { Search as SearchIcon, X } from "lucide-react";
 import { StockRow } from "@/app/components/ds/StockRow";
@@ -70,6 +71,10 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
     list.current?.querySelector(`[data-row="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
+  /** Which list a pick came from: typed results, recent searches or today's movers. */
+  const picked = (r: Row, i: number) =>
+    track("search-pick", { from: typing ? "results" : r.mover ? "movers" : "recent", position: i + 1 });
+
   const open = (symbol: string) => {
     rememberSearch(symbol);
     router.replace(`/stocks/${encodeURIComponent(symbol)}`);
@@ -84,7 +89,10 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
     } else if (e.key === "Enter") {
       e.preventDefault();
       const r = rows[active];
-      if (r) open(r.symbol);
+      if (r) {
+        picked(r, active);
+        open(r.symbol);
+      }
     } else if (e.key === "Escape" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) {
       e.preventDefault();
       onClose();
@@ -102,7 +110,10 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
       name={r.name}
       {...(r.mover ? { ltp: r.mover.ltp, change: r.mover.change, changePct: r.mover.changePct } : { right: <span /> })}
       replace
-      onClick={() => rememberSearch(r.symbol)}
+      onClick={() => {
+        picked(r, i);
+        rememberSearch(r.symbol);
+      }}
       onMouseMove={() => i !== active && setActive(i)}
       className={cn("mx-0 px-3", i === active ? "bg-muted" : "hover:bg-transparent")}
     />

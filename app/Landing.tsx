@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { HoverArrow } from "@/app/components/ds/HoverArrow";
 import Link from "next/link";
 import { Minus, Plus } from "lucide-react";
+import { track } from "@/app/lib/analytics";
 import { LinkButton } from "@/app/components/ds/Button";
 import { AuthSwitch } from "@/app/components/auth/AuthState";
 import { Avatar } from "@/app/components/ds/Avatar";
@@ -154,17 +155,17 @@ function Hero({ live }: { live: Live }) {
             {/* Signed-in people can land here from a cached page; give them their dashboard. */}
             <AuthSwitch
               signedIn={
-                <LinkButton href="/dashboard" size="lg" className="px-7">
+                <LinkButton href="/dashboard" size="lg" className="px-7" onClick={() => track("cta-click", { place: "hero", target: "dashboard" })}>
                   Go to dashboard
                 </LinkButton>
               }
               signedOut={
-                <LinkButton href="/signup" size="lg" className="px-7">
+                <LinkButton href="/signup" size="lg" className="px-7" onClick={() => track("cta-click", { place: "hero", target: "signup" })}>
                   Sign up
                 </LinkButton>
               }
             />
-            <AgentsButton />
+            <AgentsButton onClick={() => track("cta-click", { place: "hero", target: "agents" })} />
           </div>
           <Proof className="mt-6" />
         </div>
@@ -225,7 +226,12 @@ function TicketCard({ live, className }: { live: Live; className?: string }) {
                   <RollingNumber value={rupees(START_CASH - h.quote.ltp * qty)} className="num" />
                 </div>
               </div>
-              <LinkButton href={`/stocks/${encodeURIComponent(h.quote.symbol)}`} size="lg" className="mt-8 w-full">
+              <LinkButton
+                href={`/stocks/${encodeURIComponent(h.quote.symbol)}`}
+                size="lg"
+                className="mt-8 w-full"
+                onClick={() => track("cta-click", { place: "try-it", target: "stock" })}
+              >
                 Buy {qty} {qty === 1 ? "share" : "shares"}
               </LinkButton>
             </>
@@ -302,7 +308,7 @@ function Closing({ live }: { live: Live }) {
           signedIn={
             <>
               <H2 className="md:text-6xl max-w-3xl mx-auto">Pick up where you left off</H2>
-              <LinkButton href="/dashboard" size="lg" className="mt-10 px-8">
+              <LinkButton href="/dashboard" size="lg" className="mt-10 px-8" onClick={() => track("cta-click", { place: "closing", target: "dashboard" })}>
                 Go to dashboard <HoverArrow />
               </LinkButton>
             </>
@@ -310,7 +316,7 @@ function Closing({ live }: { live: Live }) {
           signedOut={
             <>
               <H2 className="md:text-6xl max-w-3xl mx-auto">Sign up when you&apos;re ready</H2>
-              <LinkButton href="/signup" size="lg" className="mt-10 px-8">
+              <LinkButton href="/signup" size="lg" className="mt-10 px-8" onClick={() => track("cta-click", { place: "closing", target: "signup" })}>
                 Sign up <HoverArrow />
               </LinkButton>
             </>
@@ -494,6 +500,7 @@ function Faq() {
                     aria-controls={`faq-a-${i}`}
                     onClick={() => {
                       haptic("select");
+                      if (!on) track("faq-open", { question: i + 1 });
                       setOpen(on ? null : i);
                     }}
                     className="w-full flex items-center justify-between gap-6 py-6 text-left text-xl font-medium"

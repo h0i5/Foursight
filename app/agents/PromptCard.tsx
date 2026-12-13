@@ -27,7 +27,7 @@ export function PromptCard({ prompt }: { prompt: string }) {
     <div className="rounded-3xl border border-border bg-background text-left">
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
         <p className="text-[13px] font-semibold text-muted-foreground">Prompt</p>
-        <CopyButton text={prompt} label="Copy prompt" />
+        <CopyButton text={prompt} label="Copy prompt" what={{ what: "prompt" }} />
       </div>
       <div
         className="relative overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { track } from "@/app/lib/analytics";
 import {
   ArrowUpRight,
   BadgeCheck,
@@ -39,7 +40,10 @@ export function useFilings(symbol: string, wanted = true, limit = FILINGS_LIMIT)
     let live = true;
     getFilings(symbol, limit)
       .then((d) => live && setState(d))
-      .catch(() => live && setState({ available: false, filings: [] }));
+      .catch(() => {
+        track("filings-error");
+        if (live) setState({ available: false, filings: [] });
+      });
     return () => {
       live = false;
     };
@@ -106,7 +110,7 @@ function FilingRow({ f }: { f: Filing }) {
   );
   const cls = "flex gap-3 py-3 row-bleed";
   return f.url ? (
-    <a href={f.url} target="_blank" rel="noopener noreferrer" className={cn(cls, "row-hover")}>
+    <a href={f.url} target="_blank" rel="noopener noreferrer" className={cn(cls, "row-hover")} onClick={() => track("filing-click")}>
       {body}
     </a>
   ) : (

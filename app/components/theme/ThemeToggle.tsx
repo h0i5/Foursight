@@ -1,5 +1,6 @@
 "use client";
 import { useTheme } from "next-themes";
+import { track } from "@/app/lib/analytics";
 import { Sun, Moon, Monitor } from "lucide-react";
 import { useMounted } from "@/app/hooks/useMounted";
 import { Segmented } from "@/app/components/ds/Segmented";
@@ -13,6 +14,7 @@ type Mode = "light" | "dark" | "system";
 export function useChangeTheme() {
   const { setTheme } = useTheme();
   return (next: Mode) => {
+    track("theme-change", { theme: next });
     const apply = () => {
       const dark = next === "dark" || (next === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
       const html = document.documentElement;
