@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { HoverArrow } from "@/app/components/ds/HoverArrow";
 import { AGENT_APPS } from "@/app/lib/agent/apps";
 import { AppTile } from "@/app/components/agents/AppTile";
 import { ThemeSwitch } from "@/app/components/theme/ThemeToggle";
@@ -40,7 +40,7 @@ export function PhoneFooter({ landing }: { landing: boolean }) {
             <span className="ml-2 text-[13px] text-muted-foreground">+{AGENT_APPS.length - shown.length}</span>
           </span>
           <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[14px] font-medium text-foreground">
-            For agents <ArrowRight className="size-4" />
+            For agents <HoverArrow />
           </span>
         </Link>
 

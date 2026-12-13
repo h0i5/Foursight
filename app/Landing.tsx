@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
+import { HoverArrow } from "@/app/components/ds/HoverArrow";
 import Link from "next/link";
-import { ArrowRight, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { LinkButton } from "@/app/components/ds/Button";
 import { AuthSwitch } from "@/app/components/auth/AuthState";
 import { Avatar } from "@/app/components/ds/Avatar";
@@ -302,7 +303,7 @@ function Closing({ live }: { live: Live }) {
             <>
               <H2 className="md:text-6xl max-w-3xl mx-auto">Pick up where you left off</H2>
               <LinkButton href="/dashboard" size="lg" className="mt-10 px-8">
-                Go to dashboard <ArrowRight className="h-4 w-4" />
+                Go to dashboard <HoverArrow />
               </LinkButton>
             </>
           }
@@ -310,7 +311,7 @@ function Closing({ live }: { live: Live }) {
             <>
               <H2 className="md:text-6xl max-w-3xl mx-auto">Sign up when you&apos;re ready</H2>
               <LinkButton href="/signup" size="lg" className="mt-10 px-8">
-                Sign up <ArrowRight className="h-4 w-4" />
+                Sign up <HoverArrow />
               </LinkButton>
             </>
           }
@@ -465,7 +466,7 @@ function Market({ live }: { live: Live }) {
           )}
         </div>
         <Link href="/stocks" className="hit mt-8 inline-flex items-center gap-2 font-semibold text-brand hover:underline underline-offset-4">
-          See all 2,000+ stocks <ArrowRight className="h-4 w-4" />
+          See all 2,000+ stocks <HoverArrow />
         </Link>
       </Wrap>
     </section>
