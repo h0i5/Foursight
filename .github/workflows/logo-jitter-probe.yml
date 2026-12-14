@@ -31,11 +31,11 @@ jobs:
       - name: Probe
         working-directory: ${{ runner.temp }}/probe
         env:
-          VARIANTS: base,nofilter,noshadow,willchange,norise
-          PACING: "0"
+          VARIANTS: base,nofilter
+          THEMES: dark,light
         run: |
-          cp "$GITHUB_WORKSPACE/scripts/logo-frames.mjs" .
-          node logo-frames.mjs http://localhost:3000 out
+          cp "$GITHUB_WORKSPACE/scripts/logo-slowmo.mjs" .
+          timeout 900 node logo-slowmo.mjs http://localhost:3000
       - uses: actions/upload-artifact@v4
         if: always()
         with:
