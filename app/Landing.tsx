@@ -20,7 +20,6 @@ import { AgentsButton } from "@/app/components/landing/AgentsButton";
 import { LetterDefs } from "@/app/components/landing/Lettering";
 import { PixelHills } from "@/app/components/landing/pixel";
 import { marketOpen } from "@/app/components/landing/market";
-import { Depth } from "@/app/stocks/[...symbol]/parts/Depth";
 import {
   getCandles,
   getIndices,
@@ -39,7 +38,6 @@ import { pct, price, rupees, signedRupees } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { INDICES, getIndexDay, type IndexId } from "@/app/lib/indices";
 import { IndexCards } from "@/app/components/ds/IndexCards";
-import { Segmented } from "@/app/components/ds/Segmented";
 
 const REFRESH_MS = 60_000;
 const START_CASH = 250000;
@@ -557,44 +555,21 @@ function Proof({ className }: { className?: string }) {
   );
 }
 
-type TourTab = "buy" | "book" | "portfolio";
-const TOUR: { value: TourTab; label: string }[] = [
-  { value: "buy", label: "Buy" },
-  { value: "book", label: "Order book" },
-  { value: "portfolio", label: "Portfolio" },
-];
+const CARD = "rounded-3xl border border-border bg-background p-6 sm:p-8 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_32px_64px_-32px_rgb(0_0_0/0.22)] dark:shadow-none";
 
-/** Buy, order book and portfolio as one section with a switch, in place of three. */
+/** Buying and the portfolio side by side, each on one clean card on the page's own background. No tabs: both show at once. */
 function Tour({ live }: { live: Live }) {
-  const [tab, setTab] = useState<TourTab>("buy");
-  // The order book is empty while the market's shut, so its tab only shows while it's open.
-  const tabs = TOUR.filter((x) => live.open || x.value !== "book");
-  const t = tabs.find((x) => x.value === tab) ?? tabs[0];
-  const sym = live.hero?.quote.symbol;
   return (
-    <section className="py-20 md:py-28 bg-muted/50">
-      <Wrap className="grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-10 md:gap-20 items-start">
-        <div className="md:sticky md:top-24">
-          <H2>Buy it, watch it, see how it did</H2>
-          <Segmented
-            className="mt-8"
-            label="Show"
-            fill="phone"
-            options={tabs.map(({ value, label }) => ({ value, label }))}
-            value={t.value}
-            onChange={setTab}
-          />
-        </div>
-        {/* Every panel sits in the same cell, so the box is always as tall as the tallest one and
-            switching tabs never moves the page. */}
-        <div className="w-full grid md:max-w-md md:justify-self-end">
-          {tabs.map((x) => (
-            <div key={x.value} aria-hidden={x.value !== t.value} className={cn("[grid-area:1/1] min-w-0", x.value !== t.value && "invisible")}>
-              {x.value === "buy" && <TicketCard live={live} className="max-w-none" />}
-              {x.value === "book" && (sym ? <Depth symbol={sym} /> : <Skeleton className="h-56 w-full !rounded-none" />)}
-              {x.value === "portfolio" && <PortfolioCard live={live} className="max-w-none" />}
-            </div>
-          ))}
+    <section className="py-20 md:py-28">
+      <Wrap>
+        <H2 className="max-w-xl [text-wrap:balance]">Buy it, watch it, see how it did</H2>
+        <div className="mt-12 grid gap-4 md:grid-cols-2 items-stretch">
+          <div className={cn(CARD, "flex flex-col justify-center")}>
+            <TicketCard live={live} className="max-w-none" />
+          </div>
+          <div className={CARD}>
+            <PortfolioCard live={live} className="max-w-none" />
+          </div>
         </div>
       </Wrap>
     </section>
