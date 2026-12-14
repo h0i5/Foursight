@@ -10,13 +10,17 @@ import { cn } from "@/app/lib/utils";
 /** Corner radius of the logo's square, and of every app tile beside it, as a share of its size. */
 export const LOGO_RADIUS = 0.28;
 
-export function LogoMark({ size = 32, badge = true, className }: { size?: number; badge?: boolean; className?: string }) {
+/**
+ * `shadow={false}` leaves off the logo's own drop shadow (a CSS filter), for a box that draws the
+ * same shadow itself. A filter gets its own render surface, which shakes while it is scaled.
+ */
+export function LogoMark({ size = 32, badge = true, shadow = true, className }: { size?: number; badge?: boolean; shadow?: boolean; className?: string }) {
   const ink = badge ? "rgb(var(--brand-foreground))" : "rgb(var(--brand))";
   const hole = badge ? "rgb(var(--brand))" : "rgb(var(--background))";
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const r = LOGO_RADIUS * 100;
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className={cn("shrink-0", badge && "logo-badge", className)}>
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className={cn("shrink-0", badge && shadow && "logo-badge", className)}>
       {badge && (
         <>
           <defs>
