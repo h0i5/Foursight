@@ -1,0 +1,51 @@
+# One-off probe, never merged: LCP and layout shift, main against this branch's parent.
+name: LCP probe
+on:
+  push:
+    branches: [ci/lcp-probe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Start the fake backend
+        run: (node scripts/load-check.mjs serve > "$RUNNER_TEMP/backend.log" 2>&1 &) && sleep 1
+      - name: Build and serve the branch
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:4010/api/v1
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          (npm run start -- -p 3001 > "$RUNNER_TEMP/branch.log" 2>&1 &)
+      - name: Build and serve main
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:4010/api/v1
+        run: |
+          git fetch --depth 1 origin main
+          git worktree add "$RUNNER_TEMP/main" FETCH_HEAD
+          cd "$RUNNER_TEMP/main"
+          npm ci --no-audit --no-fund
+          npm run build
+          (npm run start -- -p 3000 > "$RUNNER_TEMP/main.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/login >/dev/null && curl -sf http://localhost:3001/login >/dev/null && break; sleep 1; done
+      - name: Static HTML has the content
+        run: |
+          for p in login signup terms privacy credits; do
+            for port in 3000 3001; do
+              echo "$p :$port h1=$(curl -s localhost:$port/$p | grep -o '<h1[^>]*>[^<]*' | head -1 | sed 's/.*>//') inputs=$(curl -s localhost:$port/$p | grep -o '<input' | wc -l)"
+            done
+          done
+      - uses: ./.github/actions/playwright
+        with:
+          dir: probe
+      - name: Measure
+        working-directory: ${{ runner.temp }}/probe
+        run: |
+          cp "$GITHUB_WORKSPACE/scripts/lcp-probe.mjs" .
+          node lcp-probe.mjs http://localhost:3000 http://localhost:3001
