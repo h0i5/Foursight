@@ -45,6 +45,7 @@ jobs:
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@1 sharp
           npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq ffmpeg > /dev/null
       - name: Take the screenshots
         working-directory: ${{ runner.temp }}/shots
         run: |
