@@ -46,6 +46,9 @@ export type EventName =
   | "filings-error"
   | "shareholding-open"
   | "movers-cap"
+  | "map-universe"
+  | "map-sector-open"
+  | "map-stock-open"
   | "leaderboard-period"
   | "portfolio-view"
   // Settings

@@ -10,6 +10,7 @@ import { RowSkeleton } from "@/app/components/ds/Skeleton";
 import { LoadError } from "@/app/components/ds/LoadError";
 import { getIndices, getMarketCapLeaders, getMovers, type IndexQuote, type MarketCapRow, type Movers, type Point } from "@/app/lib/api";
 import { IndexCards } from "@/app/components/ds/IndexCards";
+import { MarketMap } from "@/app/components/explore/MarketMap";
 import { INDICES, getIndexDay, type IndexId } from "@/app/lib/indices";
 
 // How many rows each list shows. Skeletons hold space for exactly this many, so nothing moves.
@@ -59,6 +60,8 @@ function Explore() {
       </Link>
 
       {indices?.length !== 0 && <IndexCards className="mt-10" indices={indices} days={days} layout="row" />}
+
+      <MarketMap className="mt-12" />
 
       {failed && !movers ? (
         <div className="mt-12">

@@ -211,6 +211,29 @@ const API = {
     hideFromLeaderboards: false,
     handleChangeableFrom: null,
   }),
+  // Explore's market map, the shape GET /api/v2/market/map answers with. Ten sectors, so a
+  // phone shows its eight rows and the "Show all" button.
+  "/market/map": () => {
+    const s = (name, rows) => ({
+      name,
+      cap: rows.reduce((a, r) => a + r[1], 0),
+      changePct: 0.4,
+      stocks: rows.map(([symbol, cap, changePct]) => ({ symbol, name: symbol, cap, price: 1000, changePct })),
+    });
+    const sectors = [
+      s("Financials", [["HDFCBANK", 1340000, 0.22], ["ICICIBANK", 980000, -0.8], ["SBIN", 720000, 1.4], ["KOTAKBANK", 360000, -1.9], ["AXISBANK", 350000, 2.6]]),
+      s("IT", [["TCS", 1200000, -1.1], ["INFY", 650000, 1.5], ["HCLTECH", 450000, 0.4], ["WIPRO", 300000, -3.2]]),
+      s("Oil & gas", [["RELIANCE", 1735000, -0.32], ["ONGC", 330000, -1.2]]),
+      s("FMCG", [["HINDUNILVR", 560000, 0.1], ["ITC", 520000, 0.9]]),
+      s("Telecom", [["BHARTIARTL", 1260000, -0.79]]),
+      s("Auto", [["MARUTI", 400000, -0.7], ["M&M", 380000, 3.4]]),
+      s("Healthcare", [["SUNPHARMA", 460000, 0.6]]),
+      s("Capital goods", [["LT", 490000, -0.9]]),
+      s("Power", [["NTPC", 350000, 0.3], ["POWERGRID", 290000, -0.5]]),
+      s("Metals", [["TATASTEEL", 190000, 2.7]]),
+    ].sort((a, b) => b.cap - a.cap);
+    return { universe: 50, available: true, changePct: 0.1, sectors, missing: [], asOf: NOW.toISOString(), source: "groww" };
+  },
   // The stock page's Filings tab, the shape GET /api/v2/market/filings answers with.
   "/market/filings": () => ({
     symbol: "RELIANCE",

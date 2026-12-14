@@ -261,6 +261,13 @@ export async function shareholding(symbol: string): Promise<{ available: boolean
   return { available: !!d.available, quarters: Array.isArray(d.quarters) ? d.quarters : [] };
 }
 
+/** Today's market map for Nifty 50, 100 or 500: sectors and their stocks, biggest first. */
+export async function marketMap(universe: "50" | "100" | "500"): Promise<Record<string, unknown>> {
+  const d = await getAvailable<Record<string, unknown> & { available?: boolean }>(`/market/map?universe=${universe}`, 60);
+  const { source: _s, missing: _m, ...rest } = d;
+  return { ...rest, available: !!d.available };
+}
+
 /** The backend's other company-data routes, each read with ?symbol= and passed on as it answers. */
 export const COMPANY_ROUTES = { company: 1800, financials: 1800, peers: 3600, delivery: 900, insider: 1800, deals: 900 } as const;
 export type CompanyRoute = keyof typeof COMPANY_ROUTES;
