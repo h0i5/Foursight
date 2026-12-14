@@ -9,17 +9,18 @@ import { TurnstileBox, useTurnstile } from "@/app/components/ds/Turnstile";
 import { Button } from "@/app/components/ds/Button";
 import { useRouter, useSearchParams } from "next/navigation";
 var crypto = require("crypto");
-import Loading from "../components/Loading";
 import { ActionLabel } from "@/app/components/ds/ActionLabel";
 import { toast } from "@/app/components/ds/Toast";
 import { takeAfterSignIn } from "@/app/lib/after-sign-in";
 import { track } from "@/app/lib/analytics";
 
-function LoginContent() {
+/**
+ * Says why Google sign-in failed, from ?error= on the URL. It reads the URL, so it sits in its
+ * own Suspense: the rest of the page is in the static HTML instead of waiting for React.
+ */
+function OAuthError() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  
-  // Check for OAuth errors in URL params
   useEffect(() => {
     const error = searchParams?.get("error");
     if (error) {
@@ -32,7 +33,11 @@ function LoginContent() {
       router.replace("/login");
     }
   }, [searchParams, router]);
-  
+  return null;
+}
+
+export default function LoginPage() {
+  const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -41,10 +46,7 @@ function LoginContent() {
 
   async function loginHandler(e: React.FormEvent) {
     e.preventDefault();
-    let hashedPassword = crypto
-      .createHash("sha256")
-      .update(password)
-      .digest("hex");
+    let hashedPassword = crypto.createHash("sha256").update(password).digest("hex");
 
     if (username === "" || password === "") {
       toast.error({ title: "Fill in both fields" });
@@ -99,28 +101,29 @@ function LoginContent() {
   }
 
   return (
-    <AuthShell
-      title="Sign in to Foursight"
-      footer={<>New to Foursight? <AuthLink href="/signup">Create an account</AuthLink></>}
-    >
-      <GoogleSignIn context="signin" label="Continue with Google" />
-      <Or />
-      <form onSubmit={loginHandler} className="space-y-5">
-        <Field id="username" label="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
-        <Field id="password" label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <TurnstileBox boxRef={turnstile.ref} />
-        <Button type="submit" size="lg" className="w-full !mt-8" aria-busy={loading || undefined} data-acting={loading || signedIn || undefined}>
-          <ActionLabel phase={signedIn ? "done" : loading ? "busy" : "idle"}>Sign in</ActionLabel>
-        </Button>
-      </form>
-    </AuthShell>
-  );
-}
-
-export default function LoginPage() {
-  return (
-    <Suspense fallback={<Loading />}>
-      <LoginContent />
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        <OAuthError />
+      </Suspense>
+      <AuthShell
+        title="Sign in to Foursight"
+        footer={
+          <>
+            New to Foursight? <AuthLink href="/signup">Create an account</AuthLink>
+          </>
+        }
+      >
+        <GoogleSignIn context="signin" label="Continue with Google" />
+        <Or />
+        <form onSubmit={loginHandler} className="space-y-5">
+          <Field id="username" label="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+          <Field id="password" label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <TurnstileBox boxRef={turnstile.ref} />
+          <Button type="submit" size="lg" className="w-full !mt-8" aria-busy={loading || undefined} data-acting={loading || signedIn || undefined}>
+            <ActionLabel phase={signedIn ? "done" : loading ? "busy" : "idle"}>Sign in</ActionLabel>
+          </Button>
+        </form>
+      </AuthShell>
+    </>
   );
 }

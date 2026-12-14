@@ -8,6 +8,7 @@ export default function NotFound() {
   return (
     <StatusScreen
       eyebrow="404"
+      rise
       title="There's no page here"
       actions={
         <>
