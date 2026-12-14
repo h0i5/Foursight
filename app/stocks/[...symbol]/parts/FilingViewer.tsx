@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Check, ChevronLeft, Copy, Minus, Plus, X } from "lucide-react";
 import type { Filing } from "@/app/lib/api";
-import { appNamed } from "@/app/lib/agent/apps";
+import { appNamed, CHAT_LINKS } from "@/app/lib/agent/apps";
 import { AppMark } from "@/app/components/agents/AppTile";
 import { track } from "@/app/lib/analytics";
 import { drawPage, openFiling, type PdfDoc } from "@/app/lib/pdf";
@@ -89,8 +89,8 @@ export function promptFor(f: Filing, symbol: string) {
 // Claude and ChatGPT open with the prompt typed in. Gemini can't take one in its link, so the
 // prompt is copied first for every app.
 const AI_APPS = [
-  { name: "Claude", href: (q: string) => `https://claude.ai/new?q=${encodeURIComponent(q)}` },
-  { name: "ChatGPT", href: (q: string) => `https://chatgpt.com/?q=${encodeURIComponent(q)}` },
+  { name: "Claude", href: CHAT_LINKS.Claude },
+  { name: "ChatGPT", href: CHAT_LINKS.ChatGPT },
   { name: "Gemini", href: () => "https://gemini.google.com/app" },
 ];
 

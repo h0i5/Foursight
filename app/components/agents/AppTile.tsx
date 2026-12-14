@@ -48,13 +48,16 @@ export function AppMark({ app, size = 18, className }: { app: AgentApp; size?: n
   );
 }
 
-/** A small mark-and-name pill that sits inside a sentence. */
-export function AppChip({ app }: { app: AgentApp }) {
+/** A small mark-and-name pill that sits inside a sentence. With `href` it's a link, see `ChipLink`. */
+export function AppChip({ app, className }: { app: AgentApp; className?: string }) {
   const { Icon } = app;
   const tint = app.color === "ink" ? "rgb(var(--foreground) / 0.07)" : `${app.color}1f`;
   return (
     <span
-      className="inline-flex translate-y-[-0.08em] items-center gap-1.5 whitespace-nowrap rounded-full py-[0.12em] pl-[0.45em] pr-[0.6em] align-middle text-[0.92em] font-semibold text-foreground"
+      className={cn(
+        "inline-flex translate-y-[-0.08em] items-center gap-1.5 whitespace-nowrap rounded-full py-[0.12em] pl-[0.45em] pr-[0.6em] align-middle text-[0.92em] font-semibold text-foreground",
+        className,
+      )}
       style={{ background: tint }}
     >
       <Icon aria-hidden className={cn("size-[1em]", app.color === "ink" && "text-foreground")} style={app.color === "ink" ? undefined : { color: app.color }} />

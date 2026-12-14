@@ -95,3 +95,12 @@ export function appForDomain(
     a.domains?.some((x) => d === x || d.endsWith(`.${x}`)),
   );
 }
+
+/**
+ * Opens an AI app in a new chat with a prompt typed in. Claude and ChatGPT take one in the link;
+ * apps with no entry here can't, so copy the prompt for them instead.
+ */
+export const CHAT_LINKS: Record<string, (prompt: string) => string> = {
+  Claude: (q) => `https://claude.ai/new?q=${encodeURIComponent(q)}`,
+  ChatGPT: (q) => `https://chatgpt.com/?q=${encodeURIComponent(q)}`,
+};
