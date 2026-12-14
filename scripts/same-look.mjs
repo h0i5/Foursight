@@ -35,6 +35,8 @@ const PAGES = [
   ["credits", "/credits"],
   ["terms", "/terms"],
   ["privacy", "/privacy"],
+  ["agents", "/agents"],
+  ["connect", "/connect?request=test"],
 ];
 const SIZES = [
   [390, 844],
