@@ -20,7 +20,6 @@ import { AgentsButton } from "@/app/components/landing/AgentsButton";
 import { LetterDefs } from "@/app/components/landing/Lettering";
 import { PixelHills } from "@/app/components/landing/pixel";
 import { marketOpen } from "@/app/components/landing/market";
-import { Depth } from "@/app/stocks/[...symbol]/parts/Depth";
 import {
   getCandles,
   getIndices,
@@ -39,7 +38,6 @@ import { pct, price, rupees, signedRupees } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { INDICES, getIndexDay, type IndexId } from "@/app/lib/indices";
 import { IndexCards } from "@/app/components/ds/IndexCards";
-import { Segmented } from "@/app/components/ds/Segmented";
 
 const REFRESH_MS = 60_000;
 const START_CASH = 250000;
@@ -189,114 +187,6 @@ function SceneFrame({ children, className }: { children: React.ReactNode; classN
     <div className={cn("lg:max-w-6xl lg:mx-auto lg:px-8", className)}>
       <div className="lg:rounded-3xl lg:overflow-hidden">{children}</div>
     </div>
-  );
-}
-
-/* ─── Buy ticket ──────────────────────────────────────────────────────── */
-
-function TicketCard({ live, className }: { live: Live; className?: string }) {
-  const h = live.hero;
-  const [qty, setQty] = useState(5);
-  // No more than the practice cash can pay for.
-  const most = h ? Math.max(1, Math.min(99, Math.floor(START_CASH / h.quote.ltp))) : 99;
-  const step = "h-11 w-11 grid place-items-center rounded-full bg-muted hover:bg-muted/70 disabled:opacity-40";
-  return (
-        <div className={cn("w-full max-w-sm", className)}>
-          {h ? (
-            <>
-              <div className="flex items-center gap-2.5">
-                <Avatar symbol={h.quote.symbol} size={30} />
-                <div className="text-sm font-semibold">Buy {h.quote.symbol}</div>
-              </div>
-              <div className="mt-10 flex items-center justify-between">
-                <button type="button" aria-label="One share fewer" className={step} disabled={qty <= 1} onClick={() => setQty((n) => Math.max(1, n - 1))}>
-                  <Minus className="h-4 w-4" />
-                </button>
-                <RollingNumber value={String(qty)} className="num text-[48px] md:text-[64px] font-semibold tracking-tight" />
-                <button type="button" aria-label="One share more" className={step} disabled={qty >= most} onClick={() => setQty((n) => Math.min(most, n + 1))}>
-                  <Plus className="h-4 w-4" />
-                </button>
-              </div>
-              <div className="text-center text-sm text-muted-foreground mt-3">shares at ₹{price(h.quote.ltp)}</div>
-              <div className="mt-10 space-y-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Total</span>
-                  <RollingNumber value={rupees(h.quote.ltp * qty)} className="num font-semibold" />
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Practice cash left</span>
-                  <RollingNumber value={rupees(START_CASH - h.quote.ltp * qty)} className="num" />
-                </div>
-              </div>
-              <LinkButton
-                href={`/stocks/${encodeURIComponent(h.quote.symbol)}`}
-                size="lg"
-                className="mt-8 w-full"
-                onClick={() => track("cta-click", { place: "try-it", target: "stock" })}
-              >
-                Buy {qty} {qty === 1 ? "share" : "shares"}
-              </LinkButton>
-            </>
-          ) : (
-            <Skeleton className="h-72 w-full !rounded-3xl" />
-          )}
-        </div>
-  );
-}
-
-/* ─── Portfolio ───────────────────────────────────────────────────────── */
-
-// Example holdings. Prices are live; the quantities and buy prices are made up.
-const EXAMPLE_QTY = [6, 14, 25];
-const EXAMPLE_GAIN = [0.06, -0.03, 0.11];
-
-function PortfolioCard({ live, className }: { live: Live; className?: string }) {
-  const picks = (live.leaders ?? []).slice(1, 4);
-  const holdings = picks.map((p, i) => ({ ...p, qty: EXAMPLE_QTY[i], cost: p.ltp * EXAMPLE_QTY[i] * (1 - EXAMPLE_GAIN[i]) }));
-  const value = holdings.reduce((s, h) => s + h.ltp * h.qty, 0);
-  const cost = holdings.reduce((s, h) => s + h.cost, 0);
-  const cash = START_CASH - cost;
-  return (
-        <div className={cn("w-full max-w-sm", className)}>
-            <div className="text-sm text-muted-foreground">Your portfolio</div>
-            {picks.length ? (
-              <>
-                <div className="num text-[32px] md:text-[40px] font-semibold tracking-tight mt-1">{rupees(cash + value)}</div>
-                <Change change={value - cost} changePct={cost ? ((value - cost) / cost) * 100 : 0} suffix="all time" className="text-sm block mt-2" />
-                <div className="flex h-2 gap-0.5 mt-6">
-                  {holdings.map((h, i) => (
-                    <div key={h.symbol} style={{ flex: h.ltp * h.qty, background: ["#037a68", "#7048e8", "#e8590c"][i] }} />
-                  ))}
-                  <div className="bg-border" style={{ flex: cash }} />
-                </div>
-                <div className="mt-8 text-sm text-muted-foreground">Holdings</div>
-                {holdings.map((h) => {
-                  const pnl = h.ltp * h.qty - h.cost;
-                  return (
-                    <div key={h.symbol} className="flex items-center gap-2.5 py-2.5">
-                      <Avatar symbol={h.symbol} size={30} />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-semibold truncate">{h.symbol}</div>
-                        <div className="text-xs text-muted-foreground">{h.qty} shares</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="num text-sm font-semibold">{rupees(h.ltp * h.qty)}</div>
-                        <div className={cn("num text-xs", pnl >= 0 ? "text-positive" : "text-negative")}>{signedRupees(pnl)}</div>
-                      </div>
-                    </div>
-                  );
-                })}
-                <div className="flex items-center gap-2.5 py-2.5">
-                  <span className="h-[30px] w-[30px] shrink-0 rounded-full bg-muted grid place-items-center text-xs font-semibold text-muted-foreground">₹</span>
-                  <div className="flex-1 text-sm font-semibold">Cash</div>
-                  <div className="num text-sm font-semibold">{rupees(cash)}</div>
-                </div>
-                <p className="mt-4 text-xs text-muted-foreground">Example holdings at today&apos;s prices</p>
-              </>
-            ) : (
-              <Skeleton className="h-72 w-full mt-2 !rounded-3xl" />
-            )}
-        </div>
   );
 }
 
@@ -557,47 +447,112 @@ function Proof({ className }: { className?: string }) {
   );
 }
 
-type TourTab = "buy" | "book" | "portfolio";
-const TOUR: { value: TourTab; label: string }[] = [
-  { value: "buy", label: "Buy" },
-  { value: "book", label: "Order book" },
-  { value: "portfolio", label: "Portfolio" },
-];
-
-/** Buy, order book and portfolio as one section with a switch, in place of three. */
+/** Buy and the portfolio as two cards, as on the For agents page: a small live picture of each, then a line. */
 function Tour({ live }: { live: Live }) {
-  const [tab, setTab] = useState<TourTab>("buy");
-  // The order book is empty while the market's shut, so its tab only shows while it's open.
-  const tabs = TOUR.filter((x) => live.open || x.value !== "book");
-  const t = tabs.find((x) => x.value === tab) ?? tabs[0];
-  const sym = live.hero?.quote.symbol;
   return (
-    <section id="tour" className="py-20 md:py-28 bg-muted/50">
-      <Wrap className="grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-10 md:gap-20 items-start">
-        <div className="md:sticky md:top-24">
-          <H2>Buy it, watch it, see how it did</H2>
-          <Segmented
-            className="mt-8"
-            label="Show"
-            fill="phone"
-            options={tabs.map(({ value, label }) => ({ value, label }))}
-            value={t.value}
-            onChange={setTab}
-          />
-        </div>
-        {/* Every panel sits in the same cell, so the box is always as tall as the tallest one and
-            switching tabs never moves the page. */}
-        <div className="w-full grid md:max-w-md md:justify-self-end">
-          {tabs.map((x) => (
-            <div key={x.value} aria-hidden={x.value !== t.value} className={cn("[grid-area:1/1] min-w-0", x.value !== t.value && "invisible")}>
-              {x.value === "buy" && <TicketCard live={live} className="max-w-none" />}
-              {x.value === "book" && (sym ? <Depth symbol={sym} /> : <Skeleton className="h-56 w-full !rounded-none" />)}
-              {x.value === "portfolio" && <PortfolioCard live={live} className="max-w-none" />}
-            </div>
-          ))}
+    <section id="tour" className="py-20 md:py-28">
+      <Wrap>
+        <H2 className="mx-auto max-w-2xl text-center">Buy it, watch it, see how it did</H2>
+        <div className="mx-auto mt-12 grid max-w-3xl gap-4 sm:grid-cols-2">
+          <TourCard title="Buy" text="At the live price, with ₹2.5 lakh of practice cash." stage="brand-panel">
+            <MiniTicket live={live} />
+          </TourCard>
+          <TourCard title="Portfolio" text="Example holdings at today's prices." stage="stage-dots">
+            <MiniPortfolio live={live} />
+          </TourCard>
         </div>
       </Wrap>
     </section>
+  );
+}
+
+/** The For agents card: a picture on a stage, then the title and one line. The stage has a fixed height, so nothing moves when prices load. */
+function TourCard({ title, text, stage, children }: { title: string; text: string; stage: string; children: React.ReactNode }) {
+  return (
+    <article className="flex flex-col overflow-hidden rounded-3xl bg-muted/60 p-2">
+      <div className={cn("flex h-[320px] items-center justify-center overflow-hidden rounded-2xl bg-muted p-4", stage)}>
+        <div className="w-full max-w-[272px] rounded-2xl bg-background p-4 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.45)]">{children}</div>
+      </div>
+      <div className="p-4">
+        <h3 className="font-display text-lg font-semibold leading-tight">{title}</h3>
+        <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{text}</p>
+      </div>
+    </article>
+  );
+}
+
+function MiniTicket({ live }: { live: Live }) {
+  const h = live.hero;
+  const [qty, setQty] = useState(5);
+  const most = h ? Math.max(1, Math.min(99, Math.floor(START_CASH / h.quote.ltp))) : 99;
+  const step = "h-9 w-9 grid place-items-center rounded-full bg-muted hover:bg-muted/70 disabled:opacity-40";
+  if (!h) return <Skeleton className="h-[214px] w-full !rounded-xl" />;
+  return (
+    <div className="h-[214px] flex flex-col">
+      <div className="flex items-center gap-2">
+        <Avatar symbol={h.quote.symbol} size={26} />
+        <span className="text-[13px] font-semibold">Buy {h.quote.symbol}</span>
+        <span className="num ml-auto text-[12px] text-muted-foreground">₹{price(h.quote.ltp)}</span>
+      </div>
+      <div className="mt-5 flex items-center justify-between">
+        <button type="button" aria-label="One share fewer" className={step} disabled={qty <= 1} onClick={() => setQty((n) => Math.max(1, n - 1))}>
+          <Minus className="h-4 w-4" />
+        </button>
+        <RollingNumber value={String(qty)} className="num text-[40px] font-semibold tracking-tight" />
+        <button type="button" aria-label="One share more" className={step} disabled={qty >= most} onClick={() => setQty((n) => Math.min(most, n + 1))}>
+          <Plus className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="mt-4 flex justify-between text-[13px]">
+        <span className="text-muted-foreground">Total</span>
+        <RollingNumber value={rupees(h.quote.ltp * qty)} className="num font-semibold" />
+      </div>
+      <LinkButton
+        href={`/stocks/${encodeURIComponent(h.quote.symbol)}`}
+        className="mt-auto w-full"
+        onClick={() => track("cta-click", { place: "try-it", target: "stock" })}
+      >
+        Buy {qty} {qty === 1 ? "share" : "shares"}
+      </LinkButton>
+    </div>
+  );
+}
+
+// Example holdings. Prices are live; the quantities and buy prices are made up.
+const EXAMPLE_QTY = [6, 14, 25];
+const EXAMPLE_GAIN = [0.06, -0.03, 0.11];
+
+function MiniPortfolio({ live }: { live: Live }) {
+  const picks = (live.leaders ?? []).slice(1, 4);
+  if (!picks.length) return <Skeleton className="h-[214px] w-full !rounded-xl" />;
+  const holdings = picks.map((p, i) => ({ ...p, qty: EXAMPLE_QTY[i], cost: p.ltp * EXAMPLE_QTY[i] * (1 - EXAMPLE_GAIN[i]) }));
+  const value = holdings.reduce((t, x) => t + x.ltp * x.qty, 0);
+  const cost = holdings.reduce((t, x) => t + x.cost, 0);
+  const cash = START_CASH - cost;
+  return (
+    <div className="h-[214px]">
+      <div className="text-[12px] text-muted-foreground">Your portfolio</div>
+      <div className="num text-2xl font-semibold tracking-tight">{rupees(cash + value)}</div>
+      <Change change={value - cost} changePct={cost ? ((value - cost) / cost) * 100 : 0} suffix="all time" className="text-[12px] block" />
+      <div className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+        {holdings.map((x, i) => (
+          <div key={x.symbol} style={{ flex: x.ltp * x.qty, background: ["#037a68", "#7048e8", "#e8590c"][i] }} />
+        ))}
+        <div className="bg-border" style={{ flex: cash }} />
+      </div>
+      <div className="mt-2">
+        {holdings.map((x) => {
+          const pnl = x.ltp * x.qty - x.cost;
+          return (
+            <div key={x.symbol} className="flex items-center gap-2 py-1.5">
+              <Avatar symbol={x.symbol} size={24} />
+              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{x.symbol}</span>
+              <span className={cn("num text-[12px]", pnl >= 0 ? "text-positive" : "text-negative")}>{signedRupees(pnl)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
