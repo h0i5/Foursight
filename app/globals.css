@@ -757,7 +757,8 @@ form > label {
 }
 /* /agents on load: the tiles pop in from the middle out, the words rise in after them, and the
    tiles over the prompt slide up from behind it. Opacity and transform only, so nothing moves
-   in the layout; --d sets each piece's delay. */
+   in the layout; --d sets each piece's delay. Pages with no live data (sign-in, sign-up,
+   Terms, Privacy, Credits, 404) use .rise-in too, through riseAt() in components/ds/rise.ts. */
 @keyframes pop-in {
   0% { opacity: 0; transform: scale(0.35) rotate(var(--from, -14deg)); }
   55% { opacity: 1; }

@@ -1,16 +1,38 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { Children } from "react";
+import { riseAt } from "./rise";
 import { cn } from "@/app/lib/utils";
 
-/** Sign-in and sign-up layout. The nav bar already shows the logo, so the form leads with its heading. */
+/**
+ * Sign-in and sign-up layout. The nav bar already shows the logo, so the form leads with its
+ * heading. On load each part rises in after the one above it, like /agents (riseAt). The form
+ * can be used while it does.
+ */
 export function AuthShell({ title, sub, children, footer }: { title: string; sub?: string; children: React.ReactNode; footer: React.ReactNode }) {
+  const parts = Children.toArray(children);
+  const first = sub ? 2 : 1;
   return (
     <div className="px-4 py-12 md:py-20 grid place-items-center">
       <div className="w-full max-w-sm">
-        <h1 className="font-display text-3xl font-semibold tracking-tight">{title}</h1>
-        {sub && <p className="text-muted-foreground mt-2">{sub}</p>}
-        <div className="mt-8">{children}</div>
-        <p className="mt-8 text-sm text-muted-foreground text-center">{footer}</p>
+        <h1 className="rise-in font-display text-3xl font-semibold tracking-tight" style={riseAt(0)}>
+          {title}
+        </h1>
+        {sub && (
+          <p className="rise-in text-muted-foreground mt-2" style={riseAt(1)}>
+            {sub}
+          </p>
+        )}
+        <div className="mt-8">
+          {parts.map((part, i) => (
+            <div key={i} className="rise-in" style={riseAt(first + i)}>
+              {part}
+            </div>
+          ))}
+        </div>
+        <p className="rise-in mt-8 text-sm text-muted-foreground text-center" style={riseAt(first + parts.length)}>
+          {footer}
+        </p>
       </div>
     </div>
   );
