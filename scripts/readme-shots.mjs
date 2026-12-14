@@ -128,6 +128,10 @@ if (process.argv[2] === "serve") {
         res.writeHead(204, cors);
         return res.end();
       }
+      if (path === "/market/map") {
+        res.writeHead(200, { ...cors, "content-type": "application/json" });
+        return res.end(fs.readFileSync(new URL("./map-sample.json", import.meta.url)));
+      }
       if (ACCOUNT.test(path)) {
         const body = account[path];
         res.writeHead(body ? 200 : 404, { ...cors, "content-type": "application/json" });
@@ -172,13 +176,8 @@ async function shoot() {
 
   // [name, path, signed in, devices], as the README uses them.
   const PAGES = [
-    ["landing", "/", false, ["desktop"]],
-    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
+    ["map", "/stocks", true, ["desktop", "phone"]],
+    ["mapopen", "/stocks", true, ["desktop", "phone"]],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
@@ -227,6 +226,14 @@ async function shoot() {
           await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
         } catch {}
         await page.waitForTimeout(3500);
+        const sec = page.locator('section[aria-label="Market map"]');
+        await sec.scrollIntoViewIfNeeded().catch(() => {});
+        await page.evaluate(() => window.scrollBy(0, -80));
+        if (name === "mapopen") {
+          if (device === "phone") await page.locator('section[aria-label="Market map"] button[aria-expanded]').nth(1).click().catch(() => {});
+          else await page.locator('a.map-tile').nth(3).hover().catch(() => {});
+          await page.waitForTimeout(800);
+        }
         const png = await page.screenshot();
         const file = `${OUT}/${name}-${device}-${theme}.webp`;
         await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
