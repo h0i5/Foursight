@@ -158,7 +158,7 @@ function Ladder({ d, max }: { d: DepthData; max: number }) {
     </div>
   );
   return (
-    <div className="max-w-md">
+    <div className="max-w-md mx-auto">
       <div className="grid grid-cols-[1fr_auto_1fr] text-xs sm:text-sm text-muted-foreground pb-2">
         <span className="text-right pr-3 sm:pr-4">Bid qty</span>
         <span className="px-3 sm:px-4">Price</span>
