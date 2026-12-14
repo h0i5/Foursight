@@ -572,7 +572,7 @@ function Tour({ live }: { live: Live }) {
   const t = tabs.find((x) => x.value === tab) ?? tabs[0];
   const sym = live.hero?.quote.symbol;
   return (
-    <section id="tour" className="py-20 md:py-28 bg-muted/50">
+    <section id="tour" className="py-20 md:py-28">
       <Wrap className="grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-10 md:gap-20 items-start">
         <div className="md:sticky md:top-24">
           <H2>Buy it, watch it, see how it did</H2>
@@ -587,7 +587,8 @@ function Tour({ live }: { live: Live }) {
         </div>
         {/* Every panel sits in the same cell, so the box is always as tall as the tallest one and
             switching tabs never moves the page. */}
-        <div className="w-full grid md:max-w-md md:justify-self-end">
+        {/* One card on the page's own background: a hairline, a long soft shadow in light mode. */}
+        <div className="w-full grid md:max-w-md md:justify-self-end rounded-3xl border border-border bg-background p-6 sm:p-8 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_32px_64px_-32px_rgb(0_0_0/0.22)] dark:shadow-none">
           {tabs.map((x) => (
             <div key={x.value} aria-hidden={x.value !== t.value} className={cn("[grid-area:1/1] min-w-0", x.value !== t.value && "invisible")}>
               {x.value === "buy" && <TicketCard live={live} className="max-w-none" />}
