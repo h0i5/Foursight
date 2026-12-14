@@ -11,6 +11,9 @@ export const UMAMI_WEBSITE_ID = "925d0b09-9e46-4843-a1bb-d4f9af1120ad";
 export const UMAMI_SRC = "https://cloud.umami.is/script.js";
 export const UMAMI_DOMAINS = "foursight.harshiyer.in";
 
+/** Campaign links add ?r=<code>; the site counts it on the landing view, then hides it. */
+export const CAMPAIGN_PARAM = "r";
+
 /** Pages whose page views are never sent: sign-in hand-off and app approval carry tokens. */
 export const UNTRACKED_PATHS = ["/auth", "/connect", "/logout"];
 
@@ -69,7 +72,7 @@ type EventData = Record<string, string | number | boolean>;
 
 declare global {
   interface Window {
-    umami?: { track: (name: string, data?: EventData) => unknown };
+    umami?: { track: (name: string, data?: EventData) => unknown; identify?: (data: EventData) => unknown };
     __fsUmamiQueue?: [EventName, EventData | undefined][];
   }
 }

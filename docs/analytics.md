@@ -9,7 +9,7 @@ of data). Set up in `app/lib/analytics.ts` and `app/components/analytics/Umami.t
 - Nothing is sent when the browser has Do Not Track or Global Privacy Control on.
 - Only the live site counts (`foursight.harshiyer.in`); previews, localhost and CI send nothing.
 - Each page view sends the path only (no query string or `#` part) and the referring site's
-  origin only. `/auth`, `/connect` and `/logout` send no page views, since their addresses can
+  origin only. The one exception is a campaign link's `?r=` code (below). `/auth`, `/connect` and `/logout` send no page views, since their addresses can
   carry sign-in tokens or app approval requests.
 - Event data never holds emails, usernames, handles, display names, stock symbols, amounts,
   quantities, tokens or IDs. It holds only the small fixed values listed below.
@@ -92,6 +92,24 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 | `install-click` | `device`: ios, other | Install is pressed on the install card |
 | `app-installed` | none | The browser reports Foursight was installed |
 | `page-error` | none | A page crashed and showed "Something went wrong" |
+
+## Campaign codes
+
+Links we share in emails or posts add a short code instead of UTM tags:
+`https://foursight.harshiyer.in/?r=c1`. Keep what each code means here, never in the link.
+
+| Code | Campaign |
+| --- | --- |
+| `c1` | December 2026 comeback email to inactive sign-ups |
+
+- The site reads `?r=` on the page a visitor lands on (codes are 1 to 12 letters or digits;
+  anything else is ignored), sends that page view with `?r=<code>` kept, tags the visit with
+  `campaign: <code>`, then removes `?r=` from the address bar so it isn't seen or copied into
+  shared links. Code: `app/components/analytics/Umami.tsx`.
+- To count visits from a campaign in Umami: Filter → Query → Contains → `r=c1`.
+- To see what those visitors did (sign-ups, first orders): filter by the session property
+  `campaign` is `c1` (session data works on every report, funnels and goals included).
+- Pick the next code in order (`c2`, `c3`) and add it to this table before the link goes out.
 
 ## Volume
 
