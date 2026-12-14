@@ -68,8 +68,8 @@ function Tile({ p, onHover, onPick }: { p: Placed; onHover?: (p: Placed | null) 
   if (w < 2 || h < 2) return null;
   const { t, ink, up } = tileTone(stock.changePct);
   const size = w > 120 && h > 70 ? 15 : w > 56 && h > 34 ? 12 : 10;
-  const fits = stock.symbol.length * size * 0.62 + 8 < w && h >= 18;
-  const twoLines = fits && h > size * 2.8 && pct(stock.changePct).length * (size - 1) * 0.58 + 8 < w;
+  const fits = stock.symbol.length * size * 0.7 + 8 < w && h >= 18;
+  const twoLines = fits && h > size * 2.8 && pct(stock.changePct).length * (size - 1) * 0.62 + 8 < w;
   return (
     <Link
       href={`/stocks/${encodeURIComponent(stock.symbol)}`}
@@ -144,7 +144,12 @@ function Treemap({ sectors }: { sectors: MapSector[] }) {
       ) : (
         placed.map((s) => (
           <div key={s.sector.name} role="group" aria-label={`${s.sector.name}, ${pct(s.sector.changePct)} today`}>
-            {s.head && (
+            {s.head && (() => {
+              // Name and change when both fit, the name alone when only it does, else nothing.
+              const nameW = s.sector.name.length * 7.6 + (zoom ? 96 : 8);
+              const showName = nameW < s.r.w;
+              const showPct = nameW + 52 < s.r.w;
+              return (
               <div className="absolute flex items-center gap-1.5 text-xs font-semibold" style={{ left: s.r.x, top: s.r.y, width: s.r.w, height: HEAD }}>
                 {zoom ? (
                   <button type="button" onClick={() => setZoom(null)} className="hit flex items-center gap-0.5 rounded-full text-muted-foreground hover:text-foreground">
@@ -155,6 +160,7 @@ function Treemap({ sectors }: { sectors: MapSector[] }) {
                 <button
                   type="button"
                   disabled={!!zoom}
+                  aria-label={zoom ? undefined : `Open ${s.sector.name}`}
                   onClick={() => {
                     setHover(null);
                     setZoom(s.sector.name);
@@ -162,11 +168,12 @@ function Treemap({ sectors }: { sectors: MapSector[] }) {
                   }}
                   className={cn("flex min-w-0 items-center gap-1.5 rounded-full pl-1", zoom ? "cursor-default" : "hover:text-foreground", "text-muted-foreground uppercase tracking-wide")}
                 >
-                  <span className="truncate">{s.sector.name}</span>
-                  <span className={cn("num normal-case tracking-normal", tone(s.sector.changePct))}>{pct(s.sector.changePct)}</span>
+                  {showName && <span className="whitespace-nowrap">{s.sector.name}</span>}
+                  {showPct && <span className={cn("num normal-case tracking-normal", tone(s.sector.changePct))}>{pct(s.sector.changePct)}</span>}
                 </button>
               </div>
-            )}
+              );
+            })()}
             {s.tiles.map((p) => (
               <Tile key={p.stock.symbol} p={p} onHover={setHover} onPick={pick} />
             ))}
@@ -217,6 +224,7 @@ function SectorList({ sectors }: { sectors: MapSector[] }) {
               }}
               className={cn(ROW, "row-hover w-[calc(100%+1.5rem)] text-left")}
             >
+              <Swatch changePct={s.changePct} />
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold truncate">{s.name}</span>
                 <span className="block text-sm text-muted-foreground">
@@ -241,11 +249,24 @@ function SectorList({ sectors }: { sectors: MapSector[] }) {
   );
 }
 
+/** A sector's colour on the phone list, the same scale as the map's tiles. */
+function Swatch({ changePct }: { changePct: number }) {
+  const { t, up } = tileTone(changePct);
+  return (
+    <span
+      aria-hidden
+      className="map-tile h-10 w-10 shrink-0 rounded-xl"
+      style={{ ["--t" as string]: t, ["--map-hue" as string]: up === null ? undefined : up ? "var(--positive)" : "var(--negative)" }}
+    />
+  );
+}
+
 function SectorListSkeleton() {
   return (
     <div aria-hidden className="md:hidden">
       {Array.from({ length: PHONE_ROWS }, (_, i) => (
         <div key={i} className={ROW}>
+          <span className="h-10 w-10 shrink-0 rounded-xl bg-muted animate-pulse" />
           <span className="min-w-0 flex-1">
             <span className="block leading-6">
               <span className="inline-block align-middle h-[0.75em] w-28 animate-pulse rounded-full bg-muted" />
