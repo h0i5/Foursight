@@ -562,9 +562,9 @@ function Tour({ live }: { live: Live }) {
   return (
     <section id="tour" className="py-20 md:py-28">
       <Wrap>
-        <H2 className="max-w-xl">Buy it, watch it, see how it did</H2>
+        <H2 className="max-w-xl [text-wrap:balance]">Buy it, watch it, see how it did</H2>
         <div className="mt-12 grid gap-4 md:grid-cols-2 items-stretch">
-          <div className={CARD}>
+          <div className={cn(CARD, "flex flex-col justify-center")}>
             <TicketCard live={live} className="max-w-none" />
           </div>
           <div className={CARD}>
