@@ -45,10 +45,13 @@ function useWidth<T extends HTMLElement>() {
 
 /** What fits in a tile of this size: the symbol, then the change under it. */
 function labels(stock: MapStock, w: number, h: number) {
-  const size = w > 110 && h > 70 ? 15 : w > 52 && h > 34 ? 12 : 10;
-  const sym = stock.symbol.length * size * 0.68 + 8 < w && h >= 18;
-  const sub = sym && h > size * 2.8 && pct(stock.changePct).length * (size - 1) * 0.6 + 8 < w;
-  return { size, sym, sub };
+  for (const size of w > 110 && h > 70 ? [15, 12, 10] : [12, 10]) {
+    const sym = stock.symbol.length * size * 0.66 + 6 < w && h >= size + 6;
+    if (!sym) continue;
+    const sub = h > size * 2.8 && pct(stock.changePct).length * (size - 1) * 0.58 + 6 < w;
+    return { size, sym, sub };
+  }
+  return { size: 10, sym: false, sub: false };
 }
 
 /* ─── A. One map, tap a sector to zoom in ─────────────────────────────── */
@@ -140,7 +143,7 @@ export function ZoomMap({ sectors }: { sectors: MapSector[] }) {
                     <span aria-hidden className="num font-semibold truncate max-w-full px-1 transition-opacity duration-200" style={{ fontSize: l.size, opacity: l.sym ? 1 : 0 }}>
                       {stock.symbol}
                     </span>
-                    {l.sub && (
+                    {l.sym && l.sub && (
                       <span aria-hidden className="map-sub num truncate max-w-full px-1" style={{ fontSize: l.size - 1 }}>
                         {pct(stock.changePct)}
                       </span>
@@ -159,7 +162,7 @@ export function ZoomMap({ sectors }: { sectors: MapSector[] }) {
                 aria-hidden={!!zoom}
                 aria-label={`Open ${p.sector.name}, ${pct(p.sector.changePct)} today`}
                 onClick={() => go(p.sector.name)}
-                className="map-sector absolute rounded-lg text-left"
+                className="map-sector absolute flex flex-col items-stretch justify-start rounded-lg text-left"
                 style={{ left: p.r.x, top: p.r.y, width: p.r.w, height: p.r.h, opacity: zoom ? 0 : 1, pointerEvents: zoom ? "none" : "auto" }}
               >
                 {p.head && (

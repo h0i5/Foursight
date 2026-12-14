@@ -2,6 +2,7 @@
 // layouts, ?map=a|b|c, against the readme-shots backend (live market data).
 // Usage: node map-preview.mjs <siteUrl> <outDir>
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 
 const { chromium } = await import("playwright");
 const BASE = process.argv[2] || "http://localhost:3000";
@@ -20,7 +21,6 @@ async function ctxFor(theme, video) {
     colorScheme: theme,
     timezoneId: "Asia/Kolkata",
     locale: "en-IN",
-    ...(video ? { recordVideo: { dir: `${OUT}/raw`, size: { width: 780, height: 1688 } } } : {}),
   });
   await ctx.addInitScript((t) => {
     try {
@@ -78,6 +78,16 @@ for (const look of LOOKS) {
     const ctx = await ctxFor(theme, true);
     const page = await ctx.newPage();
     await open(page, look);
+    // Full-resolution frames from Chromium's screencast, put together with ffmpeg below.
+    const cdp = await ctx.newCDPSession(page);
+    const frames = [];
+    cdp.on("Page.screencastFrame", async (f) => {
+      frames.push({ t: f.metadata.timestamp, data: f.data });
+      try {
+        await cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId });
+      } catch {}
+    });
+    await cdp.send("Page.startScreencast", { format: "jpeg", quality: 90, maxWidth: 780, maxHeight: 1688, everyNthFrame: 1 });
     await page.waitForTimeout(800);
     await into(page, look);
     await page.waitForTimeout(1800);
@@ -93,9 +103,20 @@ for (const look of LOOKS) {
     await page.waitForTimeout(800);
     await page.getByRole("radio", { name: "Nifty 100" }).or(page.getByRole("tab", { name: "Nifty 100" })).or(page.getByRole("button", { name: "Nifty 100" })).first().tap().catch(() => {});
     await page.waitForTimeout(2500);
-    const v = page.video();
+    await cdp.send("Page.stopScreencast").catch(() => {});
     await ctx.close();
-    if (v) fs.renameSync(await v.path(), `${OUT}/raw/${look}-${theme}.webm`);
+    const dir = `/tmp/frames-${look}-${theme}`;
+    fs.mkdirSync(dir, { recursive: true });
+    const list = [];
+    frames.forEach((f, i) => {
+      fs.writeFileSync(`${dir}/${i}.jpg`, Buffer.from(f.data, "base64"));
+      const next = frames[i + 1]?.t ?? f.t + 0.5;
+      list.push(`file '${dir}/${i}.jpg'`, `duration ${Math.max(0.001, next - f.t).toFixed(4)}`);
+    });
+    list.push(`file '${dir}/${frames.length - 1}.jpg'`);
+    fs.writeFileSync(`${dir}/list.txt`, list.join("\n"));
+    fs.mkdirSync(`${OUT}/clips`, { recursive: true });
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", `${dir}/list.txt`, "-vf", "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "23", "-movflags", "+faststart", `${OUT}/clips/${look}-${theme}.mp4`]);
     console.log("clip", look, theme);
   }
 }
