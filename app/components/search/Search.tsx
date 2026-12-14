@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { track } from "@/app/lib/analytics";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Search as SearchIcon, X } from "lucide-react";
 import { StockRow } from "@/app/components/ds/StockRow";
 import { RowSkeleton } from "@/app/components/ds/Skeleton";
@@ -195,7 +196,12 @@ export function SearchPanel({ initial = "", onClose, variant }: { initial?: stri
                 {rows.slice(0, recent.length).map(row)}
               </>
             )}
-            <div className={heading}>Top movers today</div>
+            <div className={cn(heading, "flex items-center justify-between")}>
+              <span>Top movers today</span>
+              <Link href="/stocks" className="hit text-sm font-medium text-muted-foreground hover:text-foreground">
+                Explore all stocks
+              </Link>
+            </div>
             {movers === null ? (
               <RowSkeleton rows={4} />
             ) : movers.length ? (

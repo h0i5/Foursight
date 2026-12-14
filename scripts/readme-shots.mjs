@@ -171,14 +171,11 @@ async function shoot() {
   fs.mkdirSync(OUT, { recursive: true });
 
   // [name, path, signed in, devices], as the README uses them.
+  // [name, path, signed in, devices, { click: selector to press before the shot }]
   const PAGES = [
-    ["landing", "/", false, ["desktop"]],
-    ["dashboard", "/dashboard", true, ["desktop", "phone"]],
-    ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
-    ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/stocks#movers", true, ["desktop"]],
-    ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
+    ["landing-top", "/", false, ["desktop", "phone"]],
+    ["search-open", "/", false, ["desktop"], { click: 'header a[href="/search"] >> visible=true' }],
+    ["search-page", "/search", false, ["phone"]],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },
@@ -200,7 +197,7 @@ async function shoot() {
   // Linux Chromium hints fonts by default, which rounds each letter's width up and spreads
   // small text apart. Real phones and Macs don't, so turn it off to match them.
   const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
-  for (const [name, path, signedIn, devices] of PAGES) {
+  for (const [name, path, signedIn, devices, opt = {}] of PAGES) {
     if (ONLY && !ONLY.has(name)) continue;
     for (const device of devices) {
       const d = DEVICES[device];
@@ -227,6 +224,10 @@ async function shoot() {
           await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
         } catch {}
         await page.waitForTimeout(3500);
+        if (opt.click) {
+          await page.locator(opt.click).first().click();
+          await page.waitForTimeout(2500);
+        }
         const png = await page.screenshot();
         const file = `${OUT}/${name}-${device}-${theme}.webp`;
         await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);

@@ -282,6 +282,9 @@ export default function Navbar(_props: { logStatus?: boolean }) {
             signedIn={<AccountMenu />}
             signedOut={
             <>
+            <Link href="/stocks" className="hit hidden md:inline-flex px-3 text-[15px] font-medium text-muted-foreground hover:text-foreground transition-colors">
+              Explore
+            </Link>
             <ThemeToggle />
             <div className="flex items-center gap-1.5 ml-0.5 md:ml-1">
               {/* Phones have room for one button. Returning users need Sign in here;
