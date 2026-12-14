@@ -572,7 +572,7 @@ function Tour({ live }: { live: Live }) {
   const t = tabs.find((x) => x.value === tab) ?? tabs[0];
   const sym = live.hero?.quote.symbol;
   return (
-    <section id="tour" className="py-20 md:py-28 bg-muted/50">
+    <section id="tour" className="py-20 md:py-28">
       <Wrap className="grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-10 md:gap-20 items-start">
         <div className="md:sticky md:top-24">
           <H2>Buy it, watch it, see how it did</H2>
@@ -587,14 +587,17 @@ function Tour({ live }: { live: Live }) {
         </div>
         {/* Every panel sits in the same cell, so the box is always as tall as the tallest one and
             switching tabs never moves the page. */}
-        <div className="w-full grid md:max-w-md md:justify-self-end">
-          {tabs.map((x) => (
-            <div key={x.value} aria-hidden={x.value !== t.value} className={cn("[grid-area:1/1] min-w-0", x.value !== t.value && "invisible")}>
-              {x.value === "buy" && <TicketCard live={live} className="max-w-none" />}
-              {x.value === "book" && (sym ? <Depth symbol={sym} /> : <Skeleton className="h-56 w-full !rounded-none" />)}
-              {x.value === "portfolio" && <PortfolioCard live={live} className="max-w-none" />}
-            </div>
-          ))}
+        {/* The teal dotted panel from the For agents page, with the product on a card inside it. */}
+        <div className="brand-panel w-full rounded-[2rem] p-2 sm:p-3 md:max-w-md md:justify-self-end">
+          <div className="grid rounded-3xl bg-background p-5 sm:p-6 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.45)]">
+            {tabs.map((x) => (
+              <div key={x.value} aria-hidden={x.value !== t.value} className={cn("[grid-area:1/1] min-w-0", x.value !== t.value && "invisible")}>
+                {x.value === "buy" && <TicketCard live={live} className="max-w-none" />}
+                {x.value === "book" && (sym ? <Depth symbol={sym} /> : <Skeleton className="h-56 w-full !rounded-none" />)}
+                {x.value === "portfolio" && <PortfolioCard live={live} className="max-w-none" />}
+              </div>
+            ))}
+          </div>
         </div>
       </Wrap>
     </section>
