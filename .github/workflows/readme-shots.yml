@@ -49,12 +49,17 @@ jobs:
         working-directory: ${{ runner.temp }}/shots
         run: |
           cp "$GITHUB_WORKSPACE/scripts/readme-shots.mjs" .
-          node readme-shots.mjs http://localhost:3000 "$GITHUB_WORKSPACE/docs/screenshots"
+          for u in 50 100 500; do
+            curl -sS --max-time 30 "https://foursight-backend.harshiyer.workers.dev/api/v2/market/map?universe=$u" -o "map$u.json" -w "live map $u: HTTP %{http_code}\n"
+            jq -c '{universe, available, changePct, asOf, sectors: (.sectors|length), stocks: ([.sectors[].stocks|length]|add), missing: (.missing|length), top: [.sectors[:3][] | {name, changePct}]}' "map$u.json" || head -c 300 "map$u.json"
+          done
+          mkdir -p "$GITHUB_WORKSPACE/docs/screenshots-live"
+          node readme-shots.mjs https://foursight.harshiyer.in "$GITHUB_WORKSPACE/docs/screenshots-live"
       - name: Commit them
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/screenshots
+          git add docs/screenshots docs/screenshots-live
           git diff --cached --quiet && exit 0
           git commit -m "Update README screenshots"
           git push
