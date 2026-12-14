@@ -39,13 +39,6 @@ export function ClosingBars({ bars, height }: { bars: number; height: number }) 
 
   return (
     <div className="relative" style={{ height }}>
-      <p className={cn("absolute left-0 top-0 flex h-5 items-center gap-1 text-[12px] text-muted-foreground transition-opacity", !values.length && "opacity-0")}>
-        Nifty 50, past year
-        <span className={cn("num", pct >= 0 ? "text-positive" : "text-negative")}>
-          {pct >= 0 ? "+" : ""}
-          {pct.toFixed(1)}%
-        </span>
-      </p>
       <div
         aria-hidden
         className={cn("absolute inset-x-0 bottom-0 flex items-end gap-[3px] transition-opacity duration-500", values.length ? "opacity-100" : "opacity-0")}
