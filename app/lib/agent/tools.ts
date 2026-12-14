@@ -17,6 +17,7 @@ import {
   indexInfo,
   indexLevels,
   listing,
+  marketMap,
   movers,
   quote,
   quotes,
@@ -266,6 +267,21 @@ export const TOOLS: Tool[] = [
       const cap = oneOf(a.cap, Object.keys(CAPS) as (keyof typeof CAPS)[], "large", "cap");
       const list = await movers(type, cap, intIn(a.limit, 1, 20, 10));
       return { type, cap, currency: "INR", market: marketStatus().label, stocks: list.map((m) => ({ ...m, url: stockUrl(m.symbol) })) };
+    },
+  },
+  {
+    name: "get_market_map",
+    title: "Get the market map",
+    description:
+      "Today's market map for Nifty 50, 100 or 500: every stock in the index grouped by NSE sector, biggest first, with market cap (₹ crore), price (₹) and today's change (%). Each sector and the whole map also carry a market-cap weighted change. available is false when prices couldn't be read.",
+    inputSchema: {
+      type: "object",
+      properties: { universe: { type: "string", enum: ["50", "100", "500"], default: "50" } },
+      additionalProperties: false,
+    },
+    run: async (a) => {
+      const universe = oneOf(a.universe === undefined ? undefined : String(a.universe), ["50", "100", "500"] as const, "50", "universe");
+      return { ...(await marketMap(universe)), currency: "INR", market: marketStatus().label, url: absolute("/stocks") };
     },
   },
   {

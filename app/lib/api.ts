@@ -839,3 +839,27 @@ export async function getMyRank(period: LeaderPeriod): Promise<MyRank> {
   const { data } = await axios.get(v2() + `/me/leaderboard?period=${period}`, { headers: authHeaders() });
   return data;
 }
+
+/** One stock on the market map: market cap in ₹ crore, price in ₹, today's change in %. */
+export type MapStock = { symbol: string; name: string; cap: number; price: number; changePct: number };
+/** A sector on the market map, biggest first, with its market-cap weighted change. */
+export type MapSector = { name: string; cap: number; changePct: number; stocks: MapStock[] };
+export type MapUniverse = "50" | "100" | "500";
+export type MarketMap = { available: boolean; changePct: number | null; sectors: MapSector[] };
+
+/** Today's market map for a Nifty index. `available` is false when prices couldn't be read. */
+export async function getMarketMap(universe: MapUniverse): Promise<MarketMap> {
+  const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+  const { data } = await axios.get(`${base}/market/map?universe=${universe}`, { timeout: 12000 });
+  const sectors: MapSector[] = (Array.isArray(data?.sectors) ? data.sectors : [])
+    .map((s: any) => ({
+      name: typeof s?.name === "string" ? s.name : "Other",
+      cap: num(s?.cap),
+      changePct: num(s?.changePct),
+      stocks: (Array.isArray(s?.stocks) ? s.stocks : [])
+        .filter((x: any) => typeof x?.symbol === "string" && x.symbol && num(x?.cap) > 0)
+        .map((x: any) => ({ symbol: x.symbol, name: typeof x.name === "string" && x.name ? x.name : x.symbol, cap: num(x.cap), price: num(x.price), changePct: num(x.changePct) })),
+    }))
+    .filter((s: MapSector) => s.stocks.length > 0);
+  return { available: !!data?.available && sectors.length > 0, changePct: numOrNull(data?.changePct), sectors };
+}
