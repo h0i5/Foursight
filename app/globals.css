@@ -976,3 +976,15 @@ html.dark .toast { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10), inset 0 0 
 .dark .map-tile[data-ink="2"] { color: rgb(6 20 14); }
 .map-tile .map-sub { opacity: 0.8; }
 a.map-tile:hover, a.map-tile:focus-visible { outline: 2px solid rgb(var(--foreground)); outline-offset: -2px; }
+/* Phone map: tiles play in, a little after one another; bars grow from the zero line. */
+@keyframes map-in { from { opacity: 0; transform: scale(0.9); } }
+@keyframes bar-in { from { transform: translateY(-50%) scaleX(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .map-in { animation: map-in 420ms cubic-bezier(0.32, 0.72, 0, 1) both; animation-delay: calc(var(--i, 0) * 12ms); }
+  .bar-in { animation: bar-in 520ms cubic-bezier(0.32, 0.72, 0, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+}
+.map-sector:active { background-color: rgb(var(--foreground) / 0.08); }
+.map-sector:focus-visible { outline: 2px solid rgb(var(--foreground)); outline-offset: -2px; }
+.map-legend {
+  background: linear-gradient(90deg, rgb(var(--negative)), color-mix(in srgb, rgb(var(--negative)) 16%, rgb(var(--muted))) 46%, rgb(var(--muted)) 50%, color-mix(in srgb, rgb(var(--positive)) 16%, rgb(var(--muted))) 54%, rgb(var(--positive)));
+}

@@ -9,6 +9,7 @@ import { squarify, tileTone, type Rect } from "@/app/lib/treemap";
 import { track } from "@/app/lib/analytics";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Skeleton } from "@/app/components/ds/Skeleton";
+import { BarsMap, GridMap, ZoomMap } from "./PhoneMap";
 
 /** The map's height on larger screens. The skeleton holds exactly this. */
 const MAP_H = 480;
@@ -292,6 +293,9 @@ export function MarketMap({ className }: { className?: string }) {
   const [maps, setMaps] = useState<Partial<Record<MapUniverse, MapData>>>({});
   const [hidden, setHidden] = useState(false);
   const data = maps[universe];
+  // Preview only: ?map=a|b|c picks a phone layout to compare.
+  const [look, setLook] = useState<string | null>(null);
+  useEffect(() => setLook(new URLSearchParams(location.search).get("map")), []);
 
   useEffect(() => {
     if (maps[universe]) return;
@@ -329,7 +333,15 @@ export function MarketMap({ className }: { className?: string }) {
         <>
           {/* Keyed by index, so a switch starts with every sector closed. */}
           <Treemap key={`map-${universe}`} sectors={data.sectors} />
-          <SectorList key={`list-${universe}`} sectors={data.sectors} />
+          {look === "a" ? (
+            <ZoomMap key={`zoom-${universe}`} sectors={data.sectors} />
+          ) : look === "b" ? (
+            <GridMap key={`grid-${universe}`} sectors={data.sectors} />
+          ) : look === "c" ? (
+            <BarsMap key={`bars-${universe}`} sectors={data.sectors} />
+          ) : (
+            <SectorList key={`list-${universe}`} sectors={data.sectors} />
+          )}
         </>
       ) : (
         <>
