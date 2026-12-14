@@ -13,7 +13,7 @@ import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
 import { HomeLink } from "@/app/components/ds/HomeLink";
 import { usePending, waiting } from "@/app/lib/pending";
-import { AuthSwitch, SignedIn, SignedOut } from "@/app/components/auth/AuthState";
+import { AuthSwitch, SignedIn } from "@/app/components/auth/AuthState";
 import { cn } from "@/app/lib/utils";
 import { LogoMark } from "@/app/components/ds/Logo";
 import { wrap } from "@/app/components/ds/Section";
@@ -274,18 +274,6 @@ export default function Navbar(_props: { logStatus?: boolean }) {
             })}
           </nav>
         </SignedIn>
-        {/* Signed out, the market is the one place worth a link before signing up. */}
-        <SignedOut>
-          <nav className="hidden md:flex items-center gap-8" aria-label="Main">
-            <Link
-              href="/stocks"
-              aria-current={isActive(pathname, "/stocks") ? "page" : undefined}
-              className={cn("hit text-[15px] font-medium transition-colors", isActive(pathname, "/stocks") ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
-            >
-              Explore
-            </Link>
-          </nav>
-        </SignedOut>
 
         <div className="ml-auto flex items-center gap-1 md:gap-2 min-w-0">
           <SearchButton />
