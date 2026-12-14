@@ -176,7 +176,7 @@ async function shoot() {
     ["landing-top", "/", false, ["desktop", "phone"]],
     ["landing-market", "/", false, ["desktop", "phone"], { el: "#market" }],
     ["explore", "/stocks", true, ["desktop", "phone"], { full: true }],
-    ["topmovers", "/topmovers", true, ["desktop", "phone"], { full: true }],
+    ["explore-movers", "/stocks", true, ["desktop", "phone"], { el: "#movers" }],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },

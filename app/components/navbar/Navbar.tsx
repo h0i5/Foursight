@@ -6,14 +6,14 @@ import { openSearch, warmSearch } from "@/app/components/search/open";
 import { SearchShortcut } from "@/app/components/ds/Kbd";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bot, History, LogOut, Palette, Search, Settings, TrendingUp, User } from "lucide-react";
+import { Bot, History, LogOut, Palette, Search, Settings, User } from "lucide-react";
 import { appNamed } from "@/app/lib/agent/apps";
 import { AppMark } from "@/app/components/agents/AppTile";
 import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
 import { LinkButton } from "@/app/components/ds/Button";
 import { HomeLink } from "@/app/components/ds/HomeLink";
 import { usePending, waiting } from "@/app/lib/pending";
-import { AuthSwitch, SignedIn } from "@/app/components/auth/AuthState";
+import { AuthSwitch, SignedIn, SignedOut } from "@/app/components/auth/AuthState";
 import { cn } from "@/app/lib/utils";
 import { LogoMark } from "@/app/components/ds/Logo";
 import { wrap } from "@/app/components/ds/Section";
@@ -28,7 +28,7 @@ export const NAV = [
 ];
 
 export function isActive(pathname: string, href: string) {
-  if (href === "/stocks") return pathname === "/stocks" || pathname === "/topmovers";
+  if (href === "/stocks") return pathname === "/stocks";
   return pathname === href || pathname.startsWith(href + "/");
 }
 
@@ -208,10 +208,6 @@ function AccountMenu() {
             {icon(History)}
             {text("Order history", waitingCount ? `${waitingCount} waiting for the open` : undefined)}
           </Link>
-          <Link role="menuitem" href="/topmovers" className={item}>
-            {icon(TrendingUp)}
-            {text("Top movers")}
-          </Link>
           <Link role="menuitem" href="/agents" className={item} onClick={() => track("cta-click", { place: "menu", target: "agents" })}>
             {icon(Bot)}
             <span className="flex-1 min-w-0">{text("Connect your AI")}</span>
@@ -278,6 +274,18 @@ export default function Navbar(_props: { logStatus?: boolean }) {
             })}
           </nav>
         </SignedIn>
+        {/* Signed out, the market is the one place worth a link before signing up. */}
+        <SignedOut>
+          <nav className="hidden md:flex items-center gap-8" aria-label="Main">
+            <Link
+              href="/stocks"
+              aria-current={isActive(pathname, "/stocks") ? "page" : undefined}
+              className={cn("hit text-[15px] font-medium transition-colors", isActive(pathname, "/stocks") ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+            >
+              Explore
+            </Link>
+          </nav>
+        </SignedOut>
 
         <div className="ml-auto flex items-center gap-1 md:gap-2 min-w-0">
           <SearchButton />
