@@ -31,12 +31,11 @@ jobs:
       - name: Probe
         working-directory: ${{ runner.temp }}/probe
         env:
-          VARIANTS: base,norise,willchange,nofilter
-          RUNS: "3"
-          SHEETS: "1"
+          VARIANTS: base,nofilter,noshadow,willchange,norise
+          PACING: "1"
         run: |
-          cp "$GITHUB_WORKSPACE/scripts/logo-jitter-probe.mjs" .
-          node logo-jitter-probe.mjs http://localhost:3000 out
+          cp "$GITHUB_WORKSPACE/scripts/logo-frames.mjs" .
+          node logo-frames.mjs http://localhost:3000 out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
