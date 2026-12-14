@@ -1,65 +1,74 @@
 "use client";
 import Link from "next/link";
-import { HoverArrow } from "@/app/components/ds/HoverArrow";
 import { track } from "@/app/lib/analytics";
 import { AGENT_APPS } from "@/app/lib/agent/apps";
-import { AppTile, FoursightTile } from "@/app/components/agents/AppTile";
+import { AppTile } from "@/app/components/agents/AppTile";
 import { ThemeSwitch } from "@/app/components/theme/ThemeToggle";
 import { cn } from "@/app/lib/utils";
-import { COLUMNS, DISCLAIMER, LEGAL } from "./links";
-import { Credit, FLink, MarketLine } from "./parts";
+import { COLUMNS, DISCLAIMER, LEGAL, TAGLINE } from "./links";
+import { Brand, Credit, FLink, MarketLine } from "./parts";
+import { ClosingBars } from "./ClosingBars";
 
 const year = new Date().getFullYear();
 
+/** Four app tiles stacked like avatars, then "+5", under the Agents column. */
+function AgentStack() {
+  const shown = AGENT_APPS.slice(0, 4);
+  return (
+    <Link
+      href="/agents"
+      aria-label="For agents"
+      onClick={() => track("cta-click", { place: "footer", target: "agents" })}
+      className="group mt-4 inline-flex items-center gap-2.5"
+    >
+      <span className="flex items-center">
+        {shown.map((a, i) => (
+          <AppTile
+            key={a.name}
+            app={a}
+            size={26}
+            className={cn(i > 0 && "-ml-1.5")}
+            style={{ zIndex: shown.length - i, boxShadow: "0 0 0 1px rgb(var(--border)), 0 0 0 3px rgb(var(--background))" }}
+          />
+        ))}
+      </span>
+      <span className="text-[13px] text-muted-foreground transition-colors group-hover:text-foreground">+{AGENT_APPS.length - shown.length}</span>
+    </Link>
+  );
+}
+
 /**
- * Desktop footer: a card that brings the AI apps forward, one row of links with the market
- * status, the name large and cropped, then the legal line with the theme switch. `agents` is false on the agents pages
- * themselves, where the card would only repeat the page.
+ * Desktop footer: the name, tagline and market status beside three link columns, then the past
+ * year of Nifty 50 as closing bars, then the legal line with the theme switch.
  */
-export function DesktopFooter({ landing, agents }: { landing: boolean; agents: boolean }) {
-  const lead = AGENT_APPS.slice(0, 4);
+export function DesktopFooter({ landing }: { landing: boolean }) {
   return (
     <div className={cn("pt-14", !landing && "border-t border-border")}>
-      {agents && (
-        <Link
-          href="/agents"
-          onClick={() => track("cta-click", { place: "footer", target: "agents" })}
-          className="group mb-10 flex items-center gap-8 rounded-[24px] border border-border bg-muted/40 p-8 transition-colors hover:border-foreground/20"
-        >
-          <span className="flex shrink-0 items-center">
-            <FoursightTile size={52} className="relative z-10" />
-            {lead.map((a, i) => (
-              <AppTile key={a.name} app={a} size={52} className="-ml-3 ring-4 ring-background" style={{ zIndex: 9 - i }} />
-            ))}
-          </span>
-          <span className="flex-1">
-            <span className="block font-display text-[22px] font-semibold tracking-tight text-foreground">Your AI can trade here too</span>
-            <span className="mt-1 block text-[15px] text-muted-foreground">
-              Connect Claude, ChatGPT, Cursor and more to your practice account.
-            </span>
-          </span>
-          <span className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-5 text-[14px] font-medium text-background">
-            For agents <HoverArrow />
-          </span>
-        </Link>
-      )}
-
-      <div className="flex items-center justify-between gap-6">
-        <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px]">
-          {COLUMNS.flatMap((c) => c.links)
-            .filter((l) => l.label !== "Full docs" && l.label !== "Report a bug")
-            .map((l) => (
-              <FLink key={l.label} link={l} />
-            ))}
+      <div className="grid grid-cols-12 gap-8 pb-14">
+        <div className="col-span-5">
+          <Brand size={30} />
+          <p className="mt-3 max-w-[30ch] text-[15px] text-muted-foreground">{TAGLINE}</p>
+          {/* Fixed width and left-aligned: the status arrives after mount and only grows rightward. */}
+          <MarketLine className="mt-3 w-[276px]" />
+        </div>
+        <nav aria-label="Footer" className="col-span-7 grid grid-cols-3 gap-x-6">
+          {COLUMNS.map((c) => (
+            <div key={c.title}>
+              <h2 className="text-[13px] font-medium text-foreground">{c.title}</h2>
+              <ul className="mt-3 flex flex-col gap-2.5 text-[14px]">
+                {c.links.map((l) => (
+                  <li key={l.label}>
+                    <FLink link={l} />
+                  </li>
+                ))}
+              </ul>
+              {c.title === "Agents" && <AgentStack />}
+            </div>
+          ))}
         </nav>
-        {/* Fixed width and left-aligned: the status arrives after mount and only grows rightward. */}
-        <MarketLine className="w-[276px] shrink-0" />
       </div>
 
-      {/* The name, large and cropped by the bottom edge. Fixed height, so it never moves. */}
-      <div aria-hidden className="footer-wordmark-box mt-10 h-[150px] overflow-hidden select-none">
-        <p className="footer-wordmark font-display font-semibold leading-[0.8] tracking-[-0.045em]">Foursight</p>
-      </div>
+      <ClosingBars bars={96} height={168} />
 
       <div className="flex items-center justify-between gap-6 border-t border-border py-6 text-[13px] text-muted-foreground">
         <p>
