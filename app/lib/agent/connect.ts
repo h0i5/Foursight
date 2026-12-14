@@ -3,6 +3,7 @@
  * and the agent skill share, so every place says the same thing.
  */
 import { MCP_SERVER_URL } from "../config";
+import { LEADERBOARD } from "../features";
 import { absolute } from "../site";
 
 export const ACCOUNT_MCP_URL = MCP_SERVER_URL;
@@ -75,7 +76,7 @@ export const TOOL_GROUPS: { title: string; note: string; tools: [string, string]
       ["get_shareholding", "Who owns a company"],
       ["search_stocks", "Find a symbol"],
       ["get_top_movers", "Today's gainers and losers"],
-      ["get_leaderboard", "This week's and month's board"],
+      ...(LEADERBOARD ? [["get_leaderboard", "This week's and month's board"] as [string, string]] : []),
     ],
   },
   {
