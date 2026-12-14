@@ -94,10 +94,6 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "name": "CALIFORNIA SOFTWARE COMPANY LIMITED",
     "since": "2026-12-12"
   },
-  "CEREBRAINT": {
-    "name": "CEREBRA INTEGRATED TECHNOLOGIES LIMITED",
-    "since": "2026-12-12"
-  },
   "CIGNITITEC": {
     "name": "CIGNITI TECHNOLOGIES LIMITED",
     "since": "2026-12-12"
@@ -171,10 +167,6 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "name": "LORENZINI APPARELS LIMITED",
     "since": "2026-12-12"
   },
-  "LASA": {
-    "name": "LASA SUPERGENERICS LIMITED",
-    "since": "2026-12-12"
-  },
   "LTIM": {
     "name": "LTIMINDTREE LIMITED",
     "since": "2026-12-12"
@@ -193,10 +185,6 @@ export const retired: Record<string, { name: string; now?: string; since: string
   },
   "MIRCELECTR": {
     "name": "MIRC ELECTRONICS LIMITED",
-    "since": "2026-12-12"
-  },
-  "NAGAFERT": {
-    "name": "NAGARJUNA FERTILIZERS AND CHEMICALS LIMITED",
     "since": "2026-12-12"
   },
   "NDRINVIT": {
@@ -265,10 +253,6 @@ export const retired: Record<string, { name: string; now?: string; since: string
   },
   "SDL26BEES": {
     "name": "NIPPON INDIA ETF NIFTY SDL APR 2026 TOP 20 EQUAL WEIGHT",
-    "since": "2026-12-12"
-  },
-  "SELMC": {
-    "name": "SEL MANUFACTURING COMPANY LIMITED",
     "since": "2026-12-12"
   },
   "SETF10GILT": {
