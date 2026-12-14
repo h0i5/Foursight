@@ -31,7 +31,7 @@ jobs:
       - name: Probe
         working-directory: ${{ runner.temp }}/probe
         env:
-          VARIANTS: base,willchange,nofilter,novar
+          VARIANTS: base,norise,willchange,nofilter
           RUNS: "3"
         run: |
           cp "$GITHUB_WORKSPACE/scripts/logo-jitter-probe.mjs" .

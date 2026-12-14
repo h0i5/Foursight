@@ -16,6 +16,7 @@ const CSS = {
   willchange: ".pop-in.pop-in{will-change:transform,opacity}",
   nofilter: ".pop-in .logo-badge.logo-badge{filter:none}",
   novar: "@keyframes pop-in-x{0%{opacity:0;transform:scale(.35)}55%{opacity:1}100%{opacity:1;transform:none}} .pop-in.pop-in{animation-name:pop-in-x}",
+  norise: "@keyframes rise-in-x{from{opacity:.01;transform:translateY(16px)}to{opacity:1;transform:none}} .rise-in.rise-in{animation-name:rise-in-x}",
   fix: process.env.FIX_CSS || "",
 };
 const PROFILES = [
@@ -63,8 +64,8 @@ for (const prof of PROFILES) {
         const seen = new Map();
         for (const e of anim) {
           const d = e.args.data;
-          const k = `${d.id}`;
-          if (!seen.has(k) || d.compositeFailed) seen.set(k, { name: d.name, nodeName: d.nodeName, compositeFailed: d.compositeFailed, unsupported: d.unsupportedProperties });
+          const k = `${e.id2?.local ?? e.id ?? ""}|${d.id ?? ""}|${d.nodeName ?? ""}|${d.name ?? ""}`;
+          if (!seen.has(k) || d.compositeFailed) seen.set(k, { key: k, compositeFailed: d.compositeFailed, unsupported: d.unsupportedProperties });
         }
         const failed = [...seen.values()].filter((x) => x.compositeFailed);
         console.log(`[${prof.name} ${v}] animations seen with composite info: ${seen.size}, not composited: ${failed.length}`);
@@ -95,7 +96,7 @@ for (const prof of PROFILES) {
           for (let x = Math.max(0, box.x0); x < Math.min(png.width, box.x1); x++) {
             const i = (y * png.width + x) * 4;
             const r = png.data[i], g = png.data[i + 1], b = png.data[i + 2];
-            if (g - r > 70 && g - b > 25) {
+            if (g - r > 60 && g >= b && g > 90) {
               n++;
               if (x < minx) minx = x;
               if (x > maxx) maxx = x;
@@ -114,6 +115,12 @@ for (const prof of PROFILES) {
           fs.writeFileSync(`${OUT}/${prof.name}-${v}-${String(saved).padStart(2, "0")}.png`, PNG.sync.write(crop));
           saved++;
         }
+      }
+      if (run === 0) {
+        const last = frames[frames.length - 1];
+        if (last) fs.writeFileSync(`${OUT}/${prof.name}-${v}-last.png`, Buffer.from(last.data, "base64"));
+        const png = last && PNG.sync.read(Buffer.from(last.data, "base64"));
+        console.log(`[${prof.name} ${v}] frame ${png?.width}x${png?.height}, tile css rect ${JSON.stringify(rect)}, box ${JSON.stringify(box)}`);
       }
       if (!series.length) {
         console.log(`[${prof.name} ${v} run ${run}] no tile frames found (frames: ${frames.length})`);
