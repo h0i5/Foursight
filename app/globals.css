@@ -796,6 +796,15 @@ form > label {
   color: transparent;
 }
 
+/* PREVIEW ONLY: footer option C, the name whole and centred. */
+.footer-wordmark-whole {
+  font-size: 21cqi;
+  background: linear-gradient(to bottom, rgb(var(--brand) / 0.95), rgb(var(--brand) / 0.35));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 /* The link arrow (HoverArrow): a chevron that slides right and grows a stem while its link or
    button is hovered or focused. Only the paths move, inside a box of fixed size. */
 .hover-arrow { overflow: visible; }
