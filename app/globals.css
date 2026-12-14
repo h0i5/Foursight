@@ -732,6 +732,14 @@ form > label {
   background: rgb(var(--muted));
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 28px -12px rgb(0 0 0 / 0.8);
 }
+/* Foursight's tile (FoursightTile): the logo's own tight drop (as .logo-badge) and the soft drop
+   of the app tiles, both as box shadows, so the tile scales on its own layer with no filter. */
+.foursight-tile {
+  box-shadow: 0 1px 1.5px rgb(10 11 13 / 0.18), 0 10px 24px -12px rgb(0 0 0 / 0.28);
+}
+.dark .foursight-tile {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6), 0 12px 28px -12px rgb(0 0 0 / 0.8);
+}
 /* Tiles around the /agents headline drift a few pixels. Transform only, so nothing else moves. */
 @keyframes tile-drift { 0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); } 50% { transform: translateY(-6px) rotate(var(--tilt, 0deg)); } }
 .tile-drift { transform: rotate(var(--tilt, 0deg)); animation: tile-drift 7s ease-in-out infinite; }
