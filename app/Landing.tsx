@@ -590,7 +590,7 @@ function Tour({ live }: { live: Live }) {
         {/* One card on the page's own background: a hairline, a long soft shadow in light mode. */}
         <div className="w-full grid md:max-w-md md:justify-self-end rounded-3xl border border-border bg-background p-6 sm:p-8 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_32px_64px_-32px_rgb(0_0_0/0.22)] dark:shadow-none">
           {tabs.map((x) => (
-            <div key={x.value} aria-hidden={x.value !== t.value} className={cn("[grid-area:1/1] min-w-0", x.value !== t.value && "invisible")}>
+            <div key={x.value} aria-hidden={x.value !== t.value} className={cn("[grid-area:1/1] min-w-0 self-center", x.value !== t.value && "invisible")}>
               {x.value === "buy" && <TicketCard live={live} className="max-w-none" />}
               {x.value === "book" && (sym ? <Depth symbol={sym} /> : <Skeleton className="h-56 w-full !rounded-none" />)}
               {x.value === "portfolio" && <PortfolioCard live={live} className="max-w-none" />}
