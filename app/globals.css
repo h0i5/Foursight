@@ -982,7 +982,7 @@ a.map-tile:hover, a.map-tile:focus-visible { outline: 2px solid rgb(var(--foregr
   .map-in { animation: map-in 420ms cubic-bezier(0.32, 0.72, 0, 1) both; animation-delay: calc(var(--i, 0) * 12ms); }
 }
 @media (prefers-reduced-motion: reduce) { .map-move { transition: none !important; } }
-.map-sector:active { background-color: rgb(var(--foreground) / 0.08); }
+.map-sector:active { outline: 2px solid rgb(var(--foreground) / 0.5); outline-offset: -2px; }
 .map-sector:focus-visible { outline: 2px solid rgb(var(--foreground)); outline-offset: -2px; }
 .map-legend {
   background: linear-gradient(90deg, rgb(var(--negative)), color-mix(in srgb, rgb(var(--negative)) 16%, rgb(var(--muted))) 46%, rgb(var(--muted)) 50%, color-mix(in srgb, rgb(var(--positive)) 16%, rgb(var(--muted))) 54%, rgb(var(--positive)));
