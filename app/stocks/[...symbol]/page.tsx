@@ -439,7 +439,7 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
               />
             </div>
             {movers && (
-              <Section title="Moving today" action="See all" href="/topmovers">
+              <Section title="Moving today" action="See all" href="/stocks#movers">
                 {[...movers.gainers.slice(0, 3), ...movers.losers.slice(0, 3)]
                   .filter((m) => m.symbol !== symbol)
                   .map((m) => (

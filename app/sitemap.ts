@@ -10,7 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const pages: MetadataRoute.Sitemap = [
     { url: absolute("/"), lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: absolute("/stocks"), lastModified: now, changeFrequency: "daily", priority: 0.8 },
-    { url: absolute("/topmovers"), lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { url: absolute("/agents"), changeFrequency: "monthly", priority: 0.7 },
     ...(LEADERBOARD ? [{ url: absolute("/leaderboard"), lastModified: now, changeFrequency: "daily" as const, priority: 0.6 }] : []),
     { url: absolute("/signup"), changeFrequency: "yearly", priority: 0.5 },

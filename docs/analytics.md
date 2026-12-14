@@ -59,7 +59,7 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 | `filing-ask-ai` | `app`: Claude, ChatGPT, Gemini, copy | A filing is sent to an AI app, or its prompt copied |
 | `filings-error` | none | Filings didn't load |
 | `shareholding-open` | none | The Shareholding tab is opened |
-| `movers-cap` | `cap`: large, mid, small | Top movers company size is switched |
+| `movers-cap` | `cap`: large, mid, small | The company size on Explore's movers is switched |
 | `map-universe` | `universe`: 50, 100, 500 | The Explore market map's index is switched |
 | `map-sector-open` | none | A sector on the market map is opened (zoomed on larger screens, expanded on phones) |
 | `map-stock-open` | none | A stock tile on the market map is tapped |

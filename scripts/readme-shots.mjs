@@ -176,7 +176,7 @@ async function shoot() {
     ["dashboard", "/dashboard", true, ["desktop", "phone"]],
     ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
     ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
+    ["topmovers", "/stocks#movers", true, ["desktop"]],
     ["portfolio", "/portfolio", true, ["desktop", "phone"]],
     ["watchlist", "/watchlist", true, ["desktop"]],
   ];

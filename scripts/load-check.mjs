@@ -405,7 +405,6 @@ async function run() {
   const PUBLIC = [
     ["landing", "/"],
     ["explore", "/stocks"],
-    ["topmovers", "/topmovers"],
     ["stock", "/stocks/RELIANCE"],
     ["index", "/indices/nifty-50"],
     ["search", "/search"],
@@ -428,7 +427,6 @@ async function run() {
     ["orders", "/portfolio/orders"],
     ["watchlist", "/watchlist"],
     ["explore", "/stocks"],
-    ["topmovers", "/topmovers"],
     ["stock", "/stocks/RELIANCE"],
     ["index", "/indices/nifty-50"],
     ["search", "/search"],

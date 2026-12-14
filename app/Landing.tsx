@@ -419,11 +419,11 @@ function Market({ live }: { live: Live }) {
         <IndexCards className="mt-10" indices={live.indices} days={live.days} layout="row" />
 
         <div className="mt-12">
-          <div className="hidden md:grid grid-cols-[minmax(0,1fr)_120px_140px_110px] gap-6 text-sm text-muted-foreground pb-3">
-            <span>Biggest moves today</span>
-            <span />
-            <span className="text-right">Price</span>
-            <span className="text-right">Change</span>
+          <div className="flex items-center justify-between gap-4 pb-3">
+            <h3 className="text-lg font-semibold">Biggest moves today</h3>
+            <Link href="/stocks#movers" className="hit text-sm font-semibold text-brand hover:underline underline-offset-4">
+              See all
+            </Link>
           </div>
           {(live.movers ?? Array.from({ length: 5 }, () => null)).map((m, i) =>
             m ? (
@@ -471,9 +471,9 @@ function Market({ live }: { live: Live }) {
             <p className="py-8 text-muted-foreground">Prices aren&apos;t loading right now. Try again in a minute.</p>
           )}
         </div>
-        <Link href="/stocks" className="hit mt-8 inline-flex items-center gap-2 font-semibold text-brand hover:underline underline-offset-4">
-          See all 2,000+ stocks <HoverArrow />
-        </Link>
+        <LinkButton href="/stocks" variant="secondary" size="lg" className="mt-10 px-7" onClick={() => track("cta-click", { place: "market", target: "explore" })}>
+          Explore the market <HoverArrow />
+        </LinkButton>
       </Wrap>
     </section>
   );

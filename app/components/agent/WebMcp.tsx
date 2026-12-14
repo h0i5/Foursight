@@ -17,7 +17,7 @@ type ModelContext = {
 const PAGES: Record<string, string> = {
   home: "/",
   stocks: "/stocks",
-  top_movers: "/topmovers",
+  top_movers: "/stocks#movers",
   sign_up: "/signup",
   log_in: "/login",
   credits: "/credits",
