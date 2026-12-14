@@ -137,7 +137,7 @@ export default function Agents() {
             className="rise-in mx-auto mt-6 max-w-xl text-lg md:text-xl text-muted-foreground leading-[1.8]"
             style={{ "--d": "0.28s" } as CSSProperties}
           >
-            Let <ChipLink app={app("Claude")} prompt={AGENT_PROMPT} />, <ChipLink app={app("ChatGPT")} prompt={AGENT_PROMPT} /> or any MCP app trade your practice account.
+            Let <ChipLink name="Claude" prompt={AGENT_PROMPT} />, <ChipLink name="ChatGPT" prompt={AGENT_PROMPT} /> or any MCP app trade your practice account.
           </p>
 
           <div className="relative mx-auto mt-16 max-w-2xl">
