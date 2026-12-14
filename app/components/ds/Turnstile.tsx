@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 
 /**
@@ -52,6 +52,8 @@ export function useTurnstile(action: "login" | "signup") {
   const widget = useRef<string | null>(null);
   const token = useRef<string | null>(null);
   const waiting = useRef<((t: string | null) => void)[]>([]);
+  // True once Cloudflare wants a click. Until then the widget takes no room in the form.
+  const [asking, setAsking] = useState(false);
 
   const settle = (t: string | null) => {
     token.current = t;
@@ -74,6 +76,7 @@ export function useTurnstile(action: "login" | "signup") {
           appearance: "interaction-only",
           "refresh-expired": "auto",
           callback: (t: string) => settle(t),
+          "before-interactive-callback": () => setAsking(true),
           "expired-callback": () => (token.current = null),
           "error-callback": () => {
             settle(null);
@@ -109,11 +112,23 @@ export function useTurnstile(action: "login" | "signup") {
     if (widget.current && window.turnstile) window.turnstile.reset(widget.current);
   }, []);
 
-  return { ref: box, getToken, reset };
+  return { ref: box, getToken, reset, asking };
 }
 
-/** Where the checkbox appears, when Cloudflare asks for one. Renders nothing while Turnstile is off. */
-export function TurnstileBox({ boxRef }: { boxRef: React.RefObject<HTMLDivElement | null> }) {
+/**
+ * Where the checkbox appears, when Cloudflare asks for one. Renders nothing while Turnstile is off.
+ *
+ * The widget adds its (empty) frame to the page a second or so after load. In the flow that
+ * frame used to take the form's gap and push the button down 20px on every visit. So until
+ * Cloudflare asks for a click, the widget sits out of the flow in a zero-height slot, and only
+ * takes its room when there's a checkbox to show.
+ */
+export function TurnstileBox({ turnstile }: { turnstile: ReturnType<typeof useTurnstile> }) {
   if (!TURNSTILE_SITE_KEY) return null;
-  return <div ref={boxRef} className="flex justify-center empty:hidden" />;
+  const { ref, asking } = turnstile;
+  return (
+    <div className={asking ? "rise-in" : "relative h-0 !mt-0"}>
+      <div ref={ref} className={asking ? "flex justify-center" : "pointer-events-none absolute inset-x-0 top-0 flex justify-center"} />
+    </div>
+  );
 }

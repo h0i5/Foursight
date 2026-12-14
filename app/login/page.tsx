@@ -118,7 +118,7 @@ export default function LoginPage() {
         <form onSubmit={loginHandler} className="space-y-5">
           <Field id="username" label="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
           <Field id="password" label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <TurnstileBox boxRef={turnstile.ref} />
+          <TurnstileBox turnstile={turnstile} />
           <Button type="submit" size="lg" className="w-full !mt-8" aria-busy={loading || undefined} data-acting={loading || signedIn || undefined}>
             <ActionLabel phase={signedIn ? "done" : loading ? "busy" : "idle"}>Sign in</ActionLabel>
           </Button>
