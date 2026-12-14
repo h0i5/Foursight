@@ -785,22 +785,6 @@ form > label {
 }
 
 /* The footer's large name: fills the footer's width and fades from teal into the page. */
-.footer-wordmark-box {
-  container-type: inline-size;
-}
-/* Centred on its ink, not its text box: the "F" starts 0.068em inside the box and the tight
-   tracking lets the "t" end 0.017em past it, so the ink sits 0.042em right of the box's centre. */
-.footer-wordmark {
-  font-size: 23cqi;
-  white-space: nowrap;
-  text-align: center;
-  translate: -0.042em 0;
-  background: linear-gradient(to bottom, rgb(var(--brand) / 0.85), rgb(var(--brand) / 0.08) 85%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 /* The link arrow (HoverArrow): a chevron that slides right and grows a stem while its link or
    button is hovered or focused. Only the paths move, inside a box of fixed size. */
 .hover-arrow { overflow: visible; }
