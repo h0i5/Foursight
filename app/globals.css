@@ -799,6 +799,10 @@ form > label {
 /* PREVIEW ONLY: footer option C, the name whole and centred. */
 .footer-wordmark-whole {
   font-size: 21cqi;
+  white-space: nowrap;
+  translate: -0.042em 0;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
   background: linear-gradient(to bottom, rgb(var(--brand) / 0.95), rgb(var(--brand) / 0.35));
   -webkit-background-clip: text;
   background-clip: text;

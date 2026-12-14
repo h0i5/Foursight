@@ -153,8 +153,8 @@ function ClosingBars({ bars, height }: { bars: number; height: number }) {
   }
   const lo = Math.min(...values);
   const hi = Math.max(...values);
-  const first = values[0];
-  const last = values[values.length - 1];
+  const first = closes?.[0] ?? 0;
+  const last = closes?.[closes.length - 1] ?? 0;
   const pct = first ? ((last - first) / first) * 100 : 0;
 
   return (
