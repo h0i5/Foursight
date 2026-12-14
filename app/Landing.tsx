@@ -572,7 +572,7 @@ function Tour({ live }: { live: Live }) {
   const t = tabs.find((x) => x.value === tab) ?? tabs[0];
   const sym = live.hero?.quote.symbol;
   return (
-    <section className="py-20 md:py-28 bg-muted/50">
+    <section id="tour" className="py-20 md:py-28 bg-muted/50">
       <Wrap className="grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-10 md:gap-20 items-start">
         <div className="md:sticky md:top-24">
           <H2>Buy it, watch it, see how it did</H2>
@@ -622,7 +622,7 @@ const ALSO: [string, React.ReactNode][] = [
 /** The smaller features, as plain text: no cards, no icons. */
 function Also() {
   return (
-    <section className="py-20 md:py-28">
+    <section id="also" className="py-20 md:py-28">
       <Wrap className="grid grid-cols-1 md:grid-cols-[0.8fr_1.2fr] gap-10">
         <H2>Also in Foursight</H2>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-9">
