@@ -111,7 +111,8 @@ for (const size of SIZES) {
   for (const v of VARIANTS) {
     const { S, targetId } = await page(c, size, CSS[v], { frames: true });
     const shots = [];
-    let t = 1000;
+    // Renderer TimeTicks are CLOCK_MONOTONIC milliseconds, the same clock as process.hrtime.
+    let t = Number(process.hrtime.bigint()) / 1e6;
     S("Page.navigate", { url: BASE + "/agents" });
     for (let f = 0; f < 260; f++) {
       t += 1000 / 60;
@@ -157,7 +158,7 @@ c.close();
 proc.kill();
 
 // Real-time loads: dropped frames while the logo pops in.
-if (process.env.PACING) {
+if (process.env.PACING === "1") {
   const { proc: p2, ws: ws2 } = await launch([]);
   const c2 = await client(ws2);
   for (const size of SIZES.slice(0, 1).concat(SIZES.slice(2))) {

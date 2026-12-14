@@ -32,7 +32,7 @@ jobs:
         working-directory: ${{ runner.temp }}/probe
         env:
           VARIANTS: base,nofilter,noshadow,willchange,norise
-          PACING: "1"
+          PACING: "0"
         run: |
           cp "$GITHUB_WORKSPACE/scripts/logo-frames.mjs" .
           node logo-frames.mjs http://localhost:3000 out
