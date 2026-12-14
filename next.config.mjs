@@ -19,6 +19,10 @@ const nextConfig = {
   outputFileTracingIncludes: {
     '/og/**': ['./app/og/fonts/*.ttf'],
   },
+  async redirects() {
+    // Top movers is part of Explore now; old links and search results land on its movers.
+    return [{ source: '/topmovers', destination: '/stocks#movers', permanent: true }];
+  },
   async rewrites() {
     return {
       // Before pages, so an agent asking for Markdown gets it instead of the HTML page.

@@ -152,7 +152,7 @@ function WatchlistPageInner() {
               </Section>
             )}
             {others.length > 0 && (
-              <Section title="Moving today" action="See all" href="/topmovers">
+              <Section title="Moving today" action="See all" href="/stocks#movers">
                 {others.map((m) => (
                   <StockRow key={m.symbol} {...m} />
                 ))}

@@ -8,7 +8,9 @@ import { Page, Section } from "@/app/components/ds/Section";
 import { StockRow } from "@/app/components/ds/StockRow";
 import { RowSkeleton } from "@/app/components/ds/Skeleton";
 import { LoadError } from "@/app/components/ds/LoadError";
-import { getIndices, getMarketCapLeaders, getMovers, type IndexQuote, type MarketCapRow, type Movers, type Point } from "@/app/lib/api";
+import { getIndices, getMarketCapLeaders, getMovers, getMoversByCap, type CapBucket, type IndexQuote, type MarketCapRow, type Mover, type MoversByCap, type Point } from "@/app/lib/api";
+import { Segmented } from "@/app/components/ds/Segmented";
+import { track } from "@/app/lib/analytics";
 import { IndexCards } from "@/app/components/ds/IndexCards";
 import { MarketMap } from "@/app/components/explore/MarketMap";
 import { INDICES, getIndexDay, type IndexId } from "@/app/lib/indices";
@@ -19,7 +21,9 @@ const BIGGEST = 8;
 
 function Explore() {
   const router = useRouter();
-  const [movers, setMovers] = useState<Movers | null>(null);
+  const [byCap, setByCap] = useState<MoversByCap | null>(null);
+  const [cap, setCap] = useState<CapBucket>("large");
+  const [volume, setVolume] = useState<Mover[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [indices, setIndices] = useState<IndexQuote[] | null>(null);
@@ -40,7 +44,8 @@ function Explore() {
   }, []);
   useEffect(() => {
     setFailed(false);
-    getMovers(MOVERS).then(setMovers).catch(() => setFailed(true));
+    getMoversByCap().then(setByCap).catch(() => setFailed(true));
+    getMovers(MOVERS).then((m) => setVolume(m.volume)).catch(() => setVolume([]));
   }, [attempt]);
 
   return (
@@ -63,23 +68,50 @@ function Explore() {
 
       <MarketMap className="mt-12" />
 
-      {failed && !movers ? (
-        <div className="mt-12">
-          <LoadError what="today's movers" onRetry={() => setAttempt((n) => n + 1)} />
+      {/* Today's gainers and losers, by company size. Old /topmovers links land here. */}
+      <section id="movers" className="mt-12 scroll-mt-24 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 mb-6">
+          <h2 className="font-display text-xl font-semibold tracking-tight">Today&apos;s movers</h2>
+          <Segmented
+            label="Company size"
+            value={cap}
+            onChange={(c) => {
+              track("movers-cap", { cap: c });
+              setCap(c);
+            }}
+            options={[
+              { value: "large", label: "Large cap" },
+              { value: "mid", label: "Mid cap" },
+              { value: "small", label: "Small cap" },
+            ]}
+          />
         </div>
-      ) : (
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12">
-          <Section title="Gaining today" action="See all" href="/topmovers">
-            {movers ? movers.gainers.map((m) => <StockRow key={m.symbol} {...m} />) : <RowSkeleton rows={MOVERS} />}
-          </Section>
-          <Section title="Falling today" action="See all" href="/topmovers">
-            {movers ? movers.losers.map((m) => <StockRow key={m.symbol} {...m} />) : <RowSkeleton rows={MOVERS} />}
-          </Section>
-          {!movers || movers.volume.length ? (
+        {failed && !byCap ? (
+          <LoadError what="today's movers" onRetry={() => setAttempt((n) => n + 1)} />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-10">
+            {(["gainers", "losers"] as const).map((side) => (
+              <div key={side} className="min-w-0">
+                <h3 className="text-sm font-medium text-muted-foreground mb-1">{side === "gainers" ? "Gaining" : "Falling"}</h3>
+                {!byCap ? (
+                  <RowSkeleton rows={MOVERS} />
+                ) : byCap[side][cap].length ? (
+                  byCap[side][cap].slice(0, MOVERS).map((m) => <StockRow key={m.symbol} {...m} />)
+                ) : (
+                  <p className="text-muted-foreground py-4">Nothing yet today.</p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12">
+          {volume === null || volume.length ? (
             <Section title="Most traded" className="md:col-span-2">
-              {movers ? (
+              {volume ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16">
-                  {movers.volume.map((m) => (
+                  {volume.map((m) => (
                     <StockRow key={m.symbol} {...m} />
                   ))}
                 </div>
@@ -101,8 +133,7 @@ function Explore() {
               )}
             </Section>
           ) : null}
-        </div>
-      )}
+      </div>
     </Page>
   );
 }

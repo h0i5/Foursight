@@ -12,7 +12,6 @@ export const COLUMNS: FooterColumn[] = [
     title: "Markets",
     links: [
       { label: "Explore", href: "/stocks" },
-      { label: "Top movers", href: "/topmovers" },
       { label: "Nifty 50", href: "/indices/nifty-50" },
       ...(LEADERBOARD ? [{ label: "Leaderboard", href: "/leaderboard" }] : []),
     ],

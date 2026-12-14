@@ -83,7 +83,7 @@ const FEATURES = [
 const PAGES: [string, string, string][] = [
   ["Home", "/", "What Foursight is and the market right now"],
   ["Explore NSE stocks", "/stocks", "Every stock Foursight lists, by symbol"],
-  ["Top movers", "/topmovers", "Today's biggest gainers and losers on the NSE"],
+  ["Top movers", "/stocks#movers", "Today's biggest gainers and losers on the NSE, by company size"],
   ...INDICES.map((i): [string, string, string] => [i.name, `/indices/${i.slug}`, `Live ${i.full} level and chart`]),
   ["Sign up", "/signup", `Open a free account with ${START_CASH} of practice money`],
   ["Credits", "/credits", "Data sources and open-source credits"],
@@ -349,7 +349,7 @@ async function home(): Promise<MarkdownPage> {
         "",
         ABOUT,
         "",
-        `${link(`Start with ${START_CASH}`, "/signup")} · ${link("Explore stocks", "/stocks")} · ${link("Top movers", "/topmovers")}`,
+        `${link(`Start with ${START_CASH}`, "/signup")} · ${link("Explore stocks", "/stocks")} · ${link("Top movers", "/stocks#movers")}`,
         "",
         "## What you can do",
         "",
@@ -506,7 +506,7 @@ async function topMovers(): Promise<MarkdownPage> {
   return {
     status: 200,
     body:
-      frontMatter("Top movers on the NSE today", "/topmovers", "Today's biggest large-cap gainers, losers and most-traded stocks on the NSE.") +
+      frontMatter("Top movers on the NSE today", "/stocks#movers", "Today's biggest large-cap gainers, losers and most-traded stocks on the NSE.") +
       [
         "# Top movers on the NSE today",
         "",
