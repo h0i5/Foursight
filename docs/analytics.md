@@ -85,6 +85,7 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 | --- | --- | --- |
 | `agent-app-pick` | `app`: claude, chatgpt, cursor, claude-code, other | An app is picked on /agents |
 | `agent-copy` | `what`: prompt, server-address, setup-code; `app` | Something is copied on /agents |
+| `agent-open-app` | `app`: Claude, ChatGPT | A Claude or ChatGPT chip in the /agents intro is pressed, opening that app with the prompt |
 | `agent-connect-started` | `access`: read, trade (what the app asked for) | A signed-in person reaches an app's approval page |
 | `agent-connect-finished` | `result`: allowed, denied; `access` | They answer it |
 

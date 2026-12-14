@@ -64,6 +64,7 @@ export type EventName =
   // Agents
   | "agent-app-pick"
   | "agent-copy"
+  | "agent-open-app"
   | "agent-connect-started"
   | "agent-connect-finished"
   // The installed app and errors
