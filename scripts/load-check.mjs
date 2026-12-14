@@ -415,7 +415,7 @@ async function run() {
     ["terms", "/terms"],
     ["privacy", "/privacy"],
     ["agents", "/agents"],
-    ["leaderboard", "/leaderboard"],
+    // ["leaderboard", "/leaderboard"], // paused while LEADERBOARD is false (app/lib/features.ts)
     ["connect", "/connect?request=test"],
     ["unsubscribe", "/unsubscribe?u=1&t=test"],
     ["portfolio", "/portfolio"],
@@ -436,7 +436,7 @@ async function run() {
     ["terms", "/terms"],
     ["privacy", "/privacy"],
     ["agents", "/agents"],
-    ["leaderboard", "/leaderboard"],
+    // ["leaderboard", "/leaderboard"], // paused while LEADERBOARD is false (app/lib/features.ts)
     ["connect", "/connect?request=test"],
     ["settings", "/settings"],
   ];

@@ -2,6 +2,7 @@ import { AGENT_PROMPT } from "@/app/lib/agent/connect";
 import { AgentsCard, ConnectCard, LeaderboardCard } from "../../lib/agents";
 import { ogImage } from "../../lib/render";
 import { DAY } from "../../lib/theme";
+import { LEADERBOARD } from "@/app/lib/features";
 
 /** None of these cards show live figures, so a day's cache is plenty. */
 const DAY_SECONDS = 24 * 3600;
@@ -12,7 +13,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ name: s
   const { name } = await params;
   const card =
     name === "connect" ? <ConnectCard t={DAY} />
-    : name === "leaderboard" ? <LeaderboardCard t={DAY} />
+    : name === "leaderboard" && LEADERBOARD ? <LeaderboardCard t={DAY} />
     : <AgentsCard t={DAY} firstLine={AGENT_PROMPT.split("\n")[0]} />;
   return ogImage(card, DAY_SECONDS);
 }

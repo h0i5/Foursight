@@ -2,12 +2,15 @@ import { Check } from "lucide-react";
 import { AppTile, FoursightTile } from "@/app/components/agents/AppTile";
 import { appNamed } from "@/app/lib/agent/apps";
 import { TOOL_GROUPS } from "@/app/lib/agent/connect";
+import { LEADERBOARD } from "@/app/lib/features";
 
 const claude = appNamed("Claude")!;
 const chatgpt = appNamed("ChatGPT")!;
 
 const SUMMARY: Record<string, string> = {
-  Read: "Your holdings, orders, prices, charts, company data and the leaderboard.",
+  Read: LEADERBOARD
+    ? "Your holdings, orders, prices, charts, company data and the leaderboard."
+    : "Your holdings, orders, prices, charts and company data.",
   Trade: "Buy or sell at market, cancel queued orders, watch stocks.",
 };
 

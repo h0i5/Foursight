@@ -8,6 +8,7 @@ import { titleCase } from "../text";
 import { INDICES } from "../indices";
 import { marketStatus } from "../market-hours";
 import { ACCOUNT_MCP_URL } from "./connect";
+import { LEADERBOARD } from "../features";
 import { AUTHOR_URL, DESCRIPTION, GITHUB_URL, SITE_NAME, SITE_URL, TAGLINE, absolute } from "../site";
 import {
   allListings,
@@ -110,7 +111,7 @@ export function llmsTxt(): string {
     "",
     `- [MCP server](${MCP_URL}): read-only tools for NSE quotes, price history, index levels, top movers, the market map by sector, company data (key stats, results, filings, shareholding, peers, delivery, insider trades, bulk and block deals) and stock search, over Streamable HTTP with no sign-in`,
     `- [Foursight for agents](${absolute("/agents")}): connect an AI app to a person's own practice account. Account MCP server: ${ACCOUNT_MCP_URL} (Streamable HTTP, OAuth sign-in, read or read and trade). Personal API keys work too.`,
-    `- [Leaderboard](${absolute("/leaderboard")}): this week's and this month's best returns`,
+    ...(LEADERBOARD ? [`- [Leaderboard](${absolute("/leaderboard")}): this week's and this month's best returns`] : []),
     `- [Agent search](${absolute("/.well-known/search?q=reliance")}): \`GET /.well-known/search?q={query}\` returns matching stocks and indices as Markdown`,
     `- [Agent skill](${absolute("/.well-known/agent-skills/foursight/SKILL.md")}): how to look up Indian stock prices with Foursight`,
     `- [Full reference](${absolute("/llms-full.txt")}): everything on this page plus the FAQ and how trading works`,

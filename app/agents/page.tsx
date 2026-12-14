@@ -14,6 +14,7 @@ import { ConnectSteps } from "./ConnectSteps";
 import { PointerField } from "./PointerField";
 import { PromptCard } from "./PromptCard";
 import { ChipLink } from "./ChipLink";
+import { LEADERBOARD } from "@/app/lib/features";
 import { ToolCards } from "./ToolCards";
 import { TrustCards } from "./TrustCards";
 
@@ -185,11 +186,13 @@ export default function Agents() {
 
       <Block title="Your account, your call" className="max-w-3xl">
         <TrustCards />
-        <div className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm font-semibold">
-          <Link href="/leaderboard" className="hit inline-flex items-center gap-1.5 text-brand hover:underline underline-offset-4">
-            See the leaderboard <HoverArrow className="size-3.5" />
-          </Link>
-        </div>
+        {LEADERBOARD && (
+          <div className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm font-semibold">
+            <Link href="/leaderboard" className="hit inline-flex items-center gap-1.5 text-brand hover:underline underline-offset-4">
+              See the leaderboard <HoverArrow className="size-3.5" />
+            </Link>
+          </div>
+        )}
       </Block>
 
       <Block title="Questions">
