@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { getMarketMap, type MapSector, type MapStock, type MapUniverse, type MarketMap as MapData } from "@/app/lib/api";
 import { croreCap, pct, price } from "@/app/lib/format";
@@ -9,13 +9,10 @@ import { squarify, tileTone, type Rect } from "@/app/lib/treemap";
 import { track } from "@/app/lib/analytics";
 import { Segmented } from "@/app/components/ds/Segmented";
 import { Skeleton } from "@/app/components/ds/Skeleton";
+import { PhoneMap, PhoneMapSkeleton } from "./PhoneMap";
 
 /** The map's height on larger screens. The skeleton holds exactly this. */
 const MAP_H = 480;
-/** Sector rows a phone shows before "Show all sectors". The skeleton holds exactly this many. */
-const PHONE_ROWS = 8;
-/** A phone's opened sector: its own small map. */
-const MINI_H = 220;
 const GAP = 2;
 const HEAD = 22;
 
@@ -185,104 +182,6 @@ function Treemap({ sectors }: { sectors: MapSector[] }) {
   );
 }
 
-/** One sector on a phone: its own small map of tiles. */
-function MiniMap({ sector }: { sector: MapSector }) {
-  const [ref, w] = useWidth<HTMLDivElement>();
-  const tiles = useMemo(() => {
-    if (!w) return [];
-    const r = squarify(sector.stocks.map((s) => s.cap), { x: 0, y: 0, w, h: MINI_H });
-    return sector.stocks.map((stock, i) => ({ stock, r: r[i] }));
-  }, [sector, w]);
-  return (
-    <div ref={ref} className="relative mb-3" style={{ height: MINI_H }}>
-      {tiles.map((p) => (
-        <Tile key={p.stock.symbol} p={p} onPick={() => track("map-stock-open")} />
-      ))}
-    </div>
-  );
-}
-
-const ROW = "flex items-center gap-3 h-16 -mx-3 px-3";
-
-/** Phones: sectors as a list, biggest first. Tapping one opens its stocks as a small map. */
-function SectorList({ sectors }: { sectors: MapSector[] }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
-  const rows = all ? sectors : sectors.slice(0, PHONE_ROWS);
-  return (
-    <div className="md:hidden">
-      {rows.map((s) => {
-        const on = open === s.name;
-        return (
-          <div key={s.name}>
-            <button
-              type="button"
-              aria-expanded={on}
-              onClick={() => {
-                setOpen(on ? null : s.name);
-                if (!on) track("map-sector-open");
-              }}
-              className={cn(ROW, "row-hover w-[calc(100%+1.5rem)] text-left")}
-            >
-              <Swatch changePct={s.changePct} />
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold truncate">{s.name}</span>
-                <span className="block text-sm text-muted-foreground">
-                  {s.stocks.length} {s.stocks.length === 1 ? "stock" : "stocks"}
-                </span>
-              </span>
-              <span className={cn("num font-semibold", tone(s.changePct))}>{pct(s.changePct)}</span>
-              <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform motion-reduce:transition-none", on && "rotate-180")} />
-            </button>
-            {on && <MiniMap sector={s} />}
-          </div>
-        );
-      })}
-      {sectors.length > PHONE_ROWS ? (
-        <button type="button" onClick={() => setAll((a) => !a)} className="hit mt-2 h-11 text-sm font-semibold text-brand">
-          {all ? "Show fewer" : `Show all ${sectors.length} sectors`}
-        </button>
-      ) : (
-        <div aria-hidden className="mt-2 h-11" />
-      )}
-    </div>
-  );
-}
-
-/** A sector's colour on the phone list, the same scale as the map's tiles. */
-function Swatch({ changePct }: { changePct: number }) {
-  const { t, up } = tileTone(changePct);
-  return (
-    <span
-      aria-hidden
-      className="map-tile h-10 w-10 shrink-0 rounded-xl"
-      style={{ ["--t" as string]: t, ["--map-hue" as string]: up === null ? undefined : up ? "var(--positive)" : "var(--negative)" }}
-    />
-  );
-}
-
-function SectorListSkeleton() {
-  return (
-    <div aria-hidden className="md:hidden">
-      {Array.from({ length: PHONE_ROWS }, (_, i) => (
-        <div key={i} className={ROW}>
-          <span className="h-10 w-10 shrink-0 rounded-xl bg-muted animate-pulse" />
-          <span className="min-w-0 flex-1">
-            <span className="block leading-6">
-              <span className="inline-block align-middle h-[0.75em] w-28 animate-pulse rounded-full bg-muted" />
-            </span>
-            <span className="block text-sm">
-              <span className="inline-block align-middle h-[0.75em] w-16 animate-pulse rounded-full bg-muted" />
-            </span>
-          </span>
-          <span className="inline-block h-[0.75em] w-14 animate-pulse rounded-full bg-muted" />
-        </div>
-      ))}
-      <div className="mt-2 h-11" />
-    </div>
-  );
-}
-
 /**
  * Today's market at a glance on Explore: Nifty 50, 100 or 500, grouped by sector, sized by
  * market cap and coloured by today's change. Hidden when the map can't be loaded at all.
@@ -327,14 +226,14 @@ export function MarketMap({ className }: { className?: string }) {
       </div>
       {data ? (
         <>
-          {/* Keyed by index, so a switch starts with every sector closed. */}
+          {/* Keyed by index, so a switch starts on all sectors. */}
           <Treemap key={`map-${universe}`} sectors={data.sectors} />
-          <SectorList key={`list-${universe}`} sectors={data.sectors} />
+          <PhoneMap key={`phone-${universe}`} sectors={data.sectors} />
         </>
       ) : (
         <>
           <div aria-hidden className="hidden md:block animate-pulse rounded-2xl bg-muted" style={{ height: MAP_H }} />
-          <SectorListSkeleton />
+          <PhoneMapSkeleton />
         </>
       )}
     </section>
