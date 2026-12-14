@@ -33,6 +33,7 @@ jobs:
         env:
           VARIANTS: base,norise,willchange,nofilter
           RUNS: "3"
+          SHEETS: "1"
         run: |
           cp "$GITHUB_WORKSPACE/scripts/logo-jitter-probe.mjs" .
           node logo-jitter-probe.mjs http://localhost:3000 out

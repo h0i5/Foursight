@@ -33,14 +33,16 @@ for (const prof of PROFILES) {
   for (const v of VARIANTS) {
     for (let run = 0; run < RUNS; run++) {
       const ctx = await browser.newContext({ viewport: prof.viewport, deviceScaleFactor: prof.dpr, isMobile: prof.mobile, hasTouch: prof.mobile });
-      await ctx.addInitScript((css) => {
+      await ctx.addInitScript(() => {
         try { localStorage.setItem("theme", "dark"); } catch {}
-        if (css) {
-          const s = document.createElement("style");
-          s.textContent = css;
-          document.documentElement.appendChild(s);
-        }
-      }, CSS[v]);
+      });
+      if (CSS[v]) {
+        await ctx.route(/\/agents$/, async (route) => {
+          const resp = await route.fetch();
+          const html = (await resp.text()).replace("</head>", `<style data-probe>${CSS[v]}</style></head>`);
+          await route.fulfill({ response: resp, body: html });
+        });
+      }
       await ctx.route(/\/_vercel\/|google\.com|gstatic\.com|challenges\.cloudflare\.com|umami/, (r) => r.abort());
       const page = await ctx.newPage();
       const cdp = await ctx.newCDPSession(page);
@@ -61,11 +63,16 @@ for (const prof of PROFILES) {
         const trace = JSON.parse(buf.toString());
         const events = trace.traceEvents || trace;
         const anim = events.filter((e) => e.name === "Animation" && e.args?.data && ("compositeFailed" in e.args.data || "unsupportedProperties" in e.args.data));
+        const who = new Map();
+        for (const e of events.filter((e) => e.name === "Animation" && e.args?.data?.name !== undefined || (e.name === "Animation" && e.args?.data?.nodeName))) {
+          const d = e.args.data;
+          who.set(e.id2?.local ?? e.id, `${d.name ?? ""} on ${d.nodeName ?? ""} ${d.displayName ?? ""}`);
+        }
         const seen = new Map();
         for (const e of anim) {
           const d = e.args.data;
           const k = `${e.id2?.local ?? e.id ?? ""}|${d.id ?? ""}|${d.nodeName ?? ""}|${d.name ?? ""}`;
-          if (!seen.has(k) || d.compositeFailed) seen.set(k, { key: k, compositeFailed: d.compositeFailed, unsupported: d.unsupportedProperties });
+          if (!seen.has(k) || d.compositeFailed) seen.set(k, { key: k, who: who.get(e.id2?.local ?? e.id), compositeFailed: d.compositeFailed, unsupported: d.unsupportedProperties });
         }
         const failed = [...seen.values()].filter((x) => x.compositeFailed);
         console.log(`[${prof.name} ${v}] animations seen with composite info: ${seen.size}, not composited: ${failed.length}`);
@@ -84,9 +91,11 @@ for (const prof of PROFILES) {
         return { x: r.x, y: r.y, w: r.width, h: r.height };
       });
       await ctx.close();
-      const d = prof.dpr;
+      const first = frames[0] && PNG.sync.read(Buffer.from(frames[0].data, "base64"));
+      const d = first ? first.width / prof.viewport.width : prof.dpr;
       const pad = rect.w * 0.25;
       const box = { x0: Math.floor((rect.x - pad) * d), y0: Math.floor((rect.y - pad) * d), x1: Math.ceil((rect.x + rect.w + pad) * d), y1: Math.ceil((rect.y + rect.h + pad) * d) };
+      const crops = [];
       const series = [];
       let saved = 0;
       for (const f of frames) {
@@ -105,14 +114,14 @@ for (const prof of PROFILES) {
             }
           }
         }
-        if (n < 30) continue;
+        if (n < 20) continue;
         series.push({ t: f.t, cx: (minx + maxx) / 2 / d, cy: (miny + maxy) / 2 / d, w: (maxx - minx + 1) / d, h: (maxy - miny + 1) / d });
         if (run === 0 && saved < 60) {
           // Crop of each frame for a contact sheet.
           const cw = box.x1 - box.x0, ch = box.y1 - box.y0;
           const crop = new PNG({ width: cw, height: ch });
           PNG.bitblt(png, crop, Math.max(0, box.x0), Math.max(0, box.y0), Math.min(cw, png.width - box.x0), Math.min(ch, png.height - box.y0), 0, 0);
-          fs.writeFileSync(`${OUT}/${prof.name}-${v}-${String(saved).padStart(2, "0")}.png`, PNG.sync.write(crop));
+          crops.push(crop);
           saved++;
         }
       }
@@ -121,6 +130,13 @@ for (const prof of PROFILES) {
         if (last) fs.writeFileSync(`${OUT}/${prof.name}-${v}-last.png`, Buffer.from(last.data, "base64"));
         const png = last && PNG.sync.read(Buffer.from(last.data, "base64"));
         console.log(`[${prof.name} ${v}] frame ${png?.width}x${png?.height}, tile css rect ${JSON.stringify(rect)}, box ${JSON.stringify(box)}`);
+      }
+      if (run === 0 && crops.length && process.env.SHEETS) {
+        // Contact sheet of the first frames, printed into the log (artifacts can't be fetched here).
+        const cols = 10, cw = crops[0].width, ch = crops[0].height, rows = Math.ceil(Math.min(crops.length, 40) / cols);
+        const sheet = new PNG({ width: cw * cols, height: ch * rows });
+        crops.slice(0, 40).forEach((c, i) => PNG.bitblt(c, sheet, 0, 0, cw, ch, (i % cols) * cw, Math.floor(i / cols) * ch));
+        console.log(`sheet-png ${prof.name}-${v} ${PNG.sync.write(sheet).toString("base64")}`);
       }
       if (!series.length) {
         console.log(`[${prof.name} ${v} run ${run}] no tile frames found (frames: ${frames.length})`);
