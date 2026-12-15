@@ -22,6 +22,7 @@ import { PixelHills } from "@/app/components/landing/pixel";
 import { marketOpen } from "@/app/components/landing/market";
 import {
   getCandles,
+  getDayLine,
   getIndices,
   getMarketCapLeaders,
   getMovers,
@@ -66,9 +67,11 @@ function useLive() {
           .then((pts) => alive && setDays((d) => ({ ...d, [x.id]: pts })))
           .catch(() => alive && setDays((d) => ({ ...d, [x.id]: d[x.id] ?? [] }))),
       );
-      getCandles(HILLS_SYMBOL)
-        .then((c) => alive && setHills(c["1D"].length > 8 ? c["1D"] : c["1W"]))
+      getDayLine(HILLS_SYMBOL, 9)
+        .then((pts) => alive && setHills(pts))
         .catch(() => {});
+      // Movers don't depend on the leaders, so both are asked for at once.
+      const moversP = getMovers(10).catch(() => null);
       const lead = await getMarketCapLeaders().catch(() => [] as MarketCapRow[]);
       if (!alive) return;
       setLeaders(lead);
@@ -78,7 +81,7 @@ function useLive() {
           .then(([quote, candles]) => alive && setHero({ quote, candles, name: titleCase(top.name) }))
           .catch(() => {});
       }
-      const m = await getMovers(10).catch(() => null);
+      const m = await moversP;
       if (!alive) return;
       setMoversDown(!m);
       if (!m) return setMovers((x) => x ?? []);
@@ -87,8 +90,8 @@ function useLive() {
       const five = [...all].sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct)).slice(0, 5);
       setMovers(five);
       five.forEach((f) =>
-        getCandles(f.symbol)
-          .then((c) => alive && setSparks((s) => ({ ...s, [f.symbol]: c["1D"].length > 1 ? c["1D"] : c["1W"] })))
+        getDayLine(f.symbol)
+          .then((pts) => alive && setSparks((s) => ({ ...s, [f.symbol]: pts })))
           .catch(() => alive && setSparks((s) => ({ ...s, [f.symbol]: s[f.symbol] ?? [] })))
       );
     }
