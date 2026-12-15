@@ -17,6 +17,14 @@ export default defineConfig([
       // Apostrophes in JSX text render fine in React 19. Escaping them as &apos; only makes
       // copy harder to edit, so this stylistic rule is off.
       "react/no-unescaped-entities": "off",
+      // Hover hints use our Tooltip, never the browser's own title tooltip.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='title']",
+          message: "Use <Tooltip> from app/components/ds/Tooltip.tsx instead of a title attribute.",
+        },
+      ],
     },
   },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "public/vendor/**"]),

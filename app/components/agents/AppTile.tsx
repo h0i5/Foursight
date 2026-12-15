@@ -2,15 +2,28 @@ import type { CSSProperties } from "react";
 import type { AgentApp } from "@/app/lib/agent/apps";
 import { LOGO_RADIUS, LogoMark } from "@/app/components/ds/Logo";
 import { cn } from "@/app/lib/utils";
+import { Tooltip } from "@/app/components/ds/Tooltip";
 
 /** An app's mark on a rounded tile, the way app icons sit on a home screen. */
-export function AppTile({ app, size = 48, className, style }: { app: AgentApp; size?: number; className?: string; style?: CSSProperties }) {
+export function AppTile({
+  app,
+  size = 48,
+  className,
+  style,
+  named = true,
+}: {
+  app: AgentApp;
+  size?: number;
+  className?: string;
+  style?: CSSProperties;
+  /** Show the app's name in a tooltip. Off where the name is already written beside it. */
+  named?: boolean;
+}) {
   const { Icon } = app;
-  return (
+  const tile = (
     <span
       className={cn("app-tile grid shrink-0 place-items-center", className)}
       style={{ width: size, height: size, borderRadius: size * LOGO_RADIUS, ...style }}
-      title={app.name}
     >
       <Icon
         aria-hidden
@@ -18,6 +31,13 @@ export function AppTile({ app, size = 48, className, style }: { app: AgentApp; s
         className={app.color === "ink" ? "text-foreground" : undefined}
       />
     </span>
+  );
+  return named ? (
+    <Tooltip content={app.name} describe={false}>
+      {tile}
+    </Tooltip>
+  ) : (
+    tile
   );
 }
 

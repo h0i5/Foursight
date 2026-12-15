@@ -3,6 +3,7 @@ import { AppTile, FoursightTile } from "@/app/components/agents/AppTile";
 import { appNamed } from "@/app/lib/agent/apps";
 import { TOOL_GROUPS } from "@/app/lib/agent/connect";
 import { LEADERBOARD } from "@/app/lib/features";
+import { Tooltip } from "@/app/components/ds/Tooltip";
 
 const claude = appNamed("Claude")!;
 const chatgpt = appNamed("ChatGPT")!;
@@ -87,9 +88,9 @@ export function ToolCards() {
               <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{SUMMARY[g.title]}</p>
               <ul className="mt-4 flex flex-wrap gap-1.5">
                 {g.tools.map(([name, what]) => (
-                  <li key={name} title={what} className="rounded-lg bg-background px-2 py-1 font-mono text-[11.5px] shadow-[0_0_0_1px_rgb(var(--border))]">
-                    {name}
-                  </li>
+                  <Tooltip key={name} content={what}>
+                    <li className="rounded-lg bg-background px-2 py-1 font-mono text-[11.5px] shadow-[0_0_0_1px_rgb(var(--border))]">{name}</li>
+                  </Tooltip>
                 ))}
               </ul>
             </div>
