@@ -178,7 +178,6 @@ async function shoot() {
     ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
     ["explore", "/stocks", true, ["desktop"]],
     ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
     ["agents", "/agents", false, ["desktop"]],
   ];
   const DEVICES = {

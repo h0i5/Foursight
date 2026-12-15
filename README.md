@@ -17,7 +17,7 @@ Foursight is free and open source. No real money goes in or out, and no card is 
 - **Trade charges:** the order form estimates the taxes and fees the same delivery trade would cost at a real broker.
 - **Portfolio:** holdings, cash, day's and overall P&L, realised profit and order history. Stock splits and bonus issues are applied on the ex-date.
 - **Stock pages:** price charts, key stats, quarterly results, exchange filings, shareholding, peers, delivery, insider trades, and bulk and block deals for over 2,000 NSE stocks.
-- **Explore:** every listed stock in one place, with the day's biggest gainers and losers.
+- **Explore:** every listed stock in one place, with a market map by sector and the day's biggest gainers and losers.
 - **Indices:** live levels and charts for the Nifty 50, Sensex, Bank Nifty, Fin Nifty and Nifty Midcap Select.
 - **Watchlists:** follow stocks you don't hold yet.
 - **Mobile:** installs to the home screen as an app, in light or dark.
