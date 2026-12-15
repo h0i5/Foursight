@@ -471,9 +471,6 @@ function Market({ live }: { live: Live }) {
             <p className="py-8 text-muted-foreground">Prices aren&apos;t loading right now. Try again in a minute.</p>
           )}
         </div>
-        <LinkButton href="/stocks" variant="secondary" size="lg" className="mt-10 px-7" onClick={() => track("cta-click", { place: "market", target: "explore" })}>
-          Explore the market <HoverArrow />
-        </LinkButton>
       </Wrap>
     </section>
   );
