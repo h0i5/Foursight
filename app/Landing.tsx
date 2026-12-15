@@ -267,8 +267,8 @@ function PortfolioCard({ live, className }: { live: Live; className?: string }) 
             <div className="text-sm text-muted-foreground">Your portfolio</div>
             {picks.length ? (
               <>
-                <div className="num text-[32px] md:text-[40px] font-semibold tracking-tight mt-1">{rupees(cash + value)}</div>
-                <Change change={value - cost} changePct={cost ? ((value - cost) / cost) * 100 : 0} suffix="all time" className="text-sm block mt-2" />
+                <div className="num text-[32px] md:text-[40px] leading-none font-semibold tracking-tight mt-2">{rupees(cash + value)}</div>
+                <Change change={value - cost} changePct={cost ? ((value - cost) / cost) * 100 : 0} suffix="all time" className="text-sm block mt-3" />
                 <div className="flex h-2 gap-0.5 mt-6">
                   {holdings.map((h, i) => (
                     <div key={h.symbol} style={{ flex: h.ltp * h.qty, background: ["#037a68", "#7048e8", "#e8590c"][i] }} />
@@ -572,9 +572,9 @@ function Tour({ live }: { live: Live }) {
   return (
     <section className="py-20 md:py-28">
       <Wrap>
-        <H2 className="max-w-xl [text-wrap:balance]">Buy it, watch it, see how it did</H2>
-        <div className="mt-12 grid gap-4 md:grid-cols-2 items-stretch">
-          <div className={cn(CARD, "flex flex-col justify-center")}>
+        <H2 className="[text-wrap:balance]">Buy it, watch it, see how it did</H2>
+        <div className="mt-12 grid gap-4 md:grid-cols-2 items-start">
+          <div className={CARD}>
             <TicketCard live={live} className="max-w-none" />
           </div>
           <div className={CARD}>
