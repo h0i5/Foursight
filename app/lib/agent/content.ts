@@ -8,6 +8,7 @@ import { titleCase } from "../text";
 import { INDICES } from "../indices";
 import { marketStatus } from "../market-hours";
 import { ACCOUNT_MCP_URL } from "./connect";
+import { LEADERBOARD } from "../features";
 import { AUTHOR_URL, DESCRIPTION, GITHUB_URL, SITE_NAME, SITE_URL, TAGLINE, absolute } from "../site";
 import {
   allListings,
@@ -82,7 +83,7 @@ const FEATURES = [
 const PAGES: [string, string, string][] = [
   ["Home", "/", "What Foursight is and the market right now"],
   ["Explore NSE stocks", "/stocks", "Every stock Foursight lists, by symbol"],
-  ["Top movers", "/topmovers", "Today's biggest gainers and losers on the NSE"],
+  ["Top movers", "/stocks#movers", "Today's biggest gainers and losers on the NSE, by company size"],
   ...INDICES.map((i): [string, string, string] => [i.name, `/indices/${i.slug}`, `Live ${i.full} level and chart`]),
   ["Sign up", "/signup", `Open a free account with ${START_CASH} of practice money`],
   ["Credits", "/credits", "Data sources and open-source credits"],
@@ -110,7 +111,7 @@ export function llmsTxt(): string {
     "",
     `- [MCP server](${MCP_URL}): read-only tools for NSE quotes, price history, index levels, top movers, the market map by sector, company data (key stats, results, filings, shareholding, peers, delivery, insider trades, bulk and block deals) and stock search, over Streamable HTTP with no sign-in`,
     `- [Foursight for agents](${absolute("/agents")}): connect an AI app to a person's own practice account. Account MCP server: ${ACCOUNT_MCP_URL} (Streamable HTTP, OAuth sign-in, read or read and trade). Personal API keys work too.`,
-    `- [Leaderboard](${absolute("/leaderboard")}): this week's and this month's best returns`,
+    ...(LEADERBOARD ? [`- [Leaderboard](${absolute("/leaderboard")}): this week's and this month's best returns`] : []),
     `- [Agent search](${absolute("/.well-known/search?q=reliance")}): \`GET /.well-known/search?q={query}\` returns matching stocks and indices as Markdown`,
     `- [Agent skill](${absolute("/.well-known/agent-skills/foursight/SKILL.md")}): how to look up Indian stock prices with Foursight`,
     `- [Full reference](${absolute("/llms-full.txt")}): everything on this page plus the FAQ and how trading works`,
@@ -164,7 +165,7 @@ export function llmsFullTxt(): string {
     `- MCP server: ${MCP_URL} (Streamable HTTP, JSON responses, no sign-in). Server card: ${absolute("/.well-known/mcp/server-card.json")}`,
     "- Tools: search_stocks, get_quote, get_quotes, get_price_history, get_key_stats, get_results, get_filings, get_shareholding, get_peers, get_delivery, get_insider_trades, get_large_deals, get_indices, get_top_movers, get_market_map, get_market_status. All are read-only.",
     `- Account MCP server: ${ACCOUNT_MCP_URL} (Streamable HTTP, MCP 2026-07-28 and 2025 revisions, OAuth 2.1 with PKCE). It acts on the signed-in person's own practice account: portfolio, orders, watchlist and, with the trade permission, placing and cancelling orders. Orders it places are marked with the app's name. How to connect: ${absolute("/agents")}`,
-    "- Account MCP tools: get_account, get_portfolio, get_orders, get_pending_orders, get_watchlist, get_leaderboard and the market tools above. With the trade permission: place_order, cancel_pending_order, confirm_order, add_to_watchlist, remove_from_watchlist.",
+    `- Account MCP tools: get_account, get_portfolio, get_orders, get_pending_orders, get_watchlist${LEADERBOARD ? ", get_leaderboard" : ""} and the market tools above. With the trade permission: place_order, cancel_pending_order, confirm_order, add_to_watchlist, remove_from_watchlist.`,
     "- Personal API keys (made in Settings) work as a Bearer token on the account API and the account MCP server. Apps and keys can place 20 orders a minute and 200 a day.",
     `- Agent search: ${SEARCH_URL}`,
     `- API catalog: ${absolute("/.well-known/api-catalog")}`,
@@ -348,7 +349,7 @@ async function home(): Promise<MarkdownPage> {
         "",
         ABOUT,
         "",
-        `${link(`Start with ${START_CASH}`, "/signup")} · ${link("Explore stocks", "/stocks")} · ${link("Top movers", "/topmovers")}`,
+        `${link(`Start with ${START_CASH}`, "/signup")} · ${link("Explore stocks", "/stocks")} · ${link("Top movers", "/stocks#movers")}`,
         "",
         "## What you can do",
         "",
@@ -505,7 +506,7 @@ async function topMovers(): Promise<MarkdownPage> {
   return {
     status: 200,
     body:
-      frontMatter("Top movers on the NSE today", "/topmovers", "Today's biggest large-cap gainers, losers and most-traded stocks on the NSE.") +
+      frontMatter("Top movers on the NSE today", "/stocks#movers", "Today's biggest large-cap gainers, losers and most-traded stocks on the NSE.") +
       [
         "# Top movers on the NSE today",
         "",

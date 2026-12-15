@@ -233,7 +233,7 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
               })}
             </Section>
             {movers && (
-              <Section title="Moving today" action="See all" href="/topmovers">
+              <Section title="Moving today" action="See all" href="/stocks#movers">
                 {[...movers.gainers.slice(0, 3), ...movers.losers.slice(0, 3)].map((m) => (
                   <StockRow key={m.symbol} {...m} />
                 ))}

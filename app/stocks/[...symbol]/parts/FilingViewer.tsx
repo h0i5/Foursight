@@ -3,13 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Check, ChevronLeft, Copy, Minus, Plus, X } from "lucide-react";
 import type { Filing } from "@/app/lib/api";
-import { appNamed } from "@/app/lib/agent/apps";
+import { appNamed, CHAT_LINKS } from "@/app/lib/agent/apps";
 import { AppMark } from "@/app/components/agents/AppTile";
 import { track } from "@/app/lib/analytics";
 import { drawPage, openFiling, type PdfDoc } from "@/app/lib/pdf";
 import { cn } from "@/app/lib/utils";
 import { useSheetMotion } from "@/app/components/ds/sheet-motion";
 import { filedWhen } from "./Filings";
+import { Tooltip } from "@/app/components/ds/Tooltip";
 
 export const pagesLabel = (n?: number | null) => (n ? `${n} ${n === 1 ? "page" : "pages"}` : null);
 
@@ -89,8 +90,8 @@ export function promptFor(f: Filing, symbol: string) {
 // Claude and ChatGPT open with the prompt typed in. Gemini can't take one in its link, so the
 // prompt is copied first for every app.
 const AI_APPS = [
-  { name: "Claude", href: (q: string) => `https://claude.ai/new?q=${encodeURIComponent(q)}` },
-  { name: "ChatGPT", href: (q: string) => `https://chatgpt.com/?q=${encodeURIComponent(q)}` },
+  { name: "Claude", href: CHAT_LINKS.Claude },
+  { name: "ChatGPT", href: CHAT_LINKS.ChatGPT },
   { name: "Gemini", href: () => "https://gemini.google.com/app" },
 ];
 
@@ -282,9 +283,11 @@ export function FilingViewer({ f, symbol, open, onClose, onHidden }: { f: Filing
         </div>
         {f.url && <AskAI f={f} symbol={symbol} wide={wide} />}
         {f.url && (
-          <a href={f.url} target="_blank" rel="noopener noreferrer" aria-label="Open on NSE" title="Open on NSE" className={iconBtn}>
-            <ArrowUpRight className="h-5 w-5" strokeWidth={1.75} />
-          </a>
+          <Tooltip content="Open on NSE" describe={false} side="bottom">
+            <a href={f.url} target="_blank" rel="noopener noreferrer" aria-label="Open on NSE" className={iconBtn}>
+              <ArrowUpRight className="h-5 w-5" strokeWidth={1.75} />
+            </a>
+          </Tooltip>
         )}
       </div>
 

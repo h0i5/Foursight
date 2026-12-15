@@ -405,7 +405,6 @@ async function run() {
   const PUBLIC = [
     ["landing", "/"],
     ["explore", "/stocks"],
-    ["topmovers", "/topmovers"],
     ["stock", "/stocks/RELIANCE"],
     ["index", "/indices/nifty-50"],
     ["search", "/search"],
@@ -415,7 +414,7 @@ async function run() {
     ["terms", "/terms"],
     ["privacy", "/privacy"],
     ["agents", "/agents"],
-    ["leaderboard", "/leaderboard"],
+    // ["leaderboard", "/leaderboard"], // paused while LEADERBOARD is false (app/lib/features.ts)
     ["connect", "/connect?request=test"],
     ["unsubscribe", "/unsubscribe?u=1&t=test"],
     ["portfolio", "/portfolio"],
@@ -428,7 +427,6 @@ async function run() {
     ["orders", "/portfolio/orders"],
     ["watchlist", "/watchlist"],
     ["explore", "/stocks"],
-    ["topmovers", "/topmovers"],
     ["stock", "/stocks/RELIANCE"],
     ["index", "/indices/nifty-50"],
     ["search", "/search"],
@@ -436,7 +434,7 @@ async function run() {
     ["terms", "/terms"],
     ["privacy", "/privacy"],
     ["agents", "/agents"],
-    ["leaderboard", "/leaderboard"],
+    // ["leaderboard", "/leaderboard"], // paused while LEADERBOARD is false (app/lib/features.ts)
     ["connect", "/connect?request=test"],
     ["settings", "/settings"],
   ];

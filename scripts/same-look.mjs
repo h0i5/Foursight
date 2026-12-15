@@ -24,7 +24,6 @@ fs.mkdirSync(OUT, { recursive: true });
 const PAGES = [
   ["landing", "/"],
   ["explore", "/stocks"],
-  ["topmovers", "/topmovers"],
   ["stock", "/stocks/RELIANCE"],
   ["unknown-stock", "/stocks/NOTASTOCK"],
   ["search", "/search"],
@@ -35,6 +34,8 @@ const PAGES = [
   ["credits", "/credits"],
   ["terms", "/terms"],
   ["privacy", "/privacy"],
+  ["agents", "/agents"],
+  ["connect", "/connect?request=test"],
 ];
 const SIZES = [
   [390, 844],

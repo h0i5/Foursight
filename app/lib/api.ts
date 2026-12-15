@@ -166,6 +166,30 @@ export async function getCandles(symbol: string): Promise<Candles> {
   };
 }
 
+/**
+ * One range of a stock's chart as [time ms, close], from the v2 route. Sparklines use
+ * this instead of getCandles, which asks the backend for all four ranges at once.
+ */
+export async function getLine(symbol: string, range: Range): Promise<Point[]> {
+  const base = API_URL.replace(/\/api\/v1\/?$/, "/api/v2");
+  const res = await fetch(`${base}/market/candles?symbol=${encodeURIComponent(symbol)}&range=${range}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const d = (await res.json()) as { candles?: unknown[] };
+  const out: Point[] = [];
+  for (const r of d.candles ?? []) {
+    if (!Array.isArray(r) || r.length < 5) continue;
+    const t = r[0], c = r[4];
+    if (typeof t === "number" && Number.isFinite(t) && typeof c === "number" && Number.isFinite(c) && c > 0) out.push([t, c]);
+  }
+  return out;
+}
+
+/** Today's line, or the week's when today has too few points (before the open). */
+export async function getDayLine(symbol: string, min = 2): Promise<Point[]> {
+  const day = await getLine(symbol, "1D").catch(() => [] as Point[]);
+  return day.length >= min ? day : getLine(symbol, "1W");
+}
+
 export async function getMovers(size = 10): Promise<Movers> {
   const d = await post("/topmovers", { size });
   return {

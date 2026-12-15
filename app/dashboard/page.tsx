@@ -131,7 +131,7 @@ export default function DashboardPage() {
           <IndexCards indices={indices} days={indexDays} />
 
           {/* Movers */}
-          <Section title="Top movers" action="See all" href="/topmovers">
+          <Section title="Top movers" action="See all" href="/stocks#movers">
             <TextTabs
               className="mb-2"
               label="Company size"

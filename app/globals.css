@@ -672,6 +672,57 @@ form > label {
     .menu-pop, .menu-pop[data-closed] { transform: none; transition: opacity 120ms, visibility 0s linear 120ms; }
 }
 
+/* Tooltips (Tooltip.tsx): the toast's dark pill, small. Never the browser's `title`. */
+.tip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    width: max-content;
+    max-width: min(280px, calc(100vw - 16px));
+    padding: 5px 11px;
+    border-radius: 15px;
+    background: rgb(10 11 13);
+    color: rgb(255 255 255);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    text-wrap: pretty;
+    pointer-events: none;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 8px 24px -6px rgb(10 11 13 / 0.28), 0 1px 3px rgb(10 11 13 / 0.14);
+    transform-origin: bottom center;
+    transition: opacity 150ms cubic-bezier(0.32, 0.72, 0, 1), transform 200ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
+}
+.tip[data-side="bottom"] { transform-origin: top center; }
+.tip[data-closed] {
+    opacity: 0;
+    transform: translateY(3px) scale(0.96);
+    visibility: hidden;
+    transition: opacity 100ms ease-in, transform 120ms ease-in, visibility 0s linear 120ms;
+}
+.tip[data-side="bottom"][data-closed] { transform: translateY(-3px) scale(0.96); }
+.dark .tip {
+    background: rgb(34 36 42);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 24px -6px rgb(0 0 0 / 0.6);
+}
+.tip kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    margin: 0 -4px 0 6px;
+    padding: 0 4px;
+    border-radius: 5px;
+    background: rgb(255 255 255 / 0.12);
+    font: inherit;
+    font-size: 11px;
+    color: rgb(255 255 255 / 0.75);
+    vertical-align: top;
+}
+@media (prefers-reduced-motion: reduce) {
+    .tip, .tip[data-closed] { transform: none; transition: opacity 120ms, visibility 0s linear 120ms; }
+}
+
 /* ─── Glow border: a short line of light travelling round the edge ─────── */
 /* Used once, on the landing page's link to /agents. A conic gradient masked to a 1px ring
    turns with an animated angle; reduced motion leaves a plain still border. */
@@ -732,6 +783,14 @@ form > label {
   background: rgb(var(--muted));
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 28px -12px rgb(0 0 0 / 0.8);
 }
+/* Foursight's tile (FoursightTile): the logo's own tight drop (as .logo-badge) and the soft drop
+   of the app tiles, both as box shadows, so the tile scales on its own layer with no filter. */
+.foursight-tile {
+  box-shadow: 0 1px 1.5px rgb(10 11 13 / 0.18), 0 10px 24px -12px rgb(0 0 0 / 0.28);
+}
+.dark .foursight-tile {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6), 0 12px 28px -12px rgb(0 0 0 / 0.8);
+}
 /* Tiles around the /agents headline drift a few pixels. Transform only, so nothing else moves. */
 @keyframes tile-drift { 0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); } 50% { transform: translateY(-6px) rotate(var(--tilt, 0deg)); } }
 .tile-drift { transform: rotate(var(--tilt, 0deg)); animation: tile-drift 7s ease-in-out infinite; }
@@ -785,17 +844,6 @@ form > label {
 }
 
 /* The footer's large name: fills the footer's width and fades from teal into the page. */
-.footer-wordmark-box {
-  container-type: inline-size;
-}
-.footer-wordmark {
-  font-size: 23cqi;
-  background: linear-gradient(to bottom, rgb(var(--brand) / 0.85), rgb(var(--brand) / 0.08) 85%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 /* The link arrow (HoverArrow): a chevron that slides right and grows a stem while its link or
    button is hovered or focused. Only the paths move, inside a box of fixed size. */
 .hover-arrow { overflow: visible; }
@@ -944,13 +992,24 @@ html.dark .toast { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10), inset 0 0 
 /* ─── Hero lettering ──────────────────────────────────────────────────────
    The landing and agents headlines, after the Spotmarket wordmark: pressed letters
    (filters in components/landing/Lettering.tsx), extra bold first words, bold rest.
-   Cream letters in the dark. */
+   White letters in the dark. */
 .hero-letter .hl-a { font-weight: 800; }
 .hero-letter .hl-b { font-weight: 700; }
 .hero-letter { filter: url(#fs-press-light); }
-.dark .hero-letter { filter: url(#fs-press-dark); color: rgb(236 230 214); }
+.dark .hero-letter { filter: url(#fs-press-dark); color: rgb(255 255 255); }
 @media (forced-colors: active) {
   .hero-letter, .dark .hero-letter { filter: none; color: CanvasText; }
+}
+
+/* ─── App chips that are links ───────────────────────────────────────────
+   The chip deepens a little on hover and presses in, without moving on hover. */
+.chip-link > span { transition: box-shadow 150ms, transform 120ms var(--d-press, ease-out); }
+.chip-link:hover > span { box-shadow: inset 0 0 0 999px rgb(var(--foreground) / 0.06); }
+.chip-link:active > span { transform: translateY(-0.08em) scale(0.96); }
+.chip-link:focus-visible { outline: none; }
+.chip-link:focus-visible > span { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .chip-link:active > span { transform: translateY(-0.08em); }
 }
 
 /* ─── Market map tiles (Explore) ──────────────────────────────────────────
@@ -968,3 +1027,14 @@ html.dark .toast { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10), inset 0 0 
 .dark .map-tile[data-ink="2"] { color: rgb(6 20 14); }
 .map-tile .map-sub { opacity: 0.8; }
 a.map-tile:hover, a.map-tile:focus-visible { outline: 2px solid rgb(var(--foreground)); outline-offset: -2px; }
+/* Phone map: tiles play in, a little after one another; a sector opens by its tiles growing. */
+@keyframes map-in { from { opacity: 0; transform: scale(0.9); } }
+@media (prefers-reduced-motion: no-preference) {
+  .map-in { animation: map-in 420ms cubic-bezier(0.32, 0.72, 0, 1) both; animation-delay: calc(var(--i, 0) * 12ms); }
+}
+@media (prefers-reduced-motion: reduce) { .map-move { transition: none !important; } }
+.map-sector:active { outline: 2px solid rgb(var(--foreground) / 0.5); outline-offset: -2px; }
+.map-sector:focus-visible { outline: 2px solid rgb(var(--foreground)); outline-offset: -2px; }
+.map-legend {
+  background: linear-gradient(90deg, rgb(var(--negative)), color-mix(in srgb, rgb(var(--negative)) 16%, rgb(var(--muted))) 46%, rgb(var(--muted)) 50%, color-mix(in srgb, rgb(var(--positive)) 16%, rgb(var(--muted))) 54%, rgb(var(--positive)));
+}

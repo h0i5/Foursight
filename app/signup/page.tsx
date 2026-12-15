@@ -97,7 +97,7 @@ export default function SignUpPage() {
         <Field id="username" label="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
         <Field id="email" label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <Field id="password" label="Password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <TurnstileBox boxRef={turnstile.ref} />
+        <TurnstileBox turnstile={turnstile} />
         <Button type="submit" size="lg" className="w-full !mt-8" aria-busy={loading || undefined} data-acting={loading || undefined}>
           <ActionLabel phase={loading ? "busy" : "idle"}>Create account</ActionLabel>
         </Button>

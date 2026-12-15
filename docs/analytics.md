@@ -27,7 +27,7 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 
 | Event | Data | When |
 | --- | --- | --- |
-| `cta-click` | `place`: hero, try-it, closing, navbar, menu, footer, dashboard-card, stock, connect; `target`: signup, login, agents, dashboard, stock | A sign-up, sign-in, agents or dashboard button is pressed |
+| `cta-click` | `place`: hero, try-it, market, search, closing, navbar, menu, footer, dashboard-card, stock, connect; `target`: signup, login, agents, dashboard, stock, explore | A sign-up, sign-in, agents, dashboard or Explore link is pressed |
 | `faq-open` | `question`: 1–n | A landing-page question is opened |
 | `sign-in-prompt` | `for`: trade, watchlist | A signed-out visitor tries to trade or star a stock |
 | `sign-up` | `method`: password, google | An account is made, with the sign-up form or by a first Google sign-in |
@@ -59,9 +59,9 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 | `filing-ask-ai` | `app`: Claude, ChatGPT, Gemini, copy | A filing is sent to an AI app, or its prompt copied |
 | `filings-error` | none | Filings didn't load |
 | `shareholding-open` | none | The Shareholding tab is opened |
-| `movers-cap` | `cap`: large, mid, small | Top movers company size is switched |
+| `movers-cap` | `cap`: large, mid, small | The company size on Explore's movers is switched |
 | `map-universe` | `universe`: 50, 100, 500 | The Explore market map's index is switched |
-| `map-sector-open` | none | A sector on the market map is opened (zoomed on larger screens, expanded on phones) |
+| `map-sector-open` | none | A sector on the market map is opened (zoomed in, on larger screens and phones) |
 | `map-stock-open` | none | A stock tile on the market map is tapped |
 | `leaderboard-period` | `period` | The leaderboard period is switched |
 | `portfolio-view` | `view`: total, today | The portfolio return view is switched |
@@ -85,6 +85,7 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 | --- | --- | --- |
 | `agent-app-pick` | `app`: claude, chatgpt, cursor, claude-code, other | An app is picked on /agents |
 | `agent-copy` | `what`: prompt, server-address, setup-code; `app` | Something is copied on /agents |
+| `agent-open-app` | `app`: Claude, ChatGPT | A Claude or ChatGPT chip in the /agents intro is pressed, opening that app with the prompt |
 | `agent-connect-started` | `access`: read, trade (what the app asked for) | A signed-in person reaches an app's approval page |
 | `agent-connect-finished` | `result`: allowed, denied; `access` | They answer it |
 

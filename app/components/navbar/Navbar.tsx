@@ -6,7 +6,7 @@ import { openSearch, warmSearch } from "@/app/components/search/open";
 import { SearchShortcut } from "@/app/components/ds/Kbd";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bot, History, LogOut, Palette, Search, Settings, TrendingUp, User } from "lucide-react";
+import { Bot, History, LogOut, Palette, Search, Settings, User } from "lucide-react";
 import { appNamed } from "@/app/lib/agent/apps";
 import { AppMark } from "@/app/components/agents/AppTile";
 import { ThemeSwitch, ThemeToggle } from "@/app/components/theme/ThemeToggle";
@@ -28,7 +28,7 @@ export const NAV = [
 ];
 
 export function isActive(pathname: string, href: string) {
-  if (href === "/stocks") return pathname === "/stocks" || pathname === "/topmovers";
+  if (href === "/stocks") return pathname === "/stocks";
   return pathname === href || pathname.startsWith(href + "/");
 }
 
@@ -207,10 +207,6 @@ function AccountMenu() {
           <Link role="menuitem" href="/portfolio/orders" className={item}>
             {icon(History)}
             {text("Order history", waitingCount ? `${waitingCount} waiting for the open` : undefined)}
-          </Link>
-          <Link role="menuitem" href="/topmovers" className={item}>
-            {icon(TrendingUp)}
-            {text("Top movers")}
           </Link>
           <Link role="menuitem" href="/agents" className={item} onClick={() => track("cta-click", { place: "menu", target: "agents" })}>
             {icon(Bot)}

@@ -3,7 +3,7 @@ import { HoverArrow } from "@/app/components/ds/HoverArrow";
 import type { CSSProperties } from "react";
 import { wrap } from "@/app/components/ds/Section";
 import { JsonLd } from "@/app/components/JsonLd";
-import { AppChip, AppMark, AppTile, FoursightTile } from "@/app/components/agents/AppTile";
+import { AppMark, AppTile, FoursightTile } from "@/app/components/agents/AppTile";
 import { AGENT_APPS, appNamed } from "@/app/lib/agent/apps";
 import { ACCOUNT_MCP_URL, AGENT_FAQ, AGENT_PROMPT, CLIENTS } from "@/app/lib/agent/connect";
 import { breadcrumbs, pageMeta } from "@/app/lib/seo";
@@ -13,6 +13,8 @@ import { cn } from "@/app/lib/utils";
 import { ConnectSteps } from "./ConnectSteps";
 import { PointerField } from "./PointerField";
 import { PromptCard } from "./PromptCard";
+import { ChipLink } from "./ChipLink";
+import { LEADERBOARD } from "@/app/lib/features";
 import { ToolCards } from "./ToolCards";
 import { TrustCards } from "./TrustCards";
 
@@ -136,7 +138,7 @@ export default function Agents() {
             className="rise-in mx-auto mt-6 max-w-xl text-lg md:text-xl text-muted-foreground leading-[1.8]"
             style={{ "--d": "0.28s" } as CSSProperties}
           >
-            Let <AppChip app={app("Claude")} />, <AppChip app={app("ChatGPT")} /> or any MCP app trade your practice account.
+            Let <ChipLink name="Claude" prompt={AGENT_PROMPT} />, <ChipLink name="ChatGPT" prompt={AGENT_PROMPT} /> or any MCP app trade your practice account.
           </p>
 
           <div className="relative mx-auto mt-16 max-w-2xl">
@@ -184,11 +186,13 @@ export default function Agents() {
 
       <Block title="Your account, your call" className="max-w-3xl">
         <TrustCards />
-        <div className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm font-semibold">
-          <Link href="/leaderboard" className="hit inline-flex items-center gap-1.5 text-brand hover:underline underline-offset-4">
-            See the leaderboard <HoverArrow className="size-3.5" />
-          </Link>
-        </div>
+        {LEADERBOARD && (
+          <div className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm font-semibold">
+            <Link href="/leaderboard" className="hit inline-flex items-center gap-1.5 text-brand hover:underline underline-offset-4">
+              See the leaderboard <HoverArrow className="size-3.5" />
+            </Link>
+          </div>
+        )}
       </Block>
 
       <Block title="Questions">

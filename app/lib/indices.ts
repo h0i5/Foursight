@@ -117,3 +117,10 @@ function toPoints(rows: unknown[] | undefined): Point[] {
   }
   return out.sort((a, b) => a[0] - b[0]);
 }
+
+/** A year of closing levels, for the footer's closing bars. Empty if it can't be read. */
+export async function getIndexYear(id: IndexId): Promise<Point[]> {
+  return getJson<{ candles?: unknown[] }>(`/market/indices/${id}/candles?range=1Y`)
+    .then((s) => toPoints(s.candles))
+    .catch(() => [] as Point[]);
+}

@@ -176,9 +176,9 @@ async function shoot() {
     ["dashboard", "/dashboard", true, ["desktop", "phone"]],
     ["stock", "/stocks/RELIANCE", true, ["desktop", "phone"]],
     ["index", "/indices/nifty-50", true, ["desktop", "phone"]],
-    ["topmovers", "/topmovers", true, ["desktop"]],
+    ["explore", "/stocks", true, ["desktop"]],
     ["portfolio", "/portfolio", true, ["desktop", "phone"]],
-    ["watchlist", "/watchlist", true, ["desktop"]],
+    ["agents", "/agents", false, ["desktop"]],
   ];
   const DEVICES = {
     desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, width: 1600 },

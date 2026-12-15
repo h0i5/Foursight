@@ -1,4 +1,6 @@
 /** Everything the footer links to, in one place, so the desktop and phone footers never drift. */
+import { LEADERBOARD } from "@/app/lib/features";
+
 export type FooterLink = { label: string; href: string; external?: boolean };
 export type FooterColumn = { title: string; links: FooterLink[] };
 
@@ -10,9 +12,8 @@ export const COLUMNS: FooterColumn[] = [
     title: "Markets",
     links: [
       { label: "Explore", href: "/stocks" },
-      { label: "Top movers", href: "/topmovers" },
       { label: "Nifty 50", href: "/indices/nifty-50" },
-      { label: "Leaderboard", href: "/leaderboard" },
+      ...(LEADERBOARD ? [{ label: "Leaderboard", href: "/leaderboard" }] : []),
     ],
   },
   {

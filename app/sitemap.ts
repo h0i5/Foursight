@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { symbols } from "./components/symbols";
 import { absolute } from "./lib/site";
 import { INDICES } from "./lib/indices";
+import { LEADERBOARD } from "./lib/features";
 
 // Public pages plus one page per stock. Signed-in pages are left out.
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -9,9 +10,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const pages: MetadataRoute.Sitemap = [
     { url: absolute("/"), lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: absolute("/stocks"), lastModified: now, changeFrequency: "daily", priority: 0.8 },
-    { url: absolute("/topmovers"), lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { url: absolute("/agents"), changeFrequency: "monthly", priority: 0.7 },
-    { url: absolute("/leaderboard"), lastModified: now, changeFrequency: "daily", priority: 0.6 },
+    ...(LEADERBOARD ? [{ url: absolute("/leaderboard"), lastModified: now, changeFrequency: "daily" as const, priority: 0.6 }] : []),
     { url: absolute("/signup"), changeFrequency: "yearly", priority: 0.5 },
     { url: absolute("/login"), changeFrequency: "yearly", priority: 0.3 },
     { url: absolute("/credits"), changeFrequency: "yearly", priority: 0.2 },
