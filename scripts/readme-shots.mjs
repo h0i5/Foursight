@@ -225,12 +225,12 @@ async function shoot() {
       } catch {}
       await page.waitForTimeout(3500);
       await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } });
-      const card = page.locator("div.rounded-3xl", { hasText: "Example holdings at today" }).last();
+      const card = page.locator("section", { hasText: "Buy it, watch it, see how it did" }).last();
       await card.scrollIntoViewIfNeeded();
       await page.waitForTimeout(1500);
       const png = await card.screenshot();
       const file = `${OUT}/card-${device}-${theme}.png`;
-      await sharp(png).resize({ width: device === "phone" ? 1050 : 1200 }).png().toFile(file);
+      await sharp(png).resize({ width: device === "phone" ? 780 : 1600 }).png().toFile(file);
       console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
       await ctx.close();
     }
