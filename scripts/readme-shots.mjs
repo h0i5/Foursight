@@ -171,7 +171,7 @@ async function shoot() {
   fs.mkdirSync(OUT, { recursive: true });
 
   // [name, path, signed in, devices], as the README uses them.
-  // [name, path, signed in, devices, { el: selector to shoot alone, full: whole page }]
+  // [name, path, signed in, devices, { el: selector to shoot alone, full: whole page }] (after 9:15)
   const PAGES = [
     ["landing-market", "/", false, ["desktop", "phone"], { el: "#market" }],
   ];
