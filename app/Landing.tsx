@@ -550,7 +550,10 @@ function Faq() {
 function Proof({ className }: { className?: string }) {
   return (
     <p className={cn("text-sm text-muted-foreground", className)}>
-      Free and open source.
+      Free and open source.{" "}
+      <Link href="/stocks" onClick={() => track("cta-click", { place: "hero", target: "explore" })} className="inline-flex items-center gap-1 font-medium text-foreground hover:text-brand transition-colors">
+        Look around the market first <HoverArrow />
+      </Link>
     </p>
   );
 }
