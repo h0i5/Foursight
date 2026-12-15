@@ -30,10 +30,12 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 | `cta-click` | `place`: hero, try-it, market, search, closing, navbar, menu, footer, dashboard-card, stock, connect; `target`: signup, login, agents, dashboard, stock, explore | A sign-up, sign-in, agents, dashboard or Explore link is pressed |
 | `faq-open` | `question`: 1–n | A landing-page question is opened |
 | `sign-in-prompt` | `for`: trade, watchlist | A signed-out visitor tries to trade or star a stock |
-| `sign-up` | `method`: password, google | An account is made, with the sign-up form or by a first Google sign-in |
+| `sign-up` | `method`: email-code, google, password | An account is made: with an emailed code, by a first Google sign-in, or (before codes) the password form |
 | `sign-up-failed` | `reason`: missing-field, taken, rate-limit, security-check, error | The sign-up form is refused |
-| `sign-in` | `method`: password, google | Someone signs in to an account they already have |
+| `sign-in` | `method`: email-code, password, google | Someone signs in to an account they already have |
 | `sign-in-failed` | `method`; `reason`: wrong-password, rate-limit, security-check, refused, error | A sign-in fails |
+| `code-sent`, `code-resent` | `purpose`: signin, signup, password | A sign-in, sign-up or password code is emailed (resent: a new one from the code step) |
+| `code-failed` | `purpose`; `reason`: wrong, expired, too-many, typo, blocked-domain, rate-limit, security-check, unavailable, error | A code isn't sent (typo, throwaway or dead domain, limits) or a code typed is refused |
 
 ### Trading
 
@@ -73,6 +75,7 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 | `theme-change` | `theme`: light, dark, system | The theme is changed |
 | `profile-save` | `fields`: which settings changed, like `displayName` or `pattern` (never the new value) | Profile settings are saved |
 | `password-add`, `google-link` | none | A sign-in method is added |
+| `password-change` | none | A password is changed with an emailed code |
 | `app-trades` | `mode`: autopilot, confirm | A connected app's trading mode is changed |
 | `app-disconnect` | none | A connected app is removed |
 | `api-key-create` | `scope` | An API key is made |

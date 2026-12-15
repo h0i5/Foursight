@@ -71,7 +71,7 @@ export const TERMS: LegalDoc = {
 
 export const PRIVACY: LegalDoc = {
   title: "Privacy Policy",
-  updated: "13 December 2026",
+  updated: "15 December 2026",
   intro:
     "Foursight collects only what it needs to run your practice account. We don't sell your data or show ads. Foursight is run by Harsh Iyer, under India's Digital Personal Data Protection Act, 2023.",
   sections: [
@@ -80,7 +80,7 @@ export const PRIVACY: LegalDoc = {
       title: "What we collect",
       blocks: [
         {
-          p: "Your username, email and password (stored only as a hash), or your name, email and photo link from Google sign-in. Your profile, practice trades, watchlist and connected apps. Your IP address is used briefly for sign-in limits and bot checks, and isn't stored.",
+          p: "Your username, email and password if you set one (stored only as a hash), or your name, email and photo link from Google sign-in. Sign-in codes we email you are stored only as a hash and deleted within two days. Your profile, practice trades, watchlist and connected apps. Your IP address is used briefly for sign-in limits and bot checks, and isn't stored.",
         },
       ],
     },
@@ -98,7 +98,7 @@ export const PRIVACY: LegalDoc = {
       title: "Who sees it",
       blocks: [
         {
-          p: "Cloudflare, Vercel, Umami, Google (for sign-in) and Amazon SES (for email) run parts of Foursight. Your leaderboard entry is public unless you hide it in Settings. Apps you connect see what you allow.",
+          p: "Cloudflare, Vercel, Umami, Google (for sign-in) and Amazon SES (for email, sign-in codes included) run parts of Foursight. Your leaderboard entry is public unless you hide it in Settings. Apps you connect see what you allow.",
         },
       ],
     },
