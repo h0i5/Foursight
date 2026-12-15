@@ -35,7 +35,9 @@ jobs:
           THEMES: dark,light
         run: |
           cp "$GITHUB_WORKSPACE/scripts/logo-frames2.mjs" .
+          cp "$GITHUB_WORKSPACE/scripts/logo-desktop.mjs" .
           timeout 2400 node logo-frames2.mjs http://localhost:3000
+          PART=B timeout 1500 node logo-desktop.mjs http://localhost:3000
       - uses: actions/upload-artifact@v4
         if: always()
         with:

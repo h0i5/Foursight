@@ -7,8 +7,6 @@ import { chromium } from "playwright";
 const BASE = process.argv[2] || "http://localhost:3000";
 const CSS = {
   base: "",
-  noblur: "@keyframes rise-nb{from{opacity:.01;transform:translateY(16px);filter:none}to{opacity:1;transform:none;filter:none}}.rise-in.rise-in{animation-name:rise-nb!important}",
-  softkeep: "@keyframes rise-nb{from{opacity:.01;transform:translateY(16px)}to{opacity:1;transform:none}}.rise-in.rise-in{animation-name:rise-nb!important}",
 };
 const SIZES = [
   { name: "desk-1440-dpr1", w: 1440, h: 900, dpr: 1 },
