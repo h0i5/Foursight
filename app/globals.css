@@ -672,6 +672,57 @@ form > label {
     .menu-pop, .menu-pop[data-closed] { transform: none; transition: opacity 120ms, visibility 0s linear 120ms; }
 }
 
+/* Tooltips (Tooltip.tsx): the toast's dark pill, small. Never the browser's `title`. */
+.tip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    width: max-content;
+    max-width: min(280px, calc(100vw - 16px));
+    padding: 5px 11px;
+    border-radius: 15px;
+    background: rgb(10 11 13);
+    color: rgb(255 255 255);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    text-wrap: pretty;
+    pointer-events: none;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 8px 24px -6px rgb(10 11 13 / 0.28), 0 1px 3px rgb(10 11 13 / 0.14);
+    transform-origin: bottom center;
+    transition: opacity 150ms cubic-bezier(0.32, 0.72, 0, 1), transform 200ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
+}
+.tip[data-side="bottom"] { transform-origin: top center; }
+.tip[data-closed] {
+    opacity: 0;
+    transform: translateY(3px) scale(0.96);
+    visibility: hidden;
+    transition: opacity 100ms ease-in, transform 120ms ease-in, visibility 0s linear 120ms;
+}
+.tip[data-side="bottom"][data-closed] { transform: translateY(-3px) scale(0.96); }
+.dark .tip {
+    background: rgb(34 36 42);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 24px -6px rgb(0 0 0 / 0.6);
+}
+.tip kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    margin: 0 -4px 0 6px;
+    padding: 0 4px;
+    border-radius: 5px;
+    background: rgb(255 255 255 / 0.12);
+    font: inherit;
+    font-size: 11px;
+    color: rgb(255 255 255 / 0.75);
+    vertical-align: top;
+}
+@media (prefers-reduced-motion: reduce) {
+    .tip, .tip[data-closed] { transform: none; transition: opacity 120ms, visibility 0s linear 120ms; }
+}
+
 /* ─── Glow border: a short line of light travelling round the edge ─────── */
 /* Used once, on the landing page's link to /agents. A conic gradient masked to a 1px ring
    turns with an animated angle; reduced motion leaves a plain still border. */

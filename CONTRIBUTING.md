@@ -14,6 +14,7 @@ Anything that opens over the page animates in and out; nothing appears or vanish
 - Sheets, dialogs and full-screen viewers use `useSheetMotion` (`app/components/ds/sheet-motion.ts`), usually through `Sheet`: up from the bottom on phones, a short fade and scale on larger screens, on one curve and speed. Keep them mounted until `onHidden` runs, so the close plays out.
 - Menus use the `.menu-pop` class with `data-closed`, and stay in the page while closed.
 - Both turn to a plain fade or nothing under reduced motion. No bounce, and no movement on hover.
+- Hover hints use `Tooltip` (`app/components/ds/Tooltip.tsx`), never a `title` attribute (lint fails on one).
 
 ## Loading without layout shift
 

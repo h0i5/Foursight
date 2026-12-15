@@ -16,6 +16,7 @@ import { OrderRow } from "./OrderRow";
 import { LoadError } from "@/app/components/ds/LoadError";
 import { MarketToday } from "./MarketToday";
 import { WaitingNote } from "./WaitingOrders";
+import { Tooltip } from "@/app/components/ds/Tooltip";
 
 function PortfolioPageInner() {
   const [sum, setSum] = useState<Summary | null>(null);
@@ -106,7 +107,9 @@ function PortfolioPageInner() {
                   {sum.total > 0 && (
                     <div className="mt-4 flex h-1.5 gap-0.5 rounded-full overflow-hidden" role="img" aria-label={parts.map((x) => `${x.label} ${shareText(x.value)}`).join(", ")}>
                       {parts.map((x) => (
-                        <div key={x.label} className="min-w-[3px]" style={{ flex: x.value, background: x.color }} title={`${x.label} ${shareText(x.value)}`} />
+                        <Tooltip key={x.label} content={`${x.label} ${shareText(x.value)}`} describe={false}>
+                          <div className="min-w-[3px]" style={{ flex: x.value, background: x.color }} />
+                        </Tooltip>
                       ))}
                     </div>
                   )}

@@ -5,6 +5,7 @@ import { HomeLink } from "@/app/components/ds/HomeLink";
 import { useMarketStatus } from "@/app/hooks/useMarketStatus";
 import { cn } from "@/app/lib/utils";
 import { ME, type FooterLink } from "./links";
+import { Tooltip } from "@/app/components/ds/Tooltip";
 
 export const linkClass = "text-muted-foreground hover:text-foreground transition-colors";
 
@@ -59,7 +60,9 @@ export function MarketLine({ className }: { className?: string }) {
         aria-hidden
         className={cn("size-2 shrink-0 rounded-full transition-colors", s == null ? "bg-border" : s.open ? "bg-brand shadow-[0_0_0_3px_rgb(var(--brand)/0.18)]" : "bg-muted-foreground/50")}
       />
-      <span title={s?.label} className={cn("truncate transition-opacity", s == null && "opacity-0")}>{s?.label ?? "Market status"}</span>
+      <Tooltip content={s?.label} truncated describe={false}>
+        <span className={cn("truncate transition-opacity", s == null && "opacity-0")}>{s?.label ?? "Market status"}</span>
+      </Tooltip>
     </p>
   );
 }

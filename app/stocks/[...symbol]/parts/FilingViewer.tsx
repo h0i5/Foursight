@@ -10,6 +10,7 @@ import { drawPage, openFiling, type PdfDoc } from "@/app/lib/pdf";
 import { cn } from "@/app/lib/utils";
 import { useSheetMotion } from "@/app/components/ds/sheet-motion";
 import { filedWhen } from "./Filings";
+import { Tooltip } from "@/app/components/ds/Tooltip";
 
 export const pagesLabel = (n?: number | null) => (n ? `${n} ${n === 1 ? "page" : "pages"}` : null);
 
@@ -282,9 +283,11 @@ export function FilingViewer({ f, symbol, open, onClose, onHidden }: { f: Filing
         </div>
         {f.url && <AskAI f={f} symbol={symbol} wide={wide} />}
         {f.url && (
-          <a href={f.url} target="_blank" rel="noopener noreferrer" aria-label="Open on NSE" title="Open on NSE" className={iconBtn}>
-            <ArrowUpRight className="h-5 w-5" strokeWidth={1.75} />
-          </a>
+          <Tooltip content="Open on NSE" describe={false} side="bottom">
+            <a href={f.url} target="_blank" rel="noopener noreferrer" aria-label="Open on NSE" className={iconBtn}>
+              <ArrowUpRight className="h-5 w-5" strokeWidth={1.75} />
+            </a>
+          </Tooltip>
         )}
       </div>
 

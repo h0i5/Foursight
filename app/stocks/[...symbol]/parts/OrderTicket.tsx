@@ -15,6 +15,7 @@ import { cn } from "@/app/lib/utils";
 import { deliveryCharges } from "@/app/lib/charges";
 import { useMarketStatus } from "@/app/hooks/useMarketStatus";
 import { ReceiptInstall } from "@/app/components/pwa/InstallPrompt";
+import { Tooltip } from "@/app/components/ds/Tooltip";
 
 const FIRST_ORDER_CHECKED = "fs:first-order-checked";
 
@@ -219,9 +220,14 @@ export function OrderTicket({
           <dd className="num">{acct ? (buy ? rupees(acct.cash) : held) : "–"}</dd>
         </div>
         <div className="flex justify-between py-2.5 border-b border-border">
-          <dt className="text-muted-foreground" title="Securities transaction tax, stamp duty, exchange and SEBI fees, and GST. Foursight doesn't charge these.">
-            Charges on a real trade
-          </dt>
+          <Tooltip content="Securities transaction tax, stamp duty, exchange and SEBI fees, and GST. Foursight doesn't charge these.">
+            <dt
+              tabIndex={0}
+              className="text-muted-foreground cursor-default underline decoration-dotted decoration-muted-foreground/50 underline-offset-4 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Charges on a real trade
+            </dt>
+          </Tooltip>
           <dd className="num text-muted-foreground">{total > 0 ? `≈ ${rupees(charges)}` : "–"}</dd>
         </div>
         <div className="flex justify-between py-2.5">

@@ -67,7 +67,7 @@ export function ConnectSteps({ url, clients }: { url: string; clients: Client[] 
                 on ? "rounded-2xl bg-brand/[0.08] ring-1 ring-brand/40" : "row-hover",
               )}
             >
-              <AppTile app={TILE[x.id]} size={44} />
+              <AppTile app={TILE[x.id]} size={44} named={false} />
               <span className={cn("whitespace-nowrap text-[12.5px] font-medium leading-tight", on ? "text-foreground" : "text-muted-foreground")}>
                 {x.name}
               </span>

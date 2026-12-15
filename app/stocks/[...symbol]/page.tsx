@@ -15,6 +15,7 @@ import { Button, LinkButton } from "@/app/components/ds/Button";
 import { Sheet } from "@/app/components/ds/Sheet";
 import { Skeleton, SkeletonText } from "@/app/components/ds/Skeleton";
 import { Hold } from "@/app/components/ds/Hold";
+import { Tooltip } from "@/app/components/ds/Tooltip";
 import { track } from "@/app/lib/analytics";
 import {
   addToWatchlist,
@@ -266,15 +267,17 @@ export default function StockPage({ params }: { params: Promise<{ symbol: string
                 <Status market={market} delayed={delayed} />
               </p>
             </div>
-            <button
-              onClick={watch}
-              aria-label={following ? "Remove from watchlist" : "Add to watchlist"}
-              aria-pressed={!!following}
-              title="Watchlist (W)"
-              className="hit -mr-2 h-11 w-11 shrink-0 grid place-items-center rounded-full hover:bg-muted"
-            >
-              <WatchStar on={following} />
-            </button>
+            <Tooltip content={<>Watchlist<kbd>W</kbd></>} describe={false}>
+              <button
+                onClick={watch}
+                aria-label={following ? "Remove from watchlist" : "Add to watchlist"}
+                aria-pressed={!!following}
+                aria-keyshortcuts="W"
+                className="hit -mr-2 h-11 w-11 shrink-0 grid place-items-center rounded-full hover:bg-muted"
+              >
+                <WatchStar on={following} />
+              </button>
+            </Tooltip>
           </div>
 
           <div className="mt-5 min-h-[88px]">
