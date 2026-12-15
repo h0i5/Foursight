@@ -27,7 +27,7 @@ do, not things they look at (no hover, scroll or keystroke events), and never pe
 
 | Event | Data | When |
 | --- | --- | --- |
-| `cta-click` | `place`: hero, try-it, closing, navbar, menu, footer, dashboard-card, stock, connect; `target`: signup, login, agents, dashboard, stock | A sign-up, sign-in, agents or dashboard button is pressed |
+| `cta-click` | `place`: hero, try-it, market, search, closing, navbar, menu, footer, dashboard-card, stock, connect; `target`: signup, login, agents, dashboard, stock, explore | A sign-up, sign-in, agents, dashboard or Explore link is pressed |
 | `faq-open` | `question`: 1–n | A landing-page question is opened |
 | `sign-in-prompt` | `for`: trade, watchlist | A signed-out visitor tries to trade or star a stock |
 | `sign-up` | `method`: password, google | An account is made, with the sign-up form or by a first Google sign-in |
