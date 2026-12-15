@@ -207,7 +207,7 @@ function TicketCard({ live, className }: { live: Live; className?: string }) {
   const most = h ? Math.max(1, Math.min(99, Math.floor(START_CASH / h.quote.ltp))) : 99;
   const step = "h-11 w-11 grid place-items-center rounded-full bg-muted hover:bg-muted/70 disabled:opacity-40";
   return (
-        <div className={cn("w-full max-w-sm", className)}>
+        <div className={cn("w-full max-w-sm h-fit", className)}>
           {h ? (
             <>
               <div className="flex items-center gap-2.5">
