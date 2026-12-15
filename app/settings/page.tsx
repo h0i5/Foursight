@@ -14,8 +14,12 @@ import { toast } from "@/app/components/ds/Toast";
 import { UserAvatar } from "@/app/components/ds/UserAvatar";
 import { PatternAvatar, PATTERN_COUNT, patternFor } from "@/app/components/ds/PatternAvatar";
 import { hasFedCM, loadGsi } from "@/app/components/ds/GoogleSignIn";
+import { CodeInput, CODE_LENGTH } from "@/app/components/ds/EmailCode";
 import {
   addPassword,
+  changePassword,
+  codeError,
+  sendPasswordCode,
   errorMessage,
   getEmailPrefs,
   googleFedcmConfig,
@@ -412,9 +416,99 @@ function PicturePicker({ profile, save }: { profile: Profile; save: (patch: Prof
   );
 }
 
+/**
+ * Changing a password takes a code sent to the account's email, so a signed-in phone left
+ * open can't lock someone out, and someone who forgot theirs can set a new one.
+ */
+function ChangePassword({ email, onChanged }: { email: string; onChanged: (p: Profile) => void }) {
+  const [sent, setSent] = useState<{ challenge: string } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [code, setCode] = useState("");
+  const [pw, setPw] = useState("");
+  const [again, setAgain] = useState("");
+  const action = useAction({ hold: 700 });
+
+  if (!sent) {
+    return (
+      <div className="grid gap-4">
+        <p className="text-sm text-muted-foreground">We&apos;ll email a code to {email}.</p>
+        <Button
+          size="lg"
+          aria-busy={sending || undefined}
+          data-acting={sending || undefined}
+          onClick={async () => {
+            setSending(true);
+            try {
+              const r = await sendPasswordCode();
+              setSent(r);
+              track("code-sent", { purpose: "password" });
+            } catch (err) {
+              const e = codeError(err);
+              toast.error(
+                e.status === 429
+                  ? { title: "Too many codes", description: "Wait a little, then ask again" }
+                  : { title: "Couldn't send the code", description: errorMessage(err, "Try again in a moment") }
+              );
+              track("code-failed", { purpose: "password", reason: e.status === 429 ? "rate-limit" : "error" });
+            } finally {
+              setSending(false);
+            }
+          }}
+        >
+          <ActionLabel phase={sending ? "busy" : "idle"}>Email me a code</ActionLabel>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="grid gap-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (code.length !== CODE_LENGTH) return toast.error({ title: "Enter the six-digit code" });
+        if (pw.length < 8) return toast.error({ title: "Password too short", description: "Use at least 8 characters" });
+        if (pw !== again) return toast.error({ title: "Passwords don't match" });
+        let changed: Profile | null = null;
+        action.run(
+          async () => {
+            try {
+              changed = await changePassword(sent.challenge, code, await sha256(pw));
+              track("password-change");
+              return true;
+            } catch (err) {
+              const r = codeError(err);
+              if (r.reason === "expired" || r.reason === "too-many") {
+                toast.error({ title: r.reason === "expired" ? "That code has expired" : "Too many tries", description: "Ask for a new code" });
+                setSent(null);
+              } else if (r.reason === "wrong") {
+                toast.error({ title: "That code isn't right" });
+              } else {
+                toast.error({ title: "Couldn't change the password", description: errorMessage(err, "Try again in a moment") });
+              }
+              track("code-failed", { purpose: "password", reason: r.reason ?? "error" });
+              setCode("");
+              return false;
+            }
+          },
+          () => changed && onChanged(changed)
+        );
+      }}
+    >
+      <p className="text-sm text-muted-foreground">Enter the code we sent to {email}.</p>
+      <CodeInput id="password-code" value={code} onChange={setCode} autoFocus />
+      <input type="password" autoComplete="new-password" placeholder="New password, at least 8 characters" aria-label="New password" value={pw} onChange={(e) => setPw(e.target.value)} className={cn(input, "px-5 mt-2")} />
+      <input type="password" autoComplete="new-password" placeholder="Type it again" aria-label="Type the password again" value={again} onChange={(e) => setAgain(e.target.value)} className={cn(input, "px-5")} />
+      <Button type="submit" size="lg" {...action.buttonProps}>
+        <ActionLabel phase={action.phase}>Save</ActionLabel>
+      </Button>
+    </form>
+  );
+}
+
 function ProfileSettings({ profile }: { profile: Profile }) {
   const fedcm = useSyncExternalStore(noSubscribe, hasFedCM, () => false);
-  const [sheet, setSheet] = useState<"profile" | "password" | null>(null);
+  const [sheet, setSheet] = useState<"profile" | "password" | "change-password" | null>(null);
 
   // Saves show on the control itself (a tick on Save, the switch or picture changing), so
   // only a failure gets a toast.
@@ -450,8 +544,12 @@ function ProfileSettings({ profile }: { profile: Profile }) {
       </section>
 
       <Group title="Account">
-        <Row label="Password" value={profile.signIn.password ? "Set" : undefined}>
-          {!profile.signIn.password && (
+        <Row label="Password">
+          {profile.signIn.password ? (
+            <Button size="sm" variant="secondary" onClick={() => setSheet("change-password")}>
+              Change
+            </Button>
+          ) : (
             <Button size="sm" variant="secondary" onClick={() => setSheet("password")}>
               Add
             </Button>
@@ -498,6 +596,19 @@ function ProfileSettings({ profile }: { profile: Profile }) {
             <p className="text-sm text-muted-foreground truncate">{profile.email}</p>
           </div>
         </div>
+      </Sheet>
+
+      <Sheet open={sheet === "change-password"} onClose={() => setSheet(null)} title="Change password">
+        {sheet === "change-password" && (
+          <ChangePassword
+            email={profile.email}
+            onChanged={(p) => {
+              saveProfile(p);
+              setSheet(null);
+              toast.success({ title: "Password changed" });
+            }}
+          />
+        )}
       </Sheet>
 
       <Sheet open={sheet === "password"} onClose={() => setSheet(null)} title="Add a password">

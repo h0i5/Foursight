@@ -7,7 +7,8 @@ import { cn } from "@/app/lib/utils";
 /**
  * Sign-in and sign-up layout. The nav bar already shows the logo, so the form leads with its
  * heading. On load each part rises in after the one above it, like /agents (riseAt). The form
- * can be used while it does.
+ * can be used while it does. Email sign-in swaps the title and the form for each step (code,
+ * account, username); the new step rises in the same way.
  */
 export function AuthShell({ title, sub, children, footer }: { title: string; sub?: string; children: React.ReactNode; footer: React.ReactNode }) {
   const parts = Children.toArray(children);
@@ -15,17 +16,19 @@ export function AuthShell({ title, sub, children, footer }: { title: string; sub
   return (
     <div className="px-4 py-12 md:py-20 grid place-items-center">
       <div className="w-full max-w-sm">
-        <h1 className="rise-in font-display text-3xl font-semibold tracking-tight" style={riseAt(0)}>
+        <h1 key={title} className="rise-in font-display text-3xl font-semibold tracking-tight" style={riseAt(0)}>
           {title}
         </h1>
         {sub && (
-          <p className="rise-in text-muted-foreground mt-2" style={riseAt(1)}>
+          <p key={sub} className="rise-in text-muted-foreground mt-2 text-pretty" style={riseAt(1)}>
             {sub}
           </p>
         )}
         <div className="mt-8">
+          {/* Keyed by each part's own key, so a part that stays (the bot check) isn't remounted
+              when the steps around it change, and a new step rises in. */}
           {parts.map((part, i) => (
-            <div key={i} className="rise-in" style={riseAt(first + i)}>
+            <div key={(part as { key?: React.Key }).key ?? i} className="rise-in" style={riseAt(first + i)}>
               {part}
             </div>
           ))}

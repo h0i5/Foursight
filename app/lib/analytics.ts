@@ -27,6 +27,9 @@ export type EventName =
   | "sign-up-failed"
   | "sign-in"
   | "sign-in-failed"
+  | "code-sent"
+  | "code-resent"
+  | "code-failed"
   // Trading
   | "trade-open"
   | "order"
@@ -55,6 +58,7 @@ export type EventName =
   | "theme-change"
   | "profile-save"
   | "password-add"
+  | "password-change"
   | "google-link"
   | "app-trades"
   | "app-disconnect"

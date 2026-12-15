@@ -46,7 +46,7 @@ function loadTurnstile(): Promise<Turnstile> {
   return loading;
 }
 
-export function useTurnstile(action: "login" | "signup") {
+export function useTurnstile(action: "login" | "signup" | "email-code") {
   const { resolvedTheme } = useTheme();
   const box = useRef<HTMLDivElement | null>(null);
   const widget = useRef<string | null>(null);

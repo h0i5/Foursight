@@ -685,6 +685,50 @@ export async function register(body: Record<string, string>) {
 
 export const googleAuthURL = () => API_URL + "/auth/oauth/google";
 
+/* ─── Email codes ─────────────────────────────────────────────────────── */
+
+export type CodePurpose = "signin" | "signup";
+export type CodeSent = { challenge: string; resendAfter: number; expiresIn: number };
+export type SignedIn = Session & { newAccount: boolean; existing?: boolean };
+export type CodeAccount = { username: string; displayName: string };
+/** What a right code leads to: signed in, a pick between accounts on the email, or a username to pick. */
+export type CodeResult =
+  | ({ next?: undefined } & SignedIn)
+  | { next: "choose"; ticket: string; accounts: CodeAccount[]; existing?: boolean }
+  | { next: "username"; ticket: string; message?: string };
+
+const codeBase = () => API_URL.replace(/\/api\/v1\/?$/, "/api/v2") + "/auth/code";
+
+/** Emails a six-digit code. Sign-up also sends the username it wants. */
+export async function startEmailCode(body: { email: string; purpose: CodePurpose; username?: string; turnstileToken?: string }): Promise<CodeSent> {
+  const { data } = await axios.post(codeBase() + "/start", body, { timeout: 15000 });
+  return data;
+}
+
+export async function verifyEmailCode(challenge: string, code: string): Promise<CodeResult> {
+  const { data } = await axios.post(codeBase() + "/verify", { challenge, code }, { timeout: 15000 });
+  return data;
+}
+
+/** After a code, signs in to one of the accounts on that email. */
+export async function chooseCodeAccount(ticket: string, username: string): Promise<SignedIn> {
+  const { data } = await axios.post(codeBase() + "/choose", { ticket, username }, { timeout: 15000 });
+  return data;
+}
+
+/** After a code for an email with no account, makes the account with this username. */
+export async function finishCodeSignUp(ticket: string, username: string): Promise<SignedIn> {
+  const { data } = await axios.post(codeBase() + "/finish", { ticket, username }, { timeout: 15000 });
+  return data;
+}
+
+/** Why a code or a send was refused, from the server's answer. */
+export function codeError(err: unknown): { status?: number; reason?: string; suggestion?: string; field?: string; triesLeft?: number; message?: string } {
+  const res = (err as AxiosError<any>)?.response;
+  return { status: res?.status, ...(res?.data ?? {}) };
+}
+
+
 export type Session = { token: string; clientID: string; username: string; email?: string };
 
 /** Client ID and a fresh signed nonce for Google's sign-in library (FedCM). */
@@ -711,6 +755,8 @@ export type Profile = {
   /** The pattern they chose (0–9); null or missing means the one their handle gives. */
   pattern?: number | null;
   signIn: { password: boolean; google: boolean };
+  /** True once the account has proved its email (a code, or Google). */
+  emailVerified?: boolean;
   hideFromLeaderboards: boolean;
   /** ISO time from which the handle can change again; null when it can now. */
   handleChangeableFrom: string | null;
@@ -762,6 +808,18 @@ export async function emailLinkSet(link: EmailLink, productUpdates: boolean): Pr
 
 export async function updateProfile(patch: ProfilePatch): Promise<Profile> {
   const { data } = await axios.put(v2() + "/me/profile", patch, { headers: authHeaders() });
+  return data;
+}
+
+/** Emails the signed-in person a code for changing their password. */
+export async function sendPasswordCode(): Promise<CodeSent & { email: string }> {
+  const { data } = await axios.post(v2() + "/me/password/code", {}, { headers: authHeaders(), timeout: 15000 });
+  return data;
+}
+
+/** Sets a new password with the emailed code. Pass the hashed password, as sign-up does. */
+export async function changePassword(challenge: string, code: string, hashedPassword: string): Promise<Profile> {
+  const { data } = await axios.post(v2() + "/me/password/change", { challenge, code, password: hashedPassword }, { headers: authHeaders() });
   return data;
 }
 
