@@ -200,39 +200,39 @@ async function shoot() {
   // Linux Chromium hints fonts by default, which rounds each letter's width up and spreads
   // small text apart. Real phones and Macs don't, so turn it off to match them.
   const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
-  for (const [name, path, signedIn, devices] of PAGES) {
-    if (ONLY && !ONLY.has(name)) continue;
-    for (const device of devices) {
-      const d = DEVICES[device];
-      for (const theme of ["light", "dark"]) {
-        const ctx = await browser.newContext({
-          viewport: d.viewport,
-          deviceScaleFactor: d.deviceScaleFactor,
-          isMobile: d.isMobile ?? false,
-          hasTouch: d.hasTouch ?? false,
-          colorScheme: theme,
-          timezoneId: "Asia/Kolkata",
-          locale: "en-IN",
-        });
-        if (signedIn) await ctx.addCookies(SESSION);
-        await ctx.addInitScript((t) => {
-          try {
-            localStorage.setItem("theme", t);
-          } catch {}
-        }, theme);
-        const page = await ctx.newPage();
-        // Analytics and Google sign-in have nothing to show here.
-        await page.route(/\/_vercel\/|accounts\.google\.com|challenges\.cloudflare\.com/, (r) => r.abort());
+  // Preview branches only: the landing page's example portfolio card, on its own.
+  for (const device of ["desktop", "phone"]) {
+    const d = DEVICES[device];
+    for (const theme of ["light", "dark"]) {
+      const ctx = await browser.newContext({
+        viewport: d.viewport,
+        deviceScaleFactor: d.deviceScaleFactor,
+        isMobile: d.isMobile ?? false,
+        hasTouch: d.hasTouch ?? false,
+        colorScheme: theme,
+        timezoneId: "Asia/Kolkata",
+        locale: "en-IN",
+      });
+      await ctx.addInitScript((t) => {
         try {
-          await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
+          localStorage.setItem("theme", t);
         } catch {}
-        await page.waitForTimeout(3500);
-        const png = await page.screenshot();
-        const file = `${OUT}/${name}-${device}-${theme}.webp`;
-        await sharp(png).resize({ width: d.width }).webp({ quality: 82, effort: 6 }).toFile(file);
-        console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
-        await ctx.close();
-      }
+      }, theme);
+      const page = await ctx.newPage();
+      await page.route(/\/_vercel\/|accounts\.google\.com|challenges\.cloudflare\.com/, (r) => r.abort());
+      try {
+        await page.goto(BASE + "/", { waitUntil: "networkidle", timeout: 45000 });
+      } catch {}
+      await page.waitForTimeout(3500);
+      await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } });
+      const card = page.locator("div.rounded-3xl", { hasText: "Example holdings at today" }).last();
+      await card.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(1500);
+      const png = await card.screenshot();
+      const file = `${OUT}/card-${device}-${theme}.png`;
+      await sharp(png).resize({ width: device === "phone" ? 1050 : 1200 }).png().toFile(file);
+      console.log(`${file}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
+      await ctx.close();
     }
   }
   await browser.close();
