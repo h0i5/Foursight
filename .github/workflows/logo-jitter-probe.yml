@@ -11,7 +11,7 @@ env:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,8 +34,8 @@ jobs:
           VARIANTS: base,nofilter
           THEMES: dark,light
         run: |
-          cp "$GITHUB_WORKSPACE/scripts/logo-slowmo.mjs" .
-          timeout 900 node logo-slowmo.mjs http://localhost:3000
+          cp "$GITHUB_WORKSPACE/scripts/logo-desktop.mjs" .
+          timeout 1500 node logo-desktop.mjs http://localhost:3000
       - uses: actions/upload-artifact@v4
         if: always()
         with:
