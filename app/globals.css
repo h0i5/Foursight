@@ -832,6 +832,14 @@ form > label {
   to { opacity: 1; transform: none; filter: none; }
 }
 .rise-in { animation: rise-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0s); }
+/* rise-in without the blur, for /agents. There the headline, text and prompt card rise while the
+   Foursight logo springs in, and a blur can't run on the compositor, so it redraws them every frame
+   and the logo's spring stutters on desktop, where they are biggest. */
+@keyframes rise-in-flat {
+  from { opacity: 0.01; transform: translateY(16px); filter: none; }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.rise-in.rise-flat { animation-name: rise-in-flat; }
 @keyframes peek-up {
   from { opacity: 0; transform: translateY(40px); }
   to { opacity: 1; transform: none; }

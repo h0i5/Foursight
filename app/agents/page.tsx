@@ -129,13 +129,13 @@ export default function Agents() {
 
           <LetterDefs />
           <h1
-            className="hero-letter rise-in mx-auto mt-8 max-w-2xl font-display text-[clamp(2.5rem,11vw,3rem)] leading-[1.04] sm:text-6xl md:text-7xl font-semibold tracking-tight"
+            className="hero-letter rise-in rise-flat mx-auto mt-8 max-w-2xl font-display text-[clamp(2.5rem,11vw,3rem)] leading-[1.04] sm:text-6xl md:text-7xl font-semibold tracking-tight"
             style={{ "--d": "0.18s" } as CSSProperties}
           >
             <span className="hl-a">Foursight</span> <span className="hl-b">for <span className="text-brand">agents</span></span>
           </h1>
           <p
-            className="rise-in mx-auto mt-6 max-w-xl text-lg md:text-xl text-muted-foreground leading-[1.8]"
+            className="rise-in rise-flat mx-auto mt-6 max-w-xl text-lg md:text-xl text-muted-foreground leading-[1.8]"
             style={{ "--d": "0.28s" } as CSSProperties}
           >
             Let <ChipLink name="Claude" prompt={AGENT_PROMPT} />, <ChipLink name="ChatGPT" prompt={AGENT_PROMPT} /> or any MCP app trade your practice account.
@@ -149,7 +149,7 @@ export default function Agents() {
                 </span>
               ))}
             </div>
-            <div className="rise-in brand-panel relative z-10 rounded-[2rem] p-2 sm:p-3" style={{ "--d": "0.4s" } as CSSProperties}>
+            <div className="rise-in rise-flat brand-panel relative z-10 rounded-[2rem] p-2 sm:p-3" style={{ "--d": "0.4s" } as CSSProperties}>
               <p className="px-3 pb-3 pt-2 text-left text-[15px] font-semibold text-brand-foreground">Copy this into the AI you use</p>
               <PromptCard prompt={AGENT_PROMPT} />
               <p className="px-3 pb-1.5 pt-3 text-left text-sm text-brand-foreground/85">
