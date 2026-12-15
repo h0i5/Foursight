@@ -49,6 +49,9 @@ function useLive() {
   const [hero, setHero] = useState<{ quote: Quote; candles: Candles; name: string } | null>(null);
   const [indices, setIndices] = useState<IndexQuote[] | null>(null);
   const [movers, setMovers] = useState<Mover[] | null>(null);
+  // The movers request failed, as opposed to answering with no moves (Groww's lists are
+  // empty for a while before the open).
+  const [moversDown, setMoversDown] = useState(false);
   const [hills, setHills] = useState<Point[]>([]);
   const [sparks, setSparks] = useState<Record<string, Point[]>>({});
   const [days, setDays] = useState<Partial<Record<IndexId, Point[]>>>({});
@@ -76,7 +79,9 @@ function useLive() {
           .catch(() => {});
       }
       const m = await getMovers(10).catch(() => null);
-      if (!alive || !m) return setMovers((x) => x ?? []);
+      if (!alive) return;
+      setMoversDown(!m);
+      if (!m) return setMovers((x) => x ?? []);
       const all = [...m.gainers, ...m.losers];
       // The five biggest moves today, up or down.
       const five = [...all].sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct)).slice(0, 5);
@@ -110,7 +115,7 @@ function useLive() {
     };
   }, []);
 
-  return { leaders, hero, indices, days, movers, hills, sparks, open };
+  return { leaders, hero, indices, days, movers, moversDown, hills, sparks, open };
 }
 
 export default function Landing() {
@@ -468,7 +473,9 @@ function Market({ live }: { live: Live }) {
             )
           )}
           {live.movers && live.movers.length === 0 && (
-            <p className="py-8 text-muted-foreground">Prices aren&apos;t loading right now. Try again in a minute.</p>
+            <p className="py-8 text-muted-foreground">
+              {live.moversDown ? "Prices aren\u2019t loading right now. Try again in a minute." : "Nothing yet today."}
+            </p>
           )}
         </div>
         <LinkButton href="/stocks" variant="secondary" size="lg" className="mt-10 px-7" onClick={() => track("cta-click", { place: "market", target: "explore" })}>
