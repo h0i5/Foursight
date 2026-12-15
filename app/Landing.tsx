@@ -421,8 +421,8 @@ function Market({ live }: { live: Live }) {
         <div className="mt-12">
           <div className="flex items-center justify-between gap-4 pb-3">
             <h3 className="text-lg font-semibold">Biggest moves today</h3>
-            <Link href="/stocks#movers" className="hit text-sm font-semibold text-brand hover:underline underline-offset-4">
-              See all
+            <Link href="/stocks" onClick={() => track("cta-click", { place: "market", target: "explore" })} className="hit inline-flex items-center gap-1 text-sm font-semibold text-brand">
+              Explore the market <HoverArrow />
             </Link>
           </div>
           {(live.movers ?? Array.from({ length: 5 }, () => null)).map((m, i) =>
@@ -471,9 +471,6 @@ function Market({ live }: { live: Live }) {
             <p className="py-8 text-muted-foreground">Prices aren&apos;t loading right now. Try again in a minute.</p>
           )}
         </div>
-        <LinkButton href="/stocks" variant="secondary" size="lg" className="mt-10 px-7" onClick={() => track("cta-click", { place: "market", target: "explore" })}>
-          Explore the market <HoverArrow />
-        </LinkButton>
       </Wrap>
     </section>
   );
