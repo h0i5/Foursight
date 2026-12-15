@@ -7,22 +7,22 @@ import { chromium } from "playwright";
 const BASE = process.argv[2] || "http://localhost:3000";
 const CSS = {
   base: "",
-  noblur: "@keyframes rise-nb{from{opacity:.01;transform:translateY(16px)}to{opacity:1;transform:none}}.rise-in.rise-in{animation-name:rise-nb!important}",
-  noscatter: "[data-depth]{display:none!important}",
-  neither: "@keyframes rise-nb{from{opacity:.01;transform:translateY(16px)}to{opacity:1;transform:none}}.rise-in.rise-in{animation-name:rise-nb!important}[data-depth]{display:none!important}",
+  noblur: "@keyframes rise-nb{from{opacity:.01;transform:translateY(16px);filter:none}to{opacity:1;transform:none;filter:none}}.rise-in.rise-in{animation-name:rise-nb!important}",
+  softkeep: "@keyframes rise-nb{from{opacity:.01;transform:translateY(16px)}to{opacity:1;transform:none}}.rise-in.rise-in{animation-name:rise-nb!important}",
 };
 const SIZES = [
   { name: "desk-1440-dpr1", w: 1440, h: 900, dpr: 1 },
   { name: "desk-1536-dpr1.25", w: 1536, h: 730, dpr: 1.25 },
+  { name: "desk-1920-dpr1", w: 1920, h: 1080, dpr: 1 },
   { name: "phone-390-dpr3", w: 390, h: 844, dpr: 3, mobile: true },
 ];
-const MODES = { software: [], gpu: ["--enable-gpu-rasterization", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] };
+const MODES = { gpu: ["--enable-gpu-rasterization", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] };
 
 for (const [mode, args] of Object.entries(MODES)) {
   const browser = await chromium.launch({ args });
   for (const s of SIZES) for (const v of Object.keys(CSS)) {
     const res = [];
-    for (let run = 0; run < 3; run++) {
+    for (let run = 0; run < 4; run++) {
       const ctx = await browser.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: s.dpr, isMobile: !!s.mobile, hasTouch: !!s.mobile });
       await ctx.addInitScript(() => { try { localStorage.setItem("theme", "dark"); } catch {} });
       await ctx.route(/\/_vercel\/|umami|google\.com|gstatic\.com/, (r) => r.abort());
