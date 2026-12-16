@@ -211,6 +211,16 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "name": "MITTAL LIFE STYLE LIMITED",
     "since": "2026-12-15"
   },
+  "MOM100": {
+    "name": "MOTILAL OSWAL MUTUAL FUND - MOTILAL OSWAL MOST SHARES M100 ETF GO",
+    "now": "MOMID100",
+    "since": "2026-12-16"
+  },
+  "MOM50": {
+    "name": "MOTILAL OSWAL MUTUAL FUND - MOTILAL OSWAL MOST SHARES M50 ETF",
+    "now": "MONIFTY",
+    "since": "2026-12-16"
+  },
   "NAGAFERT": {
     "name": "NAGARJUNA FERTILIZER",
     "since": "2026-12-15"
