@@ -350,6 +350,11 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "name": "SURANI STEEL TUBES LIMITED",
     "since": "2026-12-12"
   },
+  "TAJGVK": {
+    "name": "TAJ GVK HOTELS & RESORTS LIMITED",
+    "now": "KRISHNAGVK",
+    "since": "2026-12-17"
+  },
   "UMIYA-MRO": {
     "name": "UMIYA BUILDCON LIMITED",
     "since": "2026-12-12"
