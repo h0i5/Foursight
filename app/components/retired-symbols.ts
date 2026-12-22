@@ -86,6 +86,10 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "name": "AXIS MUTUAL FUND - AXIS S&P BSE SENSEX ETF",
     "since": "2026-12-12"
   },
+  "BGLOBAL": {
+    "name": "BHARATIYA GLOBAL",
+    "since": "2026-12-22"
+  },
   "BOHRAIND": {
     "name": "BOHRA INDUSTRIES LIMITED",
     "since": "2026-12-12"
@@ -94,9 +98,17 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "name": "CALIFORNIA SOFTWARE COMPANY LIMITED",
     "since": "2026-12-12"
   },
+  "CEREBRAINT": {
+    "name": "CEREBRA INTGR. TECH.",
+    "since": "2026-12-22"
+  },
   "CIGNITITEC": {
     "name": "CIGNITI TECHNOLOGIES LIMITED",
     "since": "2026-12-12"
+  },
+  "CMICABLES": {
+    "name": "CMI",
+    "since": "2026-12-22"
   },
   "COMPINFO": {
     "name": "COMPUAGE INFOCOM LIMITED",
@@ -105,6 +117,10 @@ export const retired: Record<string, { name: string; now?: string; since: string
   "DIL": {
     "name": "DEBOCK INDUSTRIES LIMITED",
     "since": "2026-12-12"
+  },
+  "EDUCOMP": {
+    "name": "EDUCOMP SOLUTIONS",
+    "since": "2026-12-22"
   },
   "EXCEL": {
     "name": "EXCEL REALTY N INFRA LIMITED",
@@ -139,6 +155,10 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "name": "HINDWARE HOME INNOVATION LIMITED",
     "since": "2026-12-12"
   },
+  "HITECHCORP": {
+    "name": "HITECH CORPORATION LIMITED",
+    "since": "2026-12-22"
+  },
   "ICICIPRULI": {
     "name": "ICICI PRUDENTIAL LIFE INSURANCE COMPANY LIMITED",
     "since": "2026-12-12"
@@ -166,6 +186,10 @@ export const retired: Record<string, { name: string; now?: string; since: string
   "LAL": {
     "name": "LORENZINI APPARELS LIMITED",
     "since": "2026-12-12"
+  },
+  "LASA": {
+    "name": "LASA SUPERGENERICS",
+    "since": "2026-12-22"
   },
   "LTIM": {
     "name": "LTIMINDTREE LIMITED",
@@ -212,6 +236,10 @@ export const retired: Record<string, { name: string; now?: string; since: string
   "OMKARCHEM": {
     "name": "OMKAR SPECIALITY CHEMICALS LIMITED",
     "since": "2026-12-12"
+  },
+  "RAJVIR": {
+    "name": "RAJVIR INDUSTRIES",
+    "since": "2026-12-22"
   },
   "ROCKPP": {
     "name": "ROCKINGDEALS CIRCULAR ECONOMY LIMITED",
@@ -273,6 +301,14 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "name": "NIPPON INDIA ETF NIFTY SDL APR 2026 TOP 20 EQUAL WEIGHT",
     "since": "2026-12-12"
   },
+  "SECL": {
+    "name": "SALASAR EXTERIORS",
+    "since": "2026-12-22"
+  },
+  "SELMC": {
+    "name": "SEL MANUFACTURING CO",
+    "since": "2026-12-22"
+  },
   "SETF10GILT": {
     "name": "SBI MUTUAL FUND - SBI-ETF 10 YEAR GILT",
     "since": "2026-12-12"
@@ -302,6 +338,10 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "name": "SILLY MONKS ENTERTAINMENT LIMITED",
     "since": "2026-12-12"
   },
+  "SKIL": {
+    "name": "SKIL INFRA",
+    "since": "2026-12-22"
+  },
   "SOLARAPP1": {
     "name": "SOLARA ACTIVE PHARMA SCIENCES LIMITED",
     "since": "2026-12-12"
@@ -323,9 +363,17 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "name": "UMIYA BUILDCON LIMITED",
     "since": "2026-12-12"
   },
+  "UNIVAFOODS": {
+    "name": "UNIVA FOODS",
+    "since": "2026-12-22"
+  },
   "VISASTEEL": {
     "name": "VISA STEEL LIMITED",
     "since": "2026-12-12"
+  },
+  "WARDINMOBI": {
+    "name": "WARDWIZARD INNOV",
+    "since": "2026-12-22"
   },
   "WINSOME": {
     "name": "WINSOME YARNS LIMITED",
