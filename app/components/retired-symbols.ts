@@ -359,6 +359,11 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "now": "KRISHNAGVK",
     "since": "2026-12-17"
   },
+  "TCIEXP": {
+    "name": "TCI EXPRESS LIMITED",
+    "now": "TCIEXG",
+    "since": "2026-12-30"
+  },
   "UMIYA-MRO": {
     "name": "UMIYA BUILDCON LIMITED",
     "since": "2026-12-12"
