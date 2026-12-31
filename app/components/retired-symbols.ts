@@ -229,10 +229,6 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "name": "NAGARJUNA FERTILIZER",
     "since": "2026-12-15"
   },
-  "NDRINVIT": {
-    "name": "NDR INVIT TRUST",
-    "since": "2026-12-12"
-  },
   "OMKARCHEM": {
     "name": "OMKAR SPECIALITY CHEMICALS LIMITED",
     "since": "2026-12-12"
