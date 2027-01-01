@@ -98,6 +98,10 @@ export const retired: Record<string, { name: string; now?: string; since: string
     "name": "CALIFORNIA SOFTWARE COMPANY LIMITED",
     "since": "2026-12-12"
   },
+  "CAMLIN-RE1": {
+    "name": "CAMLIN-RE1",
+    "since": "2027-01-01"
+  },
   "CEREBRAINT": {
     "name": "CEREBRA INTGR. TECH.",
     "since": "2026-12-29"
@@ -210,10 +214,6 @@ export const retired: Record<string, { name: string; now?: string; since: string
   "MIRCELECTR": {
     "name": "MIRC ELECTRONICS LIMITED",
     "since": "2026-12-12"
-  },
-  "MITTAL": {
-    "name": "MITTAL LIFE STYLE LIMITED",
-    "since": "2026-12-15"
   },
   "MOM100": {
     "name": "MOTILAL OSWAL MUTUAL FUND - MOTILAL OSWAL MOST SHARES M100 ETF GO",
